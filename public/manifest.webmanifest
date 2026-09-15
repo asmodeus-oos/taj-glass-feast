@@ -1,0 +1,16 @@
+{
+  "name": "Taj — Food Ordering",
+  "short_name": "Taj",
+  "description": "Order grills, pizza, fateer and more from Taj Mahal restaurants.",
+  "start_url": "/new-damietta",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FBF7F2",
+  "theme_color": "#FBF7F2",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    { "src": "/food/logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/food/logo.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
