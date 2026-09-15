@@ -14,7 +14,268 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      branches: {
+        Row: {
+          address_ar: string | null
+          address_en: string | null
+          brand_color: string | null
+          cover_url: string | null
+          created_at: string
+          id: string
+          is_active: boolean
+          lat: number | null
+          lng: number | null
+          logo_url: string | null
+          name_ar: string
+          name_en: string
+          phone: string | null
+          slug: string
+          working_hours: Json
+        }
+        Insert: {
+          address_ar?: string | null
+          address_en?: string | null
+          brand_color?: string | null
+          cover_url?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          lat?: number | null
+          lng?: number | null
+          logo_url?: string | null
+          name_ar: string
+          name_en: string
+          phone?: string | null
+          slug: string
+          working_hours?: Json
+        }
+        Update: {
+          address_ar?: string | null
+          address_en?: string | null
+          brand_color?: string | null
+          cover_url?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          lat?: number | null
+          lng?: number | null
+          logo_url?: string | null
+          name_ar?: string
+          name_en?: string
+          phone?: string | null
+          slug?: string
+          working_hours?: Json
+        }
+        Relationships: []
+      }
+      categories: {
+        Row: {
+          branch_id: string
+          created_at: string
+          id: string
+          image_url: string | null
+          name_ar: string
+          name_en: string
+          sort_order: number
+        }
+        Insert: {
+          branch_id: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          name_ar: string
+          name_en: string
+          sort_order?: number
+        }
+        Update: {
+          branch_id?: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          name_ar?: string
+          name_en?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "categories_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      item_variants: {
+        Row: {
+          id: string
+          is_default: boolean
+          item_id: string
+          name_ar: string
+          name_en: string
+          price_delta: number
+          sort_order: number
+        }
+        Insert: {
+          id?: string
+          is_default?: boolean
+          item_id: string
+          name_ar: string
+          name_en: string
+          price_delta?: number
+          sort_order?: number
+        }
+        Update: {
+          id?: string
+          is_default?: boolean
+          item_id?: string
+          name_ar?: string
+          name_en?: string
+          price_delta?: number
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "item_variants_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      items: {
+        Row: {
+          base_price: number
+          calories: number | null
+          category_id: string
+          created_at: string
+          description_ar: string | null
+          description_en: string | null
+          id: string
+          image_url: string | null
+          is_available: boolean
+          name_ar: string
+          name_en: string
+          sort_order: number
+          tags: string[]
+        }
+        Insert: {
+          base_price?: number
+          calories?: number | null
+          category_id: string
+          created_at?: string
+          description_ar?: string | null
+          description_en?: string | null
+          id?: string
+          image_url?: string | null
+          is_available?: boolean
+          name_ar: string
+          name_en: string
+          sort_order?: number
+          tags?: string[]
+        }
+        Update: {
+          base_price?: number
+          calories?: number | null
+          category_id?: string
+          created_at?: string
+          description_ar?: string | null
+          description_en?: string | null
+          id?: string
+          image_url?: string | null
+          is_available?: boolean
+          name_ar?: string
+          name_en?: string
+          sort_order?: number
+          tags?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "items_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      option_groups: {
+        Row: {
+          id: string
+          is_required: boolean
+          item_id: string
+          max_select: number
+          min_select: number
+          name_ar: string
+          name_en: string
+          sort_order: number
+        }
+        Insert: {
+          id?: string
+          is_required?: boolean
+          item_id: string
+          max_select?: number
+          min_select?: number
+          name_ar: string
+          name_en: string
+          sort_order?: number
+        }
+        Update: {
+          id?: string
+          is_required?: boolean
+          item_id?: string
+          max_select?: number
+          min_select?: number
+          name_ar?: string
+          name_en?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "option_groups_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      options: {
+        Row: {
+          group_id: string
+          id: string
+          name_ar: string
+          name_en: string
+          price_delta: number
+          sort_order: number
+        }
+        Insert: {
+          group_id: string
+          id?: string
+          name_ar: string
+          name_en: string
+          price_delta?: number
+          sort_order?: number
+        }
+        Update: {
+          group_id?: string
+          id?: string
+          name_ar?: string
+          name_en?: string
+          price_delta?: number
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "options_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "option_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
