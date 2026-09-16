@@ -10,33 +10,52 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BranchSlugRouteImport } from './routes/$branchSlug'
+import { Route as BranchSlugCategoryIdRouteImport } from './routes/$branchSlug.category.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BranchSlugRoute = BranchSlugRouteImport.update({
+  id: '/$branchSlug',
+  path: '/$branchSlug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BranchSlugCategoryIdRoute = BranchSlugCategoryIdRouteImport.update({
+  id: '/category/$id',
+  path: '/category/$id',
+  getParentRoute: () => BranchSlugRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$branchSlug': typeof BranchSlugRouteWithChildren
+  '/$branchSlug/category/$id': typeof BranchSlugCategoryIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/$branchSlug': typeof BranchSlugRouteWithChildren
+  '/$branchSlug/category/$id': typeof BranchSlugCategoryIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/$branchSlug': typeof BranchSlugRouteWithChildren
+  '/$branchSlug/category/$id': typeof BranchSlugCategoryIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/$branchSlug' | '/$branchSlug/category/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/$branchSlug' | '/$branchSlug/category/$id'
+  id: '__root__' | '/' | '/$branchSlug' | '/$branchSlug/category/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BranchSlugRoute: typeof BranchSlugRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +67,38 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$branchSlug': {
+      id: '/$branchSlug'
+      path: '/$branchSlug'
+      fullPath: '/$branchSlug'
+      preLoaderRoute: typeof BranchSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$branchSlug/category/$id': {
+      id: '/$branchSlug/category/$id'
+      path: '/category/$id'
+      fullPath: '/$branchSlug/category/$id'
+      preLoaderRoute: typeof BranchSlugCategoryIdRouteImport
+      parentRoute: typeof BranchSlugRoute
+    }
   }
 }
 
+interface BranchSlugRouteChildren {
+  BranchSlugCategoryIdRoute: typeof BranchSlugCategoryIdRoute
+}
+
+const BranchSlugRouteChildren: BranchSlugRouteChildren = {
+  BranchSlugCategoryIdRoute: BranchSlugCategoryIdRoute,
+}
+
+const BranchSlugRouteWithChildren = BranchSlugRoute._addFileChildren(
+  BranchSlugRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BranchSlugRoute: BranchSlugRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
