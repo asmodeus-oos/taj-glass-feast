@@ -62,8 +62,8 @@ function Body() {
     // Preselect the first option of each required single-choice group.
     if (editing) return;
     const preset = item.option_groups
-      .filter((g) => g.is_required && g.max_select === 1 && g.options[0])
-      .map((g) => g.options[0].id);
+      .filter((g) => g.is_required && g.max_select === 1 && g.options.length > 0)
+      .map((g) => g.options[0]!.id);
     if (preset.length) setOptionIds((prev) => [...new Set([...prev, ...preset])]);
   }, [editing, item]);
 

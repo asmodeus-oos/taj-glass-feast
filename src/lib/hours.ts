@@ -10,7 +10,7 @@ export function isOpenNow(hours: Record<string, [string, string]> | null | undef
     if (!range) return false;
     const [open, close] = range;
     const toMin = (s: string) => {
-      const [h, m] = s.split(":").map(Number);
+      const [h = 0, m = 0] = s.split(":").map(Number);
       return h * 60 + m;
     };
     const start = toMin(open);
@@ -21,8 +21,8 @@ export function isOpenNow(hours: Record<string, [string, string]> | null | undef
     return value >= start && value < end;
   };
 
-  const todayKey = DAYS[now.getDay()];
-  const yesterdayKey = DAYS[(now.getDay() + 6) % 7];
+  const todayKey = DAYS[now.getDay()] ?? "sun";
+  const yesterdayKey = DAYS[(now.getDay() + 6) % 7] ?? "sun";
   return check(todayKey, false) || check(yesterdayKey, true);
 }
 
