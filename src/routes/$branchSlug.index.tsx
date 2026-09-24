@@ -1,0 +1,267 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { Clock, MapPin, Phone } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import { ItemCard } from "@/components/ItemCard";
+import { CardGridSkeleton, HeroSkeleton } from "@/components/Skeletons";
+import { useStorefront } from "@/components/storefront";
+import { useI18n } from "@/i18n";
+import { useCart, type OrderType } from "@/lib/cart";
+import { formatPrice } from "@/lib/format";
+import { isOpenNow, mapsUrl } from "@/lib/hours";
+import { bestsellers, branchQuery, menuQuery } from "@/lib/menu";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/$branchSlug/")({
+  head: () => ({
+    meta: [
+      { title: "Taj Mahal New Damietta — Order Grills, Pizza & Fateer" },
+      {
+        name: "description",
+        content:
+          "Order from Taj Mahal New Damietta: grills, shawarma, pizza, fateer, juices and desserts. Delivery, pickup or dine-in.",
+      },
+      { property: "og:title", content: "Taj Mahal New Damietta — Order online" },
+      {
+        property: "og:description",
+        content: "Grills, shawarma, pizza, fateer and fresh juices delivered from Taj Mahal New Damietta.",
+      },
+    ],
+  }),
+  component: BranchHome,
+});
+
+const ORDER_TYPES: OrderType[] = ["delivery", "pickup", "dinein"];
+
+function BranchHome() {
+  const { branchSlug } = Route.useParams();
+  const { t, pick, lang } = useI18n();
+  const { openItem } = useStorefront();
+  const { orderType, setOrderType, lines, count, subtotal, total } = useCart();
+  const branch = useQuery(branchQuery(branchSlug));
+  const menu = useQuery(menuQuery(branch.data?.id));
+  const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
+
+  const open = useMemo(
+    () => (branch.data ? isOpenNow(branch.data.working_hours) : false),
+    [branch.data],
+  );
+  const top = bestsellers(menu.data);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]) setActiveCategory(visible[0].target.getAttribute("data-cat"));
+      },
+      { rootMargin: "-140px 0px -60% 0px", threshold: 0 },
+    );
+    Object.values(sectionRefs.current).forEach((el) => el && observer.observe(el));
+    return () => observer.disconnect();
+  }, [menu.data]);
+
+  if (branch.isLoading) {
+    return (
+      <main className="mx-auto max-w-6xl space-y-6 p-4">
+        <HeroSkeleton />
+        <CardGridSkeleton />
+      </main>
+    );
+  }
+
+  const b = branch.data;
+
+  return (
+    <main className="mx-auto max-w-6xl p-4">
+      {/* Hero */}
+      <section className="relative overflow-hidden rounded-xl">
+        <img
+          src={b?.cover_url ?? "/food/cover.jpg"}
+          alt={b ? pick(b, "name") : ""}
+          width={1600}
+          height={900}
+          className="h-[38vh] min-h-56 w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end gap-3 p-4">
+          <div className="glass flex size-16 items-center justify-center rounded-md p-2">
+            <img src={b?.logo_url ?? "/food/logo.png"} alt="" width={64} height={64} className="object-contain" />
+          </div>
+          <div className="min-w-0 flex-1 text-white">
+            <h1 className="text-white">{b ? pick(b, "name") : ""}</h1>
+            <p className="mt-1 flex items-center gap-1.5 text-sm text-white/85">
+              <MapPin className="size-4 shrink-0" />
+              <span className="truncate">{b ? pick(b, "address") : ""}</span>
+            </p>
+          </div>
+          <span
+            className={cn(
+              "glass flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold",
+              open ? "text-success" : "text-destructive",
+            )}
+          >
+            <Clock className="size-4" />
+            {open ? t("open") : t("closed")}
+          </span>
+        </div>
+      </section>
+
+      {/* Actions */}
+      <div className="mt-4 flex flex-wrap gap-2">
+        <a
+          href={`tel:${b?.phone ?? ""}`}
+          className="tap flex flex-1 items-center justify-center gap-2 rounded-sm bg-primary px-4 font-semibold text-primary-foreground transition-transform duration-200 active:scale-[0.98]"
+        >
+          <Phone className="size-4" /> {t("call")}
+        </a>
+        <a
+          href={mapsUrl(b?.lat ?? null, b?.lng ?? null)}
+          target="_blank"
+          rel="noreferrer"
+          className="tap flex flex-1 items-center justify-center gap-2 rounded-sm border border-border bg-card px-4 font-semibold transition-transform duration-200 active:scale-[0.98]"
+        >
+          <MapPin className="size-4" /> {t("directions")}
+        </a>
+      </div>
+
+      {/* Order type */}
+      <div className="mt-4">
+        <h2 className="mb-2 text-sm font-semibold text-muted-foreground">{t("orderType")}</h2>
+        <div className="glass inline-flex w-full gap-1 p-1">
+          {ORDER_TYPES.map((type) => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => setOrderType(type)}
+              className={cn(
+                "tap flex-1 rounded-sm px-3 text-sm font-semibold transition-colors duration-200",
+                orderType === type ? "bg-accent text-accent-foreground" : "text-muted-foreground",
+              )}
+            >
+              {t(type)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-6 gap-6 lg:flex lg:items-start">
+        <div className="min-w-0 flex-1">
+          {/* Bestsellers rail */}
+          {top.length > 0 ? (
+            <section className="mb-6">
+              <h2 className="mb-3">{t("mostOrdered")}</h2>
+              <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-1">
+                {top.map((item, i) => (
+                  <div key={item.id} className="w-56 shrink-0 snap-start">
+                    <ItemCard item={item} index={i} onSelect={openItem} />
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {/* Category chips */}
+          {menu.data && menu.data.length > 0 ? (
+            <div className="sticky top-[76px] z-30 -mx-4 px-4 py-2">
+              <div className="glass no-scrollbar flex gap-2 overflow-x-auto p-2">
+                {menu.data.map((c) => (
+                  <a
+                    key={c.id}
+                    href={`#cat-${c.id}`}
+                    className={cn(
+                      "tap flex shrink-0 items-center whitespace-nowrap rounded-sm px-3 text-sm font-semibold transition-colors duration-200",
+                      activeCategory === c.id
+                        ? "bg-accent text-accent-foreground"
+                        : "bg-card text-muted-foreground",
+                    )}
+                  >
+                    {pick(c, "name")}
+                  </a>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {/* Sections */}
+          {menu.isLoading ? (
+            <div className="mt-6">
+              <CardGridSkeleton />
+            </div>
+          ) : (
+            <div className="mt-6 space-y-10">
+              {menu.data?.map((category) => (
+                <section
+                  key={category.id}
+                  id={`cat-${category.id}`}
+                  data-cat={category.id}
+                  ref={(el) => {
+                    sectionRefs.current[category.id] = el;
+                  }}
+                  className="scroll-mt-40"
+                >
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <h2>{pick(category, "name")}</h2>
+                    <Link
+                      to="/$branchSlug/category/$id"
+                      params={{ branchSlug, id: category.id }}
+                      className="text-sm font-semibold text-accent"
+                    >
+                      {t("menu")}
+                    </Link>
+                  </div>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {category.items.map((item, i) => (
+                      <ItemCard key={item.id} item={item} index={i} onSelect={openItem} />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Desktop cart panel */}
+        <aside className="sticky top-[88px] hidden w-80 shrink-0 lg:block">
+          <div className="glass p-4">
+            <h2 className="mb-3 text-base font-bold">{t("cart")}</h2>
+            {count === 0 ? (
+              <p className="text-sm text-muted-foreground">{t("emptyCartBody")}</p>
+            ) : (
+              <>
+                <ul className="mb-3 max-h-64 space-y-2 overflow-y-auto">
+                  {lines.map((line) => (
+                    <li key={line.lineId} className="flex justify-between gap-2 text-sm">
+                      <span className="truncate">
+                        <span className="num">{line.quantity}×</span> {pick(line, "name")}
+                      </span>
+                      <span className="num shrink-0">
+                        {formatPrice(line.unitPrice * line.quantity, lang)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex justify-between border-t border-border pt-2 text-sm">
+                  <span>{t("subtotal")}</span>
+                  <span className="num">{formatPrice(subtotal, lang)}</span>
+                </div>
+                <div className="mb-3 flex justify-between font-bold">
+                  <span>{t("total")}</span>
+                  <span className="num text-accent">{formatPrice(total, lang)}</span>
+                </div>
+                <Link
+                  to="/$branchSlug/cart"
+                  params={{ branchSlug }}
+                  className="tap flex items-center justify-center rounded-sm bg-accent font-bold text-accent-foreground"
+                >
+                  {t("viewCart")}
+                </Link>
+              </>
+            )}
+          </div>
+        </aside>
+      </div>
+    </main>
+  );
+}
