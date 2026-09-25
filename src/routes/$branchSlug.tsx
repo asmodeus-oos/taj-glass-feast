@@ -3,6 +3,7 @@ import { Outlet, createFileRoute, useLocation } from "@tanstack/react-router";
 
 import { Ambient } from "@/components/Ambient";
 import { CartBar } from "@/components/CartBar";
+import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { ItemDetail } from "@/components/ItemDetail";
 import { SearchOverlay } from "@/components/SearchOverlay";
@@ -23,9 +24,10 @@ function BranchLayout() {
   return (
     <StorefrontProvider branchSlug={branchSlug}>
       <Ambient />
-      <div className="min-h-screen pb-28 lg:pb-8">
+      <div className="min-h-screen pb-28 lg:pb-0">
         <Header showBack={!isRoot} />
         <Outlet />
+        <Footer branch={branch.data} branchSlug={branchSlug} />
       </div>
       <CartBar />
       <ItemDetail />

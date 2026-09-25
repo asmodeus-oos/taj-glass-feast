@@ -4,6 +4,7 @@ import { Clock, MapPin, Phone } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ItemCard } from "@/components/ItemCard";
+import { ScrollRail } from "@/components/ScrollRail";
 import { CardGridSkeleton, HeroSkeleton } from "@/components/Skeletons";
 import { useStorefront } from "@/components/storefront";
 import { useI18n } from "@/i18n";
@@ -43,6 +44,19 @@ function BranchHome() {
   const menu = useQuery(menuQuery(branch.data?.id));
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
+  const chipsRef = useRef<HTMLDivElement>(null);
+
+  // Keep the active chip centred in the chip bar as the user scrolls sections.
+  useEffect(() => {
+    const bar = chipsRef.current;
+    if (!bar || !activeCategory) return;
+    const chip = bar.querySelector<HTMLElement>(`[data-chip="${activeCategory}"]`);
+    if (!chip) return;
+    const barRect = bar.getBoundingClientRect();
+    const chipRect = chip.getBoundingClientRect();
+    const delta = chipRect.left + chipRect.width / 2 - (barRect.left + barRect.width / 2);
+    bar.scrollBy({ left: delta, behavior: "smooth" });
+  }, [activeCategory]);
 
   const open = useMemo(
     () => (branch.data ? isOpenNow(branch.data.working_hours) : false),
@@ -152,34 +166,37 @@ function BranchHome() {
           {top.length > 0 ? (
             <section className="mb-6">
               <h2 className="mb-3">{t("mostOrdered")}</h2>
-              <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-1">
+              <ScrollRail className="-mx-4 flex snap-x snap-mandatory gap-4 px-4 pb-1 md:mx-0 md:px-0">
                 {top.map((item, i) => (
                   <div key={item.id} className="w-56 shrink-0 snap-start">
                     <ItemCard item={item} index={i} onSelect={openItem} />
                   </div>
                 ))}
-              </div>
+              </ScrollRail>
             </section>
           ) : null}
 
           {/* Category chips */}
           {menu.data && menu.data.length > 0 ? (
             <div className="sticky top-[76px] z-30 -mx-4 px-4 py-2">
-              <div className="glass no-scrollbar flex gap-2 overflow-x-auto p-2">
-                {menu.data.map((c) => (
-                  <a
-                    key={c.id}
-                    href={`#cat-${c.id}`}
-                    className={cn(
-                      "tap flex shrink-0 items-center whitespace-nowrap rounded-sm px-3 text-sm font-semibold transition-colors duration-200",
-                      activeCategory === c.id
-                        ? "bg-accent text-accent-foreground"
-                        : "bg-card text-muted-foreground",
-                    )}
-                  >
-                    {pick(c, "name")}
-                  </a>
-                ))}
+              <div className="glass p-2">
+                <ScrollRail ref={chipsRef} className="flex gap-2 md:px-12" arrowClassName="size-9!">
+                  {menu.data.map((c) => (
+                    <a
+                      key={c.id}
+                      href={`#cat-${c.id}`}
+                      data-chip={c.id}
+                      className={cn(
+                        "tap flex shrink-0 items-center whitespace-nowrap rounded-sm px-3 text-sm font-semibold transition-colors duration-200",
+                        activeCategory === c.id
+                          ? "bg-accent text-accent-foreground"
+                          : "bg-card text-muted-foreground",
+                      )}
+                    >
+                      {pick(c, "name")}
+                    </a>
+                  ))}
+                </ScrollRail>
               </div>
             </div>
           ) : null}
