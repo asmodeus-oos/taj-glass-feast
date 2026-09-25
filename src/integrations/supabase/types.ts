@@ -276,6 +276,131 @@ export type Database = {
           },
         ]
       }
+      order_items: {
+        Row: {
+          id: string
+          item_id: string | null
+          name_ar: string
+          name_en: string
+          notes: string | null
+          options_ar: string[]
+          options_en: string[]
+          order_id: string
+          quantity: number
+          unit_price: number
+          variant_ar: string | null
+          variant_en: string | null
+        }
+        Insert: {
+          id?: string
+          item_id?: string | null
+          name_ar: string
+          name_en: string
+          notes?: string | null
+          options_ar?: string[]
+          options_en?: string[]
+          order_id: string
+          quantity: number
+          unit_price: number
+          variant_ar?: string | null
+          variant_en?: string | null
+        }
+        Update: {
+          id?: string
+          item_id?: string | null
+          name_ar?: string
+          name_en?: string
+          notes?: string | null
+          options_ar?: string[]
+          options_en?: string[]
+          order_id?: string
+          quantity?: number
+          unit_price?: number
+          variant_ar?: string | null
+          variant_en?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          address: string | null
+          area: string | null
+          branch_id: string
+          created_at: string
+          customer_name: string
+          delivery_fee: number
+          discount: number
+          id: string
+          notes: string | null
+          order_number: number
+          order_type: string
+          phone: string
+          promo_code: string | null
+          status: string
+          subtotal: number
+          total: number
+        }
+        Insert: {
+          address?: string | null
+          area?: string | null
+          branch_id: string
+          created_at?: string
+          customer_name: string
+          delivery_fee?: number
+          discount?: number
+          id?: string
+          notes?: string | null
+          order_number?: number
+          order_type: string
+          phone: string
+          promo_code?: string | null
+          status?: string
+          subtotal: number
+          total: number
+        }
+        Update: {
+          address?: string | null
+          area?: string | null
+          branch_id?: string
+          created_at?: string
+          customer_name?: string
+          delivery_fee?: number
+          discount?: number
+          id?: string
+          notes?: string | null
+          order_number?: number
+          order_type?: string
+          phone?: string
+          promo_code?: string | null
+          status?: string
+          subtotal?: number
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
