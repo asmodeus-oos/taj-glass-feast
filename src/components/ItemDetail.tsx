@@ -36,7 +36,7 @@ export function ItemDetail() {
             onClick={(e) => e.stopPropagation()}
             className="glass flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-b-none sm:rounded-b-lg"
           >
-            <Body key={`${activeItem.id}-${editing?.line.lineId ?? "new"}`} />
+            <Body key={`${activeItem.id}-${editing?.line.lineId ?? "new"}`} item={activeItem} />
           </motion.div>
         </motion.div>
       ) : null}
@@ -44,11 +44,10 @@ export function ItemDetail() {
   );
 }
 
-function Body() {
-  const { activeItem, editing, closeItem } = useStorefront();
+function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["activeItem"]> }) {
+  const { editing, closeItem } = useStorefront();
   const { t, pick, lang } = useI18n();
   const { addLine, updateLine } = useCart();
-  const item = activeItem!;
 
   const defaultVariant =
     item.item_variants.find((v) => v.is_default)?.id ?? item.item_variants[0]?.id ?? null;
