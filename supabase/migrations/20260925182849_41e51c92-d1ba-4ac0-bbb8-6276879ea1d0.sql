@@ -1,0 +1,12 @@
+GRANT SELECT ON public.branches TO anon, authenticated;
+GRANT SELECT ON public.categories TO anon, authenticated;
+GRANT SELECT ON public.items TO anon, authenticated;
+GRANT SELECT ON public.item_variants TO anon, authenticated;
+GRANT SELECT ON public.option_groups TO anon, authenticated;
+GRANT SELECT ON public.options TO anon, authenticated;
+GRANT ALL ON public.branches TO service_role;
+GRANT ALL ON public.categories TO service_role;
+GRANT ALL ON public.items TO service_role;
+GRANT ALL ON public.item_variants TO service_role;
+GRANT ALL ON public.option_groups TO service_role;
+GRANT ALL ON public.options TO service_role;
