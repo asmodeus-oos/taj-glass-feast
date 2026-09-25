@@ -22,7 +22,7 @@ export type CartLine = {
 };
 
 const STORAGE_KEY = "taj.cart";
-const PROMOS: Record<string, number> = { TAJ10: 0.1, WELCOME: 0.15 };
+export const PROMOS: Record<string, number> = { TAJ10: 0.1, WELCOME: 0.15 };
 export const DELIVERY_FEE = 2500;
 
 type CartValue = {
