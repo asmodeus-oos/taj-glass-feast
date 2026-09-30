@@ -23,7 +23,9 @@ export type StaffRole = "owner" | "admin" | "manager" | "staff";
 export interface StaffPermissions {
   role: StaffRole;
   canDelete: boolean;
+  canDeleteProducts: boolean;
   canEdit: boolean;
+  canManageProducts: boolean;
   canToggleAvailability: boolean;
   canManageStaff: boolean;
   canViewAuditLogs: boolean;
@@ -37,7 +39,9 @@ export function computePermissions(role: StaffRole): StaffPermissions {
   return {
     role,
     canDelete: isOwnerOrAdmin,
+    canDeleteProducts: isOwnerOrAdmin,
     canEdit: isManagerOrHigher,
+    canManageProducts: isManagerOrHigher,
     canToggleAvailability: true, // all staff can toggle availability
     canManageStaff: isOwnerOrAdmin,
     canViewAuditLogs: isOwnerOrAdmin,

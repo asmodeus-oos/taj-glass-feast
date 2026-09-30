@@ -228,17 +228,28 @@ export function ItemCard({
           <div className="flex items-center gap-2 text-[11px] font-bold text-muted-foreground">
             <span className="flex items-center gap-0.5 text-accent-secondary">
               <Star className="size-3 fill-accent-secondary" />
-              <span className="num">{rating.toFixed(1)}</span>
+              <span className="num">{(item.rating ?? rating).toFixed(1)}</span>
+              {item.review_count ? (
+                <span className="text-[9px] text-muted-foreground">({item.review_count})</span>
+              ) : null}
             </span>
             <span>•</span>
             <span className="flex items-center gap-1">
               <Clock className="size-3" />
-              <span className="num">{prepTime}m</span>
+              <span className="num">{item.prep_time_min ?? prepTime}m</span>
             </span>
             {item.calories ? (
               <>
                 <span>•</span>
                 <span className="num">{item.calories} {lang === "ar" ? "سعرة" : "cal"}</span>
+              </>
+            ) : null}
+            {item.spice_level && item.spice_level > 0 ? (
+              <>
+                <span>•</span>
+                <span title={`Spice level: ${item.spice_level}`}>
+                  {"🌶️".repeat(item.spice_level)}
+                </span>
               </>
             ) : null}
           </div>
@@ -260,9 +271,16 @@ export function ItemCard({
             <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider leading-none">
               {lang === "ar" ? "السعر" : "Price"}
             </span>
-            <span className="num text-base font-black text-accent mt-0.5">
-              {itemPriceLabel(item, lang)}
-            </span>
+            <div className="flex items-baseline gap-1 mt-0.5">
+              <span className="num text-base font-black text-accent">
+                {itemPriceLabel(item, lang)}
+              </span>
+              {item.compare_at_price && item.compare_at_price > item.base_price && (
+                <span className="num text-[11px] text-muted-foreground line-through">
+                  {item.compare_at_price}
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Action: Direct Stepper vs Customize */}

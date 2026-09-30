@@ -57,6 +57,14 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
   const defaultVariant =
     item.item_variants.find((v) => v.is_default)?.id ?? item.item_variants[0]?.id ?? null;
 
+  const images =
+    item.gallery_images && item.gallery_images.length > 0
+      ? item.gallery_images
+      : item.image_url
+      ? [item.image_url]
+      : [];
+
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [variantId, setVariantId] = useState<string | null>(editing?.line.variantId ?? defaultVariant);
   const [optionIds, setOptionIds] = useState<string[]>(editing?.line.optionIds ?? []);
   const [quantity, setQuantity] = useState(editing?.line.quantity ?? 1);
@@ -91,13 +99,14 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
   };
 
   const submit = () => {
+    if (!item.is_available) return;
     const variant = item.item_variants.find((v) => v.id === variantId) ?? null;
     const selected = item.option_groups.flatMap((g) => g.options).filter((o) => optionIds.includes(o.id));
     const payload = {
       itemId: item.id,
       name_ar: item.name_ar,
       name_en: item.name_en,
-      image_url: item.image_url,
+      image_url: images[activeImageIdx] || item.image_url,
       unitPrice,
       quantity,
       variantId,
@@ -121,16 +130,35 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
   return (
     <>
       <div className="relative shrink-0 overflow-hidden bg-muted/60">
-        {item.image_url ? (
+        {images.length > 0 ? (
           <img
-            src={item.image_url}
+            src={images[activeImageIdx]}
             alt={pick(item, "name")}
             width={800}
             height={500}
-            className="h-56 w-full object-cover sm:h-64"
+            className="h-56 w-full object-cover sm:h-64 transition-all duration-300"
           />
         ) : null}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30 pointer-events-none" />
+
+        {/* Multi-image thumbnail pills */}
+        {images.length > 1 && (
+          <div className="absolute bottom-3 inset-x-0 flex items-center justify-center gap-1.5 z-10">
+            {images.map((img, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setActiveImageIdx(idx)}
+                className={cn(
+                  "size-2.5 rounded-full transition-all",
+                  activeImageIdx === idx ? "w-6 bg-accent shadow-sm" : "bg-white/60 hover:bg-white"
+                )}
+                aria-label={`View photo ${idx + 1}`}
+              />
+            ))}
+          </div>
+        )}
+
         <button
           type="button"
           onClick={closeItem}
@@ -142,19 +170,65 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
       </div>
 
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-xl font-black tracking-tight text-foreground">{pick(item, "name")}</h2>
-            <span className="num text-lg font-black text-accent shrink-0">
-              {formatPrice(unitPrice, lang)}
-            </span>
+            <div className="flex flex-col items-end shrink-0">
+              <span className="num text-lg font-black text-accent">
+                {formatPrice(unitPrice, lang)}
+              </span>
+              {item.compare_at_price && item.compare_at_price > item.base_price && (
+                <span className="num text-xs text-muted-foreground line-through">
+                  {formatPrice(item.compare_at_price, lang)}
+                </span>
+              )}
+            </div>
           </div>
+
           {pick(item, "description") ? (
             <p className="text-sm leading-relaxed text-muted-foreground">{pick(item, "description")}</p>
           ) : null}
-          {item.calories ? (
-            <p className="num text-xs font-semibold text-muted-foreground">{t("calories", { n: item.calories })}</p>
+
+          {/* Dietary Tags */}
+          {item.dietary_tags && item.dietary_tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {item.dietary_tags.map((tag) => (
+                <span key={tag} className="rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-[10px] font-black text-accent uppercase">
+                  {tag.replace("_", " ")}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* Nutrition Macros Pills */}
+          {(item.calories || item.protein_g || item.carbs_g || item.fat_g) ? (
+            <div className="grid grid-cols-4 gap-2 rounded-2xl border border-border/60 glass-1 p-2.5 text-center mt-2">
+              <div>
+                <span className="block text-[9px] uppercase font-bold text-muted-foreground">{lang === "ar" ? "سعرات" : "Calories"}</span>
+                <span className="num text-xs font-black text-foreground">{item.calories ?? "—"}</span>
+              </div>
+              <div>
+                <span className="block text-[9px] uppercase font-bold text-muted-foreground">{lang === "ar" ? "بروتين" : "Protein"}</span>
+                <span className="num text-xs font-black text-foreground">{item.protein_g ? `${item.protein_g}g` : "—"}</span>
+              </div>
+              <div>
+                <span className="block text-[9px] uppercase font-bold text-muted-foreground">{lang === "ar" ? "كارب" : "Carbs"}</span>
+                <span className="num text-xs font-black text-foreground">{item.carbs_g ? `${item.carbs_g}g` : "—"}</span>
+              </div>
+              <div>
+                <span className="block text-[9px] uppercase font-bold text-muted-foreground">{lang === "ar" ? "دهون" : "Fat"}</span>
+                <span className="num text-xs font-black text-foreground">{item.fat_g ? `${item.fat_g}g` : "—"}</span>
+              </div>
+            </div>
           ) : null}
+
+          {/* Allergens Warning Alert */}
+          {item.allergens && item.allergens.length > 0 && (
+            <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-500 font-medium">
+              <span className="font-bold me-1.5">{lang === "ar" ? "⚠️ مسببات حساسية:" : "⚠️ Contains Allergens:"}</span>
+              <span>{item.allergens.join(", ")}</span>
+            </div>
+          )}
         </div>
 
         {/* Variants (Sizes) */}
@@ -286,11 +360,11 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
         </div>
         <button
           type="button"
-          disabled={missingRequired}
+          disabled={!item.is_available || missingRequired}
           onClick={submit}
           className="tap flex flex-1 items-center justify-between rounded-full bg-accent px-5 py-3 font-extrabold text-accent-foreground shadow-md transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
         >
-          <span>{editing ? t("updateItem") : t("addToCart")}</span>
+          <span>{!item.is_available ? t("unavailable") : editing ? t("updateItem") : t("addToCart")}</span>
           <span className="num text-sm font-black">{formatPrice(unitPrice * quantity, lang)}</span>
         </button>
       </div>
