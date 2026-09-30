@@ -97,12 +97,20 @@
   "orderNotFound": "الطلب غير موجود",
   "scrollPrev": "السابق",
   "scrollNext": "التالي",
-  "footerTagline": "نكهات مصرية أصيلة، من المطبخ لباب بيتك.",
-  "footerVisit": "زورنا",
+  "footerTagline": "أشهى المأكولات الهندية والمشويات بنكهات ساحرة، طازجة من مطبخنا لباب بيتك في دمياط الجديدة.",
+  "footerVisit": "زورنا في المطعم",
   "footerHours": "مواعيد العمل",
   "footerContact": "تواصل معنا",
   "footerDaily": "يومياً",
   "footerRights": "جميع الحقوق محفوظة",
   "footerOrderNow": "اطلب الآن",
-  "footerMenu": "القائمة"
+  "footerMenu": "قائمة الطعام",
+  "footerLocation": "موقعنا بدمياط الجديدة",
+  "footerPayments": "طرق الدفع المتاحة",
+  "footerMadeWith": "صنع بكل شغف في دمياط الجديدة، مصر",
+  "footerOpenNow": "مفتوح الآن لاستقبال طلباتكم",
+  "footerClosedNow": "مغلق حالياً",
+  "footerDirections": "الاتجاهات على الخريطة",
+  "footerWhatsApp": "واتساب المطعم",
+  "footerQuickLinks": "روابط سريعة"
 }

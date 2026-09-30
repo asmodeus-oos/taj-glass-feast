@@ -97,12 +97,20 @@
   "orderNotFound": "Order not found",
   "scrollPrev": "Previous",
   "scrollNext": "Next",
-  "footerTagline": "Authentic Egyptian flavours, from our kitchen to your door.",
+  "footerTagline": "Authentic Indian dining & grills, crafted fresh to your door in New Damietta.",
   "footerVisit": "Visit us",
   "footerHours": "Opening hours",
   "footerContact": "Get in touch",
   "footerDaily": "Daily",
   "footerRights": "All rights reserved",
   "footerOrderNow": "Order now",
-  "footerMenu": "Menu"
+  "footerMenu": "Menu",
+  "footerLocation": "Our Location",
+  "footerPayments": "Payment Methods",
+  "footerMadeWith": "Crafted with passion in New Damietta, Egypt",
+  "footerOpenNow": "Open now for orders",
+  "footerClosedNow": "Closed right now",
+  "footerDirections": "Get directions",
+  "footerWhatsApp": "WhatsApp us",
+  "footerQuickLinks": "Quick Links"
 }
