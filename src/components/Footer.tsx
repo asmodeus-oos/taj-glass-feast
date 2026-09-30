@@ -5,10 +5,10 @@ import { useI18n } from "@/i18n";
 import { mapsUrl } from "@/lib/hours";
 import type { Branch } from "@/lib/types";
 
-export function Footer({ branch, branchSlug }: { branch?: Branch | null; branchSlug: string }) {
+export function Footer({ branch, branchSlug }: { branch?: Branch | null | undefined; branchSlug: string }) {
   const { t, pick } = useI18n();
   const hours = branch?.working_hours as Record<string, [string, string]> | undefined;
-  const sat = hours?.sat;
+  const sat = hours?.["sat"];
 
   return (
     <footer className="relative mt-16 overflow-hidden border-t border-line">
