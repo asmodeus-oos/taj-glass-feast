@@ -47,11 +47,14 @@ export const ScrollRail = forwardRef<
   const PrevIcon = dir === "rtl" ? ChevronRight : ChevronLeft;
   const NextIcon = dir === "rtl" ? ChevronLeft : ChevronRight;
   const btn =
-    "glass absolute top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full! transition-opacity duration-200 hover:scale-105 md:flex";
+    "glass absolute top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full! transition-all duration-200 hover:scale-105 active:scale-95 md:flex text-foreground shadow-glass";
 
   return (
     <div className="relative">
-      <div ref={el} className={cn("no-scrollbar overflow-x-auto", className)}>
+      <div
+        ref={el}
+        className={cn("no-scrollbar overflow-x-auto overflow-y-hidden touch-pan-x", className)}
+      >
         {children}
       </div>
       <button

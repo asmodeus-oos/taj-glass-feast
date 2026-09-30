@@ -338,6 +338,7 @@ export type Database = {
       }
       orders: {
         Row: {
+          access_token: string
           address: string | null
           area: string | null
           branch_id: string
@@ -346,16 +347,21 @@ export type Database = {
           delivery_fee: number
           discount: number
           id: string
+          idempotency_key: string | null
           notes: string | null
           order_number: number
           order_type: string
+          payment_method: string
+          payment_status: string
           phone: string
           promo_code: string | null
           status: string
           subtotal: number
           total: number
+          user_id: string | null
         }
         Insert: {
+          access_token?: string
           address?: string | null
           area?: string | null
           branch_id: string
@@ -364,16 +370,21 @@ export type Database = {
           delivery_fee?: number
           discount?: number
           id?: string
+          idempotency_key?: string | null
           notes?: string | null
           order_number?: number
           order_type: string
+          payment_method?: string
+          payment_status?: string
           phone: string
           promo_code?: string | null
           status?: string
           subtotal: number
           total: number
+          user_id?: string | null
         }
         Update: {
+          access_token?: string
           address?: string | null
           area?: string | null
           branch_id?: string
@@ -382,14 +393,18 @@ export type Database = {
           delivery_fee?: number
           discount?: number
           id?: string
+          idempotency_key?: string | null
           notes?: string | null
           order_number?: number
           order_type?: string
+          payment_method?: string
+          payment_status?: string
           phone?: string
           promo_code?: string | null
           status?: string
           subtotal?: number
           total?: number
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -400,6 +415,223 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_roles: {
+        Row: {
+          id: string
+          user_id: string
+          role: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          role: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          role?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          id: string
+          user_id: string
+          full_name: string | null
+          phone: string | null
+          addresses: Json
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          full_name?: string | null
+          phone?: string | null
+          addresses?: Json
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          full_name?: string | null
+          phone?: string | null
+          addresses?: Json
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      coupons: {
+        Row: {
+          id: string
+          code: string
+          discount_type: string
+          discount_value: number
+          min_order_amount: number
+          max_discount: number | null
+          starts_at: string
+          expires_at: string | null
+          usage_limit: number | null
+          used_count: number
+          is_active: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          code: string
+          discount_type: string
+          discount_value: number
+          min_order_amount?: number
+          max_discount?: number | null
+          starts_at?: string
+          expires_at?: string | null
+          usage_limit?: number | null
+          used_count?: number
+          is_active?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          code?: string
+          discount_type?: string
+          discount_value?: number
+          min_order_amount?: number
+          max_discount?: number | null
+          starts_at?: string
+          expires_at?: string | null
+          usage_limit?: number | null
+          used_count?: number
+          is_active?: boolean
+          created_at?: string
+        }
+        Relationships: []
+      }
+      delivery_zones: {
+        Row: {
+          id: string
+          branch_id: string
+          name_ar: string
+          name_en: string
+          delivery_fee: number
+          is_active: boolean
+          sort_order: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          branch_id: string
+          name_ar: string
+          name_en: string
+          delivery_fee?: number
+          is_active?: boolean
+          sort_order?: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          branch_id?: string
+          name_ar?: string
+          name_en?: string
+          delivery_fee?: number
+          is_active?: boolean
+          sort_order?: number
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_zones_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          id: string
+          order_id: string
+          method: string
+          status: string
+          amount: number
+          currency: string
+          sender_wallet: string | null
+          reference: string | null
+          proof_url: string | null
+          verified_by: string | null
+          verified_at: string | null
+          notes: string | null
+          raw_payload: Json
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          order_id: string
+          method: string
+          status?: string
+          amount: number
+          currency?: string
+          sender_wallet?: string | null
+          reference?: string | null
+          proof_url?: string | null
+          verified_by?: string | null
+          verified_at?: string | null
+          notes?: string | null
+          raw_payload?: Json
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          order_id?: string
+          method?: string
+          status?: string
+          amount?: number
+          currency?: string
+          sender_wallet?: string | null
+          reference?: string | null
+          proof_url?: string | null
+          verified_by?: string | null
+          verified_at?: string | null
+          notes?: string | null
+          raw_payload?: Json
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      app_settings: {
+        Row: {
+          key: string
+          value: Json
+          description: string | null
+          updated_at: string
+        }
+        Insert: {
+          key: string
+          value: Json
+          description?: string | null
+          updated_at?: string
+        }
+        Update: {
+          key?: string
+          value?: Json
+          description?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
     }
     Views: {

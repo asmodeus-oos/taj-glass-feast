@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Moon, Search, ShoppingBag, Sun, SunMoon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Moon, Search, ShoppingBag, Sun } from "lucide-react";
 
 import { useStorefront } from "@/components/storefront";
 import { useI18n } from "@/i18n";
@@ -65,12 +65,10 @@ export function Header({ title, showBack = false }: { title?: string; showBack?:
             transition={{ duration: 0.2, ease: "easeOut" }}
             className="flex"
           >
-            {choice === "light" ? (
-              <Sun className="size-5" />
-            ) : choice === "dark" ? (
+            {choice === "dark" ? (
               <Moon className="size-5" />
             ) : (
-              <SunMoon className="size-5" />
+              <Sun className="size-5" />
             )}
           </motion.span>
         </button>

@@ -51,7 +51,7 @@ function CheckoutPage() {
   const navigate = useNavigate();
   const submitOrder = useServerFn(placeOrder);
   const branch = useQuery(branchQuery(branchSlug));
-  const [form, setForm] = useState({ name: "", phone: "", area: "", address: "", notes: "" });
+  const [form, setForm] = useState({ name: "", phone: "", area: "", address: "", notes: "", honeypot: "" });
   const [errors, setErrors] = useState<Partial<Record<"name" | "phone" | "area" | "address", string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const isDelivery = cart.orderType === "delivery";
@@ -76,16 +76,20 @@ function CheckoutPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanPhone = form.phone.trim().replace(/[\s-]/g, "");
+    const isEgyptianPhone = /^(?:\+?20|0)?1[0125][0-9]{8}$/.test(cleanPhone);
+    const isGeneralPhone = /^\+?[0-9]{9,15}$/.test(cleanPhone);
+
     const errs: Partial<Record<"name" | "phone" | "area" | "address", string>> = {};
     if (form.name.trim().length < 2) errs.name = t("errName");
-    if (!/^\+?[0-9 ]{8,16}$/.test(form.phone.trim())) errs.phone = t("errPhone");
+    if (!isEgyptianPhone && !isGeneralPhone) errs.phone = t("errPhone");
     if (isDelivery && !form.area) errs.area = t("errArea");
     if (isDelivery && form.address.trim().length < 5) errs.address = t("errAddress");
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setSubmitting(true);
     try {
-      const { id } = await submitOrder({
+      const { id, accessToken } = await submitOrder({
         data: {
           branchSlug,
           orderType: cart.orderType,
@@ -95,6 +99,7 @@ function CheckoutPage() {
           address: form.address,
           notes: form.notes,
           promo: cart.promo,
+          honeypot: form.honeypot,
           lines: cart.lines.map((l) => ({
             itemId: l.itemId,
             variantId: l.variantId,
@@ -104,6 +109,9 @@ function CheckoutPage() {
           })),
         },
       });
+      if (typeof window !== "undefined" && accessToken) {
+        localStorage.setItem(`taj_order_${id}`, accessToken);
+      }
       cart.clear();
       cart.clearPromo();
       navigate({ to: "/$branchSlug/order/$orderId", params: { branchSlug, orderId: id } });
@@ -146,6 +154,17 @@ function CheckoutPage() {
 
           <section className="solid-card space-y-3 rounded-md p-4">
             <h2 className="text-base font-bold">{t("yourDetails")}</h2>
+            {/* Bot Honeypot field (hidden from legitimate users) */}
+            <div className="hidden" aria-hidden="true">
+              <input
+                type="text"
+                name="website_url"
+                tabIndex={-1}
+                autoComplete="off"
+                value={form.honeypot}
+                onChange={set("honeypot")}
+              />
+            </div>
             <Field label={t("fullName")} error={errors.name} id="name">
               <input id="name" autoComplete="name" value={form.name} onChange={set("name")} className={input} />
             </Field>

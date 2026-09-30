@@ -27,7 +27,11 @@ function OrderPage() {
   const { branchSlug, orderId } = Route.useParams();
   const { t, pick, lang } = useI18n();
   const fetchOrder = useServerFn(getOrder);
-  const order = useQuery({ queryKey: ["order", orderId], queryFn: () => fetchOrder({ data: { id: orderId } }) });
+  const token = typeof window !== "undefined" ? localStorage.getItem(`taj_order_${orderId}`) || undefined : undefined;
+  const order = useQuery({
+    queryKey: ["order", orderId, token],
+    queryFn: () => fetchOrder({ data: { id: orderId, token } }),
+  });
 
   if (order.isLoading) {
     return (
@@ -84,7 +88,7 @@ function OrderPage() {
       </div>
 
       <div className="solid-card space-y-2 rounded-md p-4 text-start text-sm">
-        {o.order_items.map((li) => (
+        {o.order_items.map((li: any) => (
           <div key={li.id} className="flex justify-between gap-2">
             <span className="min-w-0">
               <span className="num">{li.quantity}×</span> {pick(li, "name")}
