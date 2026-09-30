@@ -230,12 +230,8 @@ export function Footer({
 
         {/* Bottom Rights & Craftsmanship Tag */}
         <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-center text-xs text-muted-foreground">
-          <p className="flex items-center gap-2">
-            <span>© <span className="num">{new Date().getFullYear()}</span> {branch ? pick(branch, "name") : t("brand")} · {t("footerRights")}</span>
-            <span>·</span>
-            <Link to="/admin" className="hover:text-accent font-semibold transition-colors">
-              {lang === "ar" ? "لوحة الإدارة" : "Staff Portal"}
-            </Link>
+          <p>
+            © <span className="num">{new Date().getFullYear()}</span> {branch ? pick(branch, "name") : t("brand")} · {t("footerRights")}
           </p>
           <p className="flex items-center gap-1.5 text-[11px]">
             <span>{t("footerMadeWith")}</span>
