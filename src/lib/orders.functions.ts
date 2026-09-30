@@ -85,6 +85,10 @@ const orderSchema = z
         "fawry",
       ])
       .default("cod"),
+    scheduledTime: z.string().trim().max(60).optional().default("asap"),
+    senderWallet: z.string().trim().max(40).optional(),
+    paymentReference: z.string().trim().max(100).optional(),
+    receiptUrl: z.string().trim().max(500).optional(),
     idempotencyKey: z.string().max(64).optional(),
     honeypot: z.string().max(100).optional().default(""), // Bot trap
     lines: z.array(lineSchema).min(1).max(40),
@@ -287,6 +291,10 @@ export const placeOrder = createServerFn({ method: "POST" })
       access_token: accessToken,
       payment_method: data.paymentMethod,
       payment_status: data.paymentMethod === "cod" ? "unpaid" : "pending_verification",
+      scheduled_time: sanitizeText(data.scheduledTime, 60) || null,
+      sender_wallet: sanitizeText(data.senderWallet, 40) || null,
+      payment_reference: sanitizeText(data.paymentReference, 100) || null,
+      receipt_url: sanitizeText(data.receiptUrl, 500) || null,
     };
 
     if (data.idempotencyKey) {
@@ -313,6 +321,24 @@ export const placeOrder = createServerFn({ method: "POST" })
       console.error("[Orders] Failed to insert items, rolling back order:", liErr);
       await supabaseAdmin.from("orders").delete().eq("id", order.id);
       throw new Error("Could not finalize order items. Please try again.");
+    }
+
+    // 9.5 Record payment attempt in payments table
+    if (data.paymentMethod !== "cod") {
+      try {
+        await supabaseAdmin.from("payments").insert({
+          order_id: order.id,
+          method: data.paymentMethod,
+          status: "pending",
+          amount: total,
+          currency: "EGP",
+          sender_wallet: sanitizeText(data.senderWallet, 40) || null,
+          reference: sanitizeText(data.paymentReference, 100) || null,
+          proof_url: sanitizeText(data.receiptUrl, 500) || null,
+        });
+      } catch (payErr) {
+        console.error("[Orders] Non-fatal error creating payment row:", payErr);
+      }
     }
 
     // 10. Increment Coupon Used Count
@@ -342,7 +368,7 @@ export const getOrder = createServerFn({ method: "GET" })
     const { data: order, error } = await supabaseAdmin
       .from("orders")
       .select(
-        "id, order_number, order_type, customer_name, area, address, phone, subtotal, delivery_fee, discount, total, status, created_at, access_token, payment_method, payment_status, order_items(id, name_ar, name_en, variant_ar, variant_en, options_ar, options_en, quantity, unit_price)",
+        "id, order_number, order_type, customer_name, area, address, phone, subtotal, delivery_fee, discount, total, status, created_at, access_token, payment_method, payment_status, scheduled_time, receipt_url, sender_wallet, payment_reference, order_items(id, name_ar, name_en, variant_ar, variant_en, options_ar, options_en, quantity, unit_price), payments(id, method, status, amount, reference, proof_url, created_at)",
       )
       .eq("id", data.id)
       .maybeSingle();
@@ -368,4 +394,128 @@ export const getOrder = createServerFn({ method: "GET" })
     }
 
     return typedOrder;
+  });
+
+export const validateCoupon = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        code: z.string().trim().min(1).max(30),
+        subtotal: z.number().int().nonnegative(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const codeUpper = data.code.trim().toUpperCase();
+
+    try {
+      const { data: dbCoupon } = await supabaseAdmin
+        .from("coupons" as any)
+        .select(
+          "code, discount_type, discount_value, min_order_amount, max_discount, is_active, expires_at",
+        )
+        .eq("code", codeUpper)
+        .eq("is_active", true)
+        .maybeSingle();
+
+      if (dbCoupon) {
+        const coupon = dbCoupon as any;
+        if (coupon.expires_at && new Date(coupon.expires_at) <= new Date()) {
+          return { valid: false, message: "Coupon has expired" };
+        }
+        if (data.subtotal < (coupon.min_order_amount || 0)) {
+          return {
+            valid: false,
+            message: `Minimum order amount of ${Math.round((coupon.min_order_amount || 0) / 100)} EGP required`,
+          };
+        }
+
+        let discount = 0;
+        if (coupon.discount_type === "percentage") {
+          const raw = Math.round((data.subtotal * coupon.discount_value) / 100);
+          discount = coupon.max_discount ? Math.min(raw, coupon.max_discount) : raw;
+        } else {
+          discount = Math.min(data.subtotal, coupon.discount_value);
+        }
+
+        return {
+          valid: true,
+          code: coupon.code,
+          discount,
+          discountType: coupon.discount_type,
+          discountValue: coupon.discount_value,
+        };
+      }
+    } catch {
+      // fallback
+    }
+
+    if (FALLBACK_PROMOS[codeUpper]) {
+      const rate = FALLBACK_PROMOS[codeUpper]!;
+      const discount = Math.round(data.subtotal * rate);
+      return {
+        valid: true,
+        code: codeUpper,
+        discount,
+        discountType: "percentage",
+        discountValue: Math.round(rate * 100),
+      };
+    }
+
+    return { valid: false, message: "Invalid promo code" };
+  });
+
+export const getDeliveryZones = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        branchSlug: z.string().min(1),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: branch } = await supabaseAdmin
+      .from("branches")
+      .select("id")
+      .eq("slug", data.branchSlug)
+      .maybeSingle();
+
+    if (!branch) return [];
+
+    const { data: zones } = await supabaseAdmin
+      .from("delivery_zones" as any)
+      .select("id, name_ar, name_en, delivery_fee, is_active, sort_order")
+      .eq("branch_id", branch.id)
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true });
+
+    return (zones as any[]) || [];
+  });
+
+export const getPaymentSettings = createServerFn({ method: "GET" })
+  .handler(async () => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: settings } = await supabaseAdmin
+      .from("app_settings" as any)
+      .select("key, value")
+      .in("key", ["payment_methods", "vodafone_cash_number", "instapay_handle"]);
+
+    const map = new Map((settings || []).map((s: any) => [s.key, s.value]));
+
+    return {
+      paymentMethods: map.get("payment_methods") || {
+        cod: true,
+        vodafone_cash: true,
+        instapay: true,
+        orange_cash: true,
+        etisalat_cash: true,
+        we_pay: true,
+        card: true,
+        fawry: false,
+      },
+      vodafoneCashNumber: map.get("vodafone_cash_number") || "01023456789",
+      instapayHandle: map.get("instapay_handle") || "tajmahal@instapay",
+    };
   });

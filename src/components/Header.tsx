@@ -11,7 +11,7 @@ export function Header({ title, showBack = false }: { title?: string; showBack?:
   const { t, lang, toggleLang, dir } = useI18n();
   const { choice, cycle } = useTheme();
   const { count } = useCart();
-  const { branchSlug, setSearchOpen } = useStorefront();
+  const { branchSlug, setSearchOpen, setCartDrawerOpen } = useStorefront();
   const BackIcon = dir === "rtl" ? ArrowRight : ArrowLeft;
 
   return (
@@ -87,10 +87,10 @@ export function Header({ title, showBack = false }: { title?: string; showBack?:
           {lang === "ar" ? "EN" : "عربي"}
         </button>
 
-        {/* Cart Link with Badge */}
-        <Link
-          to="/$branchSlug/cart"
-          params={{ branchSlug }}
+        {/* Cart Trigger with Badge */}
+        <button
+          type="button"
+          onClick={() => setCartDrawerOpen(true)}
           aria-label={t("cart")}
           className="tap relative flex size-10 items-center justify-center rounded-full bg-accent/10 hover:bg-accent/20 dark:bg-accent/15 dark:hover:bg-accent/25 transition-all duration-200 active:scale-90"
         >
@@ -105,7 +105,7 @@ export function Header({ title, showBack = false }: { title?: string; showBack?:
               {count}
             </motion.span>
           ) : null}
-        </Link>
+        </button>
       </div>
     </header>
   );
