@@ -52,7 +52,7 @@ function CheckoutPage() {
   const submitOrder = useServerFn(placeOrder);
   const branch = useQuery(branchQuery(branchSlug));
   const [form, setForm] = useState({ name: "", phone: "", area: "", address: "", notes: "" });
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Partial<Record<"name" | "phone" | "area" | "address", string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const isDelivery = cart.orderType === "delivery";
 
@@ -76,7 +76,7 @@ function CheckoutPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const errs: Record<string, string> = {};
+    const errs: Partial<Record<"name" | "phone" | "area" | "address", string>> = {};
     if (form.name.trim().length < 2) errs.name = t("errName");
     if (!/^\+?[0-9 ]{8,16}$/.test(form.phone.trim())) errs.phone = t("errPhone");
     if (isDelivery && !form.area) errs.area = t("errArea");
@@ -238,7 +238,7 @@ function CheckoutPage() {
   );
 }
 
-function Field({ label, error, id, children }: { label: string; error?: string; id: string; children: React.ReactNode }) {
+function Field({ label, error, id, children }: { label: string; error?: string | undefined; id: string; children: React.ReactNode }) {
   return (
     <div>
       <label htmlFor={id} className="mb-1 block text-sm font-semibold">
