@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { Clock, MapPin, Phone } from "lucide-react";
+import { Clock, Flame, Leaf, MapPin, Phone, Search, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ItemCard } from "@/components/ItemCard";
@@ -35,6 +35,8 @@ export const Route = createFileRoute("/$branchSlug/")({
 
 const ORDER_TYPES: OrderType[] = ["delivery", "pickup", "dinein"];
 
+type DietaryFilter = "all" | "bestseller" | "spicy" | "vegetarian" | "budget";
+
 function BranchHome() {
   const { branchSlug } = Route.useParams();
   const { t, pick, lang } = useI18n();
@@ -43,8 +45,47 @@ function BranchHome() {
   const branch = useQuery(branchQuery(branchSlug));
   const menu = useQuery(menuQuery(branch.data?.id));
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [selectedFilter, setSelectedFilter] = useState<DietaryFilter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const chipsRef = useRef<HTMLDivElement>(null);
+
+  // 300ms Search Debounce
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchQuery.trim().toLowerCase());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Filtered menu categories & items
+  const filteredMenu = useMemo(() => {
+    if (!menu.data) return [];
+    return menu.data
+      .map((cat) => {
+        const items = cat.items.filter((item) => {
+          // Debounced search query match
+          if (debouncedQuery) {
+            const nameMatch =
+              item.name_ar.toLowerCase().includes(debouncedQuery) ||
+              item.name_en.toLowerCase().includes(debouncedQuery);
+            const descMatch =
+              (item.description_ar ?? "").toLowerCase().includes(debouncedQuery) ||
+              (item.description_en ?? "").toLowerCase().includes(debouncedQuery);
+            if (!nameMatch && !descMatch) return false;
+          }
+          // Dietary / Tag filter
+          if (selectedFilter === "bestseller") return item.tags?.includes("bestseller");
+          if (selectedFilter === "spicy") return item.tags?.includes("spicy");
+          if (selectedFilter === "vegetarian") return item.tags?.includes("vegetarian");
+          if (selectedFilter === "budget") return item.base_price <= 15000;
+          return true;
+        });
+        return { ...cat, items };
+      })
+      .filter((cat) => cat.items.length > 0);
+  }, [menu.data, debouncedQuery, selectedFilter]);
 
   // Keep the active chip centred in the chip bar as the user scrolls sections.
   useEffect(() => {
@@ -183,9 +224,33 @@ function BranchHome() {
             </section>
           ) : null}
 
-          {/* Category chips */}
-          {menu.data && menu.data.length > 0 ? (
-            <div className="sticky top-[72px] z-30 -mx-4 px-4 py-2.5 backdrop-blur-md">
+          {/* Search & Dietary Filters Container */}
+          <div className="sticky top-[72px] z-30 -mx-4 space-y-2.5 px-4 py-2.5 backdrop-blur-md">
+            {/* Embedded Search Pill */}
+            <div className="relative flex items-center">
+              <Search className="pointer-events-none absolute size-4 text-muted-foreground ltr:left-4 rtl:right-4" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t("searchPlaceholder")}
+                aria-label={t("search")}
+                className="w-full rounded-full border border-border/80 bg-card/75 py-2.5 text-xs sm:text-sm outline-none backdrop-blur-md transition-all focus:border-accent focus:bg-card focus:ring-2 focus:ring-accent/20 ltr:pl-10 ltr:pr-9 rtl:pr-10 rtl:pl-9"
+              />
+              {searchQuery ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label={t("clear")}
+                  className="tap absolute flex size-7 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 ltr:right-3 rtl:left-3"
+                >
+                  <X className="size-3.5 text-muted-foreground" />
+                </button>
+              ) : null}
+            </div>
+
+            {/* Category Chips Bar */}
+            {menu.data && menu.data.length > 0 ? (
               <div className="glass-2 specular-glow rounded-full p-1.5 shadow-lg">
                 <ScrollRail ref={chipsRef} className="flex gap-1.5 md:px-10">
                   {menu.data.map((c) => (
@@ -205,17 +270,102 @@ function BranchHome() {
                   ))}
                 </ScrollRail>
               </div>
-            </div>
-          ) : null}
+            ) : null}
 
-          {/* Sections */}
+            {/* Dietary & Price Filter Pills */}
+            <div className="flex gap-2 overflow-x-auto no-scrollbar py-1">
+              <button
+                type="button"
+                onClick={() => setSelectedFilter("all")}
+                className={cn(
+                  "tap flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all duration-200",
+                  selectedFilter === "all"
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "glass-1 text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {t("filterAll")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedFilter("bestseller")}
+                className={cn(
+                  "tap flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all duration-200",
+                  selectedFilter === "bestseller"
+                    ? "bg-accent text-accent-foreground shadow-sm"
+                    : "glass-1 text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Flame className="size-3 text-accent" />
+                <span>{t("filterBestseller")}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedFilter("spicy")}
+                className={cn(
+                  "tap flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all duration-200",
+                  selectedFilter === "spicy"
+                    ? "bg-destructive text-accent-fg shadow-sm"
+                    : "glass-1 text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Flame className="size-3 text-destructive" />
+                <span>{t("filterSpicy")}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedFilter("vegetarian")}
+                className={cn(
+                  "tap flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all duration-200",
+                  selectedFilter === "vegetarian"
+                    ? "bg-success text-accent-fg shadow-sm"
+                    : "glass-1 text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Leaf className="size-3 text-success" />
+                <span>{t("filterVegetarian")}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedFilter("budget")}
+                className={cn(
+                  "tap flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all duration-200",
+                  selectedFilter === "budget"
+                    ? "bg-accent-secondary text-black shadow-sm"
+                    : "glass-1 text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Sparkles className="size-3 text-accent-secondary" />
+                <span>{lang === "ar" ? "أقل من ١٥٠ ج.م" : "Under 150 EGP"}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Menu Sections with Active Filters */}
           {menu.isLoading ? (
             <div className="mt-6">
               <CardGridSkeleton />
             </div>
+          ) : filteredMenu.length === 0 ? (
+            <div className="glass-card mt-8 rounded-3xl p-10 text-center shadow-md">
+              <p className="text-base font-bold text-foreground">{t("noResults")}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {lang === "ar" ? "جرب البحث بكلمات أخرى أو مسح التصنيفات" : "Try searching other terms or clearing filters"}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setSelectedFilter("all");
+                }}
+                className="tap mt-4 inline-flex items-center rounded-full bg-accent px-6 py-2 text-xs font-bold text-accent-foreground shadow-sm transition-transform active:scale-95"
+              >
+                {t("clear")}
+              </button>
+            </div>
           ) : (
-            <div className="mt-6 space-y-10">
-              {menu.data?.map((category) => (
+            <div className="mt-6 space-y-12">
+              {filteredMenu.map((category) => (
                 <section
                   key={category.id}
                   id={`cat-${category.id}`}
@@ -223,17 +373,13 @@ function BranchHome() {
                   ref={(el) => {
                     sectionRefs.current[category.id] = el;
                   }}
-                  className="scroll-mt-40"
+                  className="scroll-mt-60"
                 >
-                  <div className="mb-3 flex items-center justify-between gap-3">
-                    <h2>{pick(category, "name")}</h2>
-                    <Link
-                      to="/$branchSlug/category/$id"
-                      params={{ branchSlug, id: category.id }}
-                      className="text-sm font-semibold text-accent"
-                    >
-                      {t("menu")}
-                    </Link>
+                  <div className="mb-4 flex items-center justify-between border-b border-border/50 pb-2">
+                    <h2 className="text-xl font-extrabold tracking-tight">{pick(category, "name")}</h2>
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      {category.items?.length ?? 0} {lang === "ar" ? "أطباق" : "items"}
+                    </span>
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {category.items.map((item, i) => (
