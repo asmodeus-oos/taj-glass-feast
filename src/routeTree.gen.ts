@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BranchSlugRouteImport } from './routes/$branchSlug'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BranchSlugIndexRouteImport } from './routes/$branchSlug.index'
 import { Route as BranchSlugCartRouteImport } from './routes/$branchSlug.cart'
 import { Route as BranchSlugCheckoutRouteImport } from './routes/$branchSlug.checkout'
@@ -25,6 +26,11 @@ const IndexRoute = IndexRouteImport.update({
 const BranchSlugRoute = BranchSlugRouteImport.update({
   id: '/$branchSlug',
   path: '/$branchSlug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BranchSlugIndexRoute = BranchSlugIndexRouteImport.update({
@@ -56,6 +62,7 @@ const BranchSlugOrderOrderIdRoute = BranchSlugOrderOrderIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$branchSlug': typeof BranchSlugRouteWithChildren
+  '/admin': typeof AdminRoute
   '/$branchSlug/cart': typeof BranchSlugCartRoute
   '/$branchSlug/checkout': typeof BranchSlugCheckoutRoute
   '/$branchSlug/': typeof BranchSlugIndexRoute
@@ -64,6 +71,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/$branchSlug/cart': typeof BranchSlugCartRoute
   '/$branchSlug/checkout': typeof BranchSlugCheckoutRoute
   '/$branchSlug': typeof BranchSlugIndexRoute
@@ -74,6 +82,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$branchSlug': typeof BranchSlugRouteWithChildren
+  '/admin': typeof AdminRoute
   '/$branchSlug/cart': typeof BranchSlugCartRoute
   '/$branchSlug/checkout': typeof BranchSlugCheckoutRoute
   '/$branchSlug/': typeof BranchSlugIndexRoute
@@ -85,6 +94,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$branchSlug'
+    | '/admin'
     | '/$branchSlug/cart'
     | '/$branchSlug/checkout'
     | '/$branchSlug/'
@@ -93,6 +103,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin'
     | '/$branchSlug/cart'
     | '/$branchSlug/checkout'
     | '/$branchSlug'
@@ -102,6 +113,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$branchSlug'
+    | '/admin'
     | '/$branchSlug/cart'
     | '/$branchSlug/checkout'
     | '/$branchSlug/'
@@ -112,6 +124,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BranchSlugRoute: typeof BranchSlugRouteWithChildren
+  AdminRoute: typeof AdminRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -128,6 +141,13 @@ declare module '@tanstack/react-router' {
       path: '/$branchSlug'
       fullPath: '/$branchSlug'
       preLoaderRoute: typeof BranchSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$branchSlug/': {
@@ -191,6 +211,7 @@ const BranchSlugRouteWithChildren = BranchSlugRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BranchSlugRoute: BranchSlugRouteWithChildren,
+  AdminRoute: AdminRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
