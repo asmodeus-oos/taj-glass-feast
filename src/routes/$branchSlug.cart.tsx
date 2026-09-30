@@ -175,17 +175,13 @@ function CartPage() {
           <span>{t("total")}</span>
           <span className="num text-accent">{formatPrice(cart.total, lang)}</span>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            toast.success(t("orderPlaced"));
-            cart.clear();
-            cart.clearPromo();
-          }}
+        <Link
+          to="/$branchSlug/checkout"
+          params={{ branchSlug }}
           className="tap mt-2 flex w-full items-center justify-center rounded-sm bg-accent font-bold text-accent-foreground transition-transform duration-200 active:scale-[0.98]"
         >
           {t("checkout")}
-        </button>
+        </Link>
       </div>
     </main>
   );
