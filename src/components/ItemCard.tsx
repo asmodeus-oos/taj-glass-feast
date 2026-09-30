@@ -11,10 +11,13 @@ export function ItemCard({
   item,
   index = 0,
   onSelect,
+  reveal = true,
 }: {
   item: Item;
   index?: number;
   onSelect: (item: Item) => void;
+  /** Set false inside horizontal rails so cards don't shift while scrolling. */
+  reveal?: boolean;
 }) {
   const { t, pick, lang } = useI18n();
   const badge = BADGES.find((b) => item.tags?.includes(b));
@@ -23,18 +26,26 @@ export function ItemCard({
   return (
     <motion.button
       type="button"
-      initial={{ opacity: 0, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-40px" }}
-      transition={{ duration: 0.32, delay: Math.min(index, 8) * 0.04, ease: "easeOut" }}
+      {...(reveal
+        ? {
+            initial: { opacity: 0, y: 12 },
+            whileInView: { opacity: 1, y: 0 },
+            viewport: { once: true, margin: "-40px" },
+            transition: {
+              duration: 0.32,
+              delay: Math.min(index, 8) * 0.04,
+              ease: "easeOut" as const,
+            },
+          }
+        : {})}
       onClick={() => !disabled && onSelect(item)}
       aria-disabled={disabled}
       className={cn(
-        "solid-card group tap overflow-hidden rounded-lg text-start transition-transform duration-200 ease-out",
+        "solid-card group tap flex h-full w-full flex-col overflow-hidden rounded-lg text-start transition-transform duration-200 ease-out",
         disabled ? "cursor-not-allowed opacity-70" : "hover:-translate-y-0.5",
       )}
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
+      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-muted">
         {item.image_url ? (
           <img
             src={item.image_url}
@@ -43,7 +54,7 @@ export function ItemCard({
             width={800}
             height={600}
             className={cn(
-              "h-full w-full object-cover transition-transform duration-300 ease-out",
+              "absolute inset-0 block h-full w-full object-cover object-center transition-transform duration-300 ease-out",
               disabled ? "grayscale" : "group-hover:scale-[1.03]",
             )}
           />
@@ -60,7 +71,7 @@ export function ItemCard({
         ) : null}
       </div>
 
-      <div className="space-y-1.5 p-3">
+      <div className="flex flex-1 flex-col space-y-1.5 p-3">
         <h3 className="font-semibold leading-tight">{pick(item, "name")}</h3>
         {pick(item, "description") ? (
           <p className="clamp-2 text-sm text-muted-foreground">{pick(item, "description")}</p>
