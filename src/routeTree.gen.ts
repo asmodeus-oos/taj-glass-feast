@@ -13,7 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BranchSlugRouteImport } from './routes/$branchSlug'
 import { Route as BranchSlugIndexRouteImport } from './routes/$branchSlug.index'
 import { Route as BranchSlugCartRouteImport } from './routes/$branchSlug.cart'
+import { Route as BranchSlugCheckoutRouteImport } from './routes/$branchSlug.checkout'
 import { Route as BranchSlugCategoryIdRouteImport } from './routes/$branchSlug.category.$id'
+import { Route as BranchSlugOrderOrderIdRouteImport } from './routes/$branchSlug.order.$orderId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -35,9 +37,19 @@ const BranchSlugCartRoute = BranchSlugCartRouteImport.update({
   path: '/cart',
   getParentRoute: () => BranchSlugRoute,
 } as any)
+const BranchSlugCheckoutRoute = BranchSlugCheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => BranchSlugRoute,
+} as any)
 const BranchSlugCategoryIdRoute = BranchSlugCategoryIdRouteImport.update({
   id: '/category/$id',
   path: '/category/$id',
+  getParentRoute: () => BranchSlugRoute,
+} as any)
+const BranchSlugOrderOrderIdRoute = BranchSlugOrderOrderIdRouteImport.update({
+  id: '/order/$orderId',
+  path: '/order/$orderId',
   getParentRoute: () => BranchSlugRoute,
 } as any)
 
@@ -45,22 +57,28 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$branchSlug': typeof BranchSlugRouteWithChildren
   '/$branchSlug/cart': typeof BranchSlugCartRoute
+  '/$branchSlug/checkout': typeof BranchSlugCheckoutRoute
   '/$branchSlug/': typeof BranchSlugIndexRoute
   '/$branchSlug/category/$id': typeof BranchSlugCategoryIdRoute
+  '/$branchSlug/order/$orderId': typeof BranchSlugOrderOrderIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$branchSlug/cart': typeof BranchSlugCartRoute
+  '/$branchSlug/checkout': typeof BranchSlugCheckoutRoute
   '/$branchSlug': typeof BranchSlugIndexRoute
   '/$branchSlug/category/$id': typeof BranchSlugCategoryIdRoute
+  '/$branchSlug/order/$orderId': typeof BranchSlugOrderOrderIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$branchSlug': typeof BranchSlugRouteWithChildren
   '/$branchSlug/cart': typeof BranchSlugCartRoute
+  '/$branchSlug/checkout': typeof BranchSlugCheckoutRoute
   '/$branchSlug/': typeof BranchSlugIndexRoute
   '/$branchSlug/category/$id': typeof BranchSlugCategoryIdRoute
+  '/$branchSlug/order/$orderId': typeof BranchSlugOrderOrderIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -68,17 +86,27 @@ export interface FileRouteTypes {
     | '/'
     | '/$branchSlug'
     | '/$branchSlug/cart'
+    | '/$branchSlug/checkout'
     | '/$branchSlug/'
     | '/$branchSlug/category/$id'
+    | '/$branchSlug/order/$orderId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/$branchSlug/cart' | '/$branchSlug' | '/$branchSlug/category/$id'
+  to:
+    | '/'
+    | '/$branchSlug/cart'
+    | '/$branchSlug/checkout'
+    | '/$branchSlug'
+    | '/$branchSlug/category/$id'
+    | '/$branchSlug/order/$orderId'
   id:
     | '__root__'
     | '/'
     | '/$branchSlug'
     | '/$branchSlug/cart'
+    | '/$branchSlug/checkout'
     | '/$branchSlug/'
     | '/$branchSlug/category/$id'
+    | '/$branchSlug/order/$orderId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -116,6 +144,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BranchSlugCartRouteImport
       parentRoute: typeof BranchSlugRoute
     }
+    '/$branchSlug/checkout': {
+      id: '/$branchSlug/checkout'
+      path: '/checkout'
+      fullPath: '/$branchSlug/checkout'
+      preLoaderRoute: typeof BranchSlugCheckoutRouteImport
+      parentRoute: typeof BranchSlugRoute
+    }
     '/$branchSlug/category/$id': {
       id: '/$branchSlug/category/$id'
       path: '/category/$id'
@@ -123,19 +158,30 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BranchSlugCategoryIdRouteImport
       parentRoute: typeof BranchSlugRoute
     }
+    '/$branchSlug/order/$orderId': {
+      id: '/$branchSlug/order/$orderId'
+      path: '/order/$orderId'
+      fullPath: '/$branchSlug/order/$orderId'
+      preLoaderRoute: typeof BranchSlugOrderOrderIdRouteImport
+      parentRoute: typeof BranchSlugRoute
+    }
   }
 }
 
 interface BranchSlugRouteChildren {
   BranchSlugCartRoute: typeof BranchSlugCartRoute
+  BranchSlugCheckoutRoute: typeof BranchSlugCheckoutRoute
   BranchSlugIndexRoute: typeof BranchSlugIndexRoute
   BranchSlugCategoryIdRoute: typeof BranchSlugCategoryIdRoute
+  BranchSlugOrderOrderIdRoute: typeof BranchSlugOrderOrderIdRoute
 }
 
 const BranchSlugRouteChildren: BranchSlugRouteChildren = {
   BranchSlugCartRoute: BranchSlugCartRoute,
+  BranchSlugCheckoutRoute: BranchSlugCheckoutRoute,
   BranchSlugIndexRoute: BranchSlugIndexRoute,
   BranchSlugCategoryIdRoute: BranchSlugCategoryIdRoute,
+  BranchSlugOrderOrderIdRoute: BranchSlugOrderOrderIdRoute,
 }
 
 const BranchSlugRouteWithChildren = BranchSlugRoute._addFileChildren(
