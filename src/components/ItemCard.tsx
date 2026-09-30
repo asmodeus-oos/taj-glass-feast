@@ -71,7 +71,7 @@ export function ItemCard({
         ) : null}
       </div>
 
-      <div className="space-y-1.5 p-3">
+      <div className="flex flex-1 flex-col space-y-1.5 p-3">
         <h3 className="font-semibold leading-tight">{pick(item, "name")}</h3>
         {pick(item, "description") ? (
           <p className="clamp-2 text-sm text-muted-foreground">{pick(item, "description")}</p>
