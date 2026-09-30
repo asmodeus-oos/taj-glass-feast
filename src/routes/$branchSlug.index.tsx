@@ -89,69 +89,76 @@ function BranchHome() {
 
   return (
     <main className="mx-auto max-w-6xl p-4">
-      {/* Hero */}
-      <section className="relative overflow-hidden rounded-xl">
+      {/* Hero Section with Liquid Glass Specular Overlays */}
+      <section className="relative overflow-hidden rounded-3xl border border-white/20 shadow-2xl dark:border-white/10">
         <img
           src={b?.cover_url ?? "/food/cover.jpg"}
           alt={b ? pick(b, "name") : ""}
           width={1600}
           height={900}
-          className="h-[38vh] min-h-56 w-full object-cover"
+          className="h-[40vh] min-h-60 w-full object-cover transition-transform duration-700 ease-out hover:scale-102"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end gap-3 p-4">
-          <div className="glass flex size-16 items-center justify-center rounded-md p-2">
-            <img src={b?.logo_url ?? "/food/logo.png"} alt="" width={64} height={64} className="object-contain" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end gap-3.5 p-5 md:p-6">
+          <div className="glass-2 flex size-18 items-center justify-center rounded-2xl p-2.5 shadow-lg ring-1 ring-white/30 backdrop-blur-xl">
+            <img src={b?.logo_url ?? "/food/logo.png"} alt="" width={64} height={64} className="object-contain drop-shadow" />
           </div>
           <div className="min-w-0 flex-1 text-white">
-            <h1 className="text-white">{b ? pick(b, "name") : ""}</h1>
-            <p className="mt-1 flex items-center gap-1.5 text-sm text-white/85">
-              <MapPin className="size-4 shrink-0" />
+            <h1 className="text-2xl font-black text-white md:text-3xl lg:text-4xl">{b ? pick(b, "name") : ""}</h1>
+            <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-white/90">
+              <MapPin className="size-4 shrink-0 text-accent" />
               <span className="truncate">{b ? pick(b, "address") : ""}</span>
             </p>
           </div>
           <span
             className={cn(
-              "glass flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold",
-              open ? "text-success" : "text-destructive",
+              "glass-2 flex items-center gap-2 rounded-full px-4 py-2 text-xs font-black uppercase tracking-wider shadow-md backdrop-blur-xl",
+              open ? "text-success border-success/30" : "text-destructive border-destructive/30",
             )}
           >
-            <Clock className="size-4" />
+            <span className={cn("size-2 rounded-full", open ? "bg-success animate-pulse" : "bg-destructive")} />
             {open ? t("open") : t("closed")}
           </span>
         </div>
       </section>
 
-      {/* Actions */}
-      <div className="mt-4 flex flex-wrap gap-2">
+      {/* Primary Actions with Double-Bezel Island Buttons */}
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
         <a
           href={`tel:${b?.phone ?? ""}`}
-          className="tap flex flex-1 items-center justify-center gap-2 rounded-sm bg-primary px-4 font-semibold text-primary-foreground transition-transform duration-200 active:scale-[0.98]"
+          className="tap group flex flex-1 items-center justify-center gap-2.5 rounded-full bg-accent px-5 py-3 font-bold text-accent-foreground shadow-md transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
         >
-          <Phone className="size-4" /> {t("call")}
+          <div className="flex size-7 items-center justify-center rounded-full bg-white/20 transition-transform duration-200 group-hover:scale-110">
+            <Phone className="size-3.5" />
+          </div>
+          <span>{t("call")}</span>
         </a>
         <a
           href={mapsUrl(b?.lat ?? null, b?.lng ?? null)}
           target="_blank"
           rel="noreferrer"
-          className="tap flex flex-1 items-center justify-center gap-2 rounded-sm border border-border bg-card px-4 font-semibold transition-transform duration-200 active:scale-[0.98]"
+          className="tap group flex flex-1 items-center justify-center gap-2.5 rounded-full glass-1 border border-border px-5 py-3 font-bold text-foreground shadow-sm transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
         >
-          <MapPin className="size-4" /> {t("directions")}
+          <div className="flex size-7 items-center justify-center rounded-full bg-black/5 dark:bg-white/10 transition-transform duration-200 group-hover:scale-110">
+            <MapPin className="size-3.5 text-accent" />
+          </div>
+          <span>{t("directions")}</span>
         </a>
       </div>
 
-      {/* Order type */}
-      <div className="mt-4">
-        <h2 className="mb-2 text-sm font-semibold text-muted-foreground">{t("orderType")}</h2>
-        <div className="glass inline-flex w-full gap-1 p-1">
+      {/* Order Type Segmented Glass Pill Switcher */}
+      <div className="mt-5">
+        <div className="glass-2 specular-glow flex w-full items-center gap-1 rounded-full p-1.5 shadow-md">
           {ORDER_TYPES.map((type) => (
             <button
               key={type}
               type="button"
               onClick={() => setOrderType(type)}
               className={cn(
-                "tap flex-1 rounded-sm px-3 text-sm font-semibold transition-colors duration-200",
-                orderType === type ? "bg-accent text-accent-foreground" : "text-muted-foreground",
+                "tap flex-1 rounded-full px-3 py-2 text-xs sm:text-sm font-extrabold transition-all duration-300",
+                orderType === type
+                  ? "bg-accent text-accent-foreground shadow-sm scale-100"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               {t(type)}
@@ -178,19 +185,19 @@ function BranchHome() {
 
           {/* Category chips */}
           {menu.data && menu.data.length > 0 ? (
-            <div className="sticky top-[76px] z-30 -mx-4 px-4 py-2">
-              <div className="glass p-2">
-                <ScrollRail ref={chipsRef} className="flex gap-2 md:px-12">
+            <div className="sticky top-[72px] z-30 -mx-4 px-4 py-2.5 backdrop-blur-md">
+              <div className="glass-2 specular-glow rounded-full p-1.5 shadow-lg">
+                <ScrollRail ref={chipsRef} className="flex gap-1.5 md:px-10">
                   {menu.data.map((c) => (
                     <a
                       key={c.id}
                       href={`#cat-${c.id}`}
                       data-chip={c.id}
                       className={cn(
-                        "tap flex shrink-0 items-center whitespace-nowrap rounded-sm px-3 text-sm font-semibold transition-colors duration-200",
+                        "tap flex shrink-0 items-center whitespace-nowrap rounded-full px-4 py-2 text-xs sm:text-sm font-bold transition-all duration-200",
                         activeCategory === c.id
-                          ? "bg-accent text-accent-foreground"
-                          : "bg-card text-muted-foreground",
+                          ? "bg-accent text-accent-foreground shadow-sm"
+                          : "text-muted-foreground hover:bg-black/5 dark:hover:bg-white/10 hover:text-foreground",
                       )}
                     >
                       {pick(c, "name")}
@@ -240,40 +247,53 @@ function BranchHome() {
         </div>
 
         {/* Desktop cart panel */}
-        <aside className="sticky top-[88px] hidden w-80 shrink-0 lg:block">
-          <div className="glass p-4">
-            <h2 className="mb-3 text-base font-bold">{t("cart")}</h2>
+        <aside className="sticky top-[88px] hidden w-84 shrink-0 lg:block">
+          <div className="glass-2 specular-glow rounded-3xl p-5 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-black tracking-tight">{t("cart")}</h2>
+              {count > 0 ? (
+                <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-extrabold text-accent">
+                  {count} {lang === "ar" ? "أصناف" : "items"}
+                </span>
+              ) : null}
+            </div>
             {count === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("emptyCartBody")}</p>
+              <div className="py-8 text-center">
+                <p className="text-sm font-medium text-muted-foreground">{t("emptyCartBody")}</p>
+              </div>
             ) : (
               <>
-                <ul className="mb-3 max-h-64 space-y-2 overflow-y-auto">
+                <ul className="mb-4 max-h-72 space-y-2.5 overflow-y-auto pe-1">
                   {lines.map((line) => (
-                    <li key={line.lineId} className="flex justify-between gap-2 text-sm">
-                      <span className="truncate">
-                        <span className="num">{line.quantity}×</span> {pick(line, "name")}
+                    <li key={line.lineId} className="flex justify-between gap-2.5 text-sm">
+                      <span className="truncate font-medium">
+                        <span className="num font-bold text-accent">{line.quantity}×</span> {pick(line, "name")}
                       </span>
-                      <span className="num shrink-0">
+                      <span className="num font-bold shrink-0">
                         {formatPrice(line.unitPrice * line.quantity, lang)}
                       </span>
                     </li>
                   ))}
                 </ul>
-                <div className="flex justify-between border-t border-border pt-2 text-sm">
-                  <span>{t("subtotal")}</span>
-                  <span className="num">{formatPrice(subtotal, lang)}</span>
+                <div className="space-y-1.5 border-t border-border/60 pt-3 text-sm">
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>{t("subtotal")}</span>
+                    <span className="num font-semibold">{formatPrice(subtotal, lang)}</span>
+                  </div>
+                  <div className="flex justify-between text-base font-extrabold text-foreground">
+                    <span>{t("total")}</span>
+                    <span className="num text-accent">{formatPrice(total, lang)}</span>
+                  </div>
                 </div>
-                <div className="mb-3 flex justify-between font-bold">
-                  <span>{t("total")}</span>
-                  <span className="num text-accent">{formatPrice(total, lang)}</span>
+                <div className="mt-4">
+                  <Link
+                    to="/$branchSlug/cart"
+                    params={{ branchSlug }}
+                    className="tap flex w-full items-center justify-center rounded-full bg-accent py-3 font-extrabold text-accent-foreground shadow-md transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
+                  >
+                    {t("viewCart")}
+                  </Link>
                 </div>
-                <Link
-                  to="/$branchSlug/cart"
-                  params={{ branchSlug }}
-                  className="tap flex items-center justify-center rounded-sm bg-accent font-bold text-accent-foreground"
-                >
-                  {t("viewCart")}
-                </Link>
               </>
             )}
           </div>

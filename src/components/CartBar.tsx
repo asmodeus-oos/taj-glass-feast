@@ -1,12 +1,13 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
+import { ShoppingBag } from "lucide-react";
 
 import { useStorefront } from "@/components/storefront";
 import { useI18n } from "@/i18n";
 import { useCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 
-/** Sticky glass cart bar (mobile/tablet); the desktop cart panel lives on the home page. */
+/** Elevated Liquid Glass Cart Bar (mobile/tablet). */
 export function CartBar() {
   const { t, lang } = useI18n();
   const { count, total } = useCart();
@@ -18,22 +19,30 @@ export function CartBar() {
     <AnimatePresence>
       {count > 0 && !onCart ? (
         <motion.div
-          initial={{ y: 80, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 80, opacity: 0 }}
-          transition={{ type: "spring", stiffness: 320, damping: 30 }}
-          className="fixed inset-x-0 bottom-0 z-40 px-3 pb-3 lg:hidden"
+          initial={{ y: 90, opacity: 0, scale: 0.95 }}
+          animate={{ y: 0, opacity: 1, scale: 1 }}
+          exit={{ y: 90, opacity: 0, scale: 0.95 }}
+          transition={{ type: "spring", stiffness: 340, damping: 28 }}
+          className="fixed inset-x-0 bottom-4 z-40 px-4 lg:hidden"
         >
           <Link
             to="/$branchSlug/cart"
             params={{ branchSlug }}
-            className="glass mx-auto flex max-w-6xl items-center gap-3 px-4 py-3"
+            className="glass-3 specular-glow group mx-auto flex max-w-md items-center gap-3.5 rounded-full p-2.5 ps-3.5 shadow-2xl transition-transform duration-200 active:scale-98"
           >
-            <span className="num flex size-8 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground">
-              {count}
-            </span>
-            <span className="font-semibold">{t("viewCart")}</span>
-            <span className="num ms-auto font-bold text-accent">{formatPrice(total, lang)}</span>
+            <div className="relative flex size-10 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-md transition-transform duration-200 group-hover:scale-105">
+              <ShoppingBag className="size-5" />
+              <span className="num absolute -top-1 flex size-5 items-center justify-center rounded-full bg-accent-secondary text-[11px] font-black text-black ring-2 ring-background ltr:-right-1 rtl:-left-1">
+                {count}
+              </span>
+            </div>
+            <div className="flex flex-col">
+              <span className="text-sm font-extrabold leading-tight text-foreground">{t("viewCart")}</span>
+              <span className="text-xs text-muted-foreground">{count} {lang === "ar" ? "أصناف" : "items"}</span>
+            </div>
+            <div className="ms-auto flex items-center rounded-full bg-accent/10 px-3.5 py-1.5 dark:bg-accent/20">
+              <span className="num text-sm font-black text-accent">{formatPrice(total, lang)}</span>
+            </div>
           </Link>
         </motion.div>
       ) : null}
