@@ -406,10 +406,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      is_public_branch: { Args: { _branch_id: string }; Returns: boolean }
-      is_public_category: { Args: { _category_id: string }; Returns: boolean }
-      is_public_item: { Args: { _item_id: string }; Returns: boolean }
-      is_public_option_group: { Args: { _group_id: string }; Returns: boolean }
+      [_ in never]: never
     }
     Enums: {
       [_ in never]: never
