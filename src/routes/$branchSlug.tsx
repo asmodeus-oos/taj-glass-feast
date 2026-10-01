@@ -10,6 +10,7 @@ import { ItemDetail } from "@/components/ItemDetail";
 import { SearchOverlay } from "@/components/SearchOverlay";
 import { StorefrontProvider } from "@/components/storefront";
 import { branchQuery, menuQuery } from "@/lib/menu";
+import { StaffAuthProvider } from "@/lib/staff-auth";
 
 export const Route = createFileRoute("/$branchSlug")({
   component: BranchLayout,
@@ -23,17 +24,19 @@ function BranchLayout() {
   const isRoot = pathname.replace(/\/$/, "") === `/${branchSlug}`;
 
   return (
-    <StorefrontProvider branchSlug={branchSlug}>
-      <Ambient />
-      <div className="min-h-screen pb-28 lg:pb-0">
-        <Header showBack={!isRoot} />
-        <Outlet />
-        <Footer branch={branch.data} branchSlug={branchSlug} />
-      </div>
-      <CartBar />
-      <CartDrawer menu={menu.data} />
-      <ItemDetail />
-      <SearchOverlay menu={menu.data} />
-    </StorefrontProvider>
+    <StaffAuthProvider>
+      <StorefrontProvider branchSlug={branchSlug}>
+        <Ambient />
+        <div className="min-h-screen pb-28 lg:pb-0">
+          <Header showBack={!isRoot} />
+          <Outlet />
+          <Footer branch={branch.data} branchSlug={branchSlug} />
+        </div>
+        <CartBar />
+        <CartDrawer menu={menu.data} />
+        <ItemDetail />
+        <SearchOverlay menu={menu.data} />
+      </StorefrontProvider>
+    </StaffAuthProvider>
   );
 }

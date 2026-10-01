@@ -184,7 +184,7 @@ export function ItemCard({
           {/* Floating Badges: Top-Start */}
           <div className="absolute top-3 flex flex-wrap items-center gap-1.5 start-3 z-10 pointer-events-none">
             {discountPercent ? (
-              <span className="glass-3 flex items-center gap-0.5 rounded-full bg-emerald-500/90 px-2.5 py-1 text-[10px] font-black text-white shadow-md border border-white/40">
+              <span className="flex items-center gap-0.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-2.5 py-1 text-[11px] font-black text-white shadow-[0_4px_14px_rgba(5,150,105,0.6)] border border-white/60 ring-1 ring-black/20 tracking-wider">
                 <span>-{discountPercent}%</span>
               </span>
             ) : null}
@@ -192,22 +192,22 @@ export function ItemCard({
             {badge ? (
               <span
                 className={cn(
-                  "glass-2 flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-black shadow-md border backdrop-blur-md",
+                  "flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-black shadow-lg border backdrop-blur-md ring-1 ring-black/20 tracking-wide",
                   badge === "bestseller" &&
-                    "bg-amber-500/25 text-amber-700 dark:text-amber-300 border-amber-500/40",
+                    "bg-gradient-to-r from-amber-500 via-amber-600 to-orange-600 text-white border-amber-200/70 shadow-[0_4px_16px_rgba(245,158,11,0.65)]",
                   badge === "spicy" &&
-                    "bg-red-500/25 text-red-700 dark:text-red-300 border-red-500/40",
+                    "bg-gradient-to-r from-red-600 to-rose-600 text-white border-red-200/70 shadow-[0_4px_16px_rgba(225,29,72,0.65)]",
                   badge === "new" &&
-                    "bg-accent/25 text-accent border-accent/40",
+                    "bg-gradient-to-r from-orange-500 to-accent text-white border-orange-200/70 shadow-[0_4px_16px_rgba(232,89,42,0.65)]",
                   badge === "vegetarian" &&
-                    "bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border-emerald-500/40",
+                    "bg-gradient-to-r from-emerald-600 to-teal-600 text-white border-emerald-200/70 shadow-[0_4px_16px_rgba(16,185,129,0.65)]",
                 )}
               >
-                {badge === "bestseller" && <Flame className="size-3 text-amber-500 fill-amber-500" />}
-                {badge === "spicy" && <Flame className="size-3 text-red-500 fill-red-500" />}
-                {badge === "new" && <Sparkles className="size-3 text-accent" />}
-                {badge === "vegetarian" && <Leaf className="size-3 text-emerald-500" />}
-                <span>{t(badge)}</span>
+                {badge === "bestseller" && <Flame className="size-3.5 fill-white text-white drop-shadow-xs" />}
+                {badge === "spicy" && <Flame className="size-3.5 fill-white text-white drop-shadow-xs" />}
+                {badge === "new" && <Sparkles className="size-3.5 text-white drop-shadow-xs" />}
+                {badge === "vegetarian" && <Leaf className="size-3.5 text-white drop-shadow-xs" />}
+                <span className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">{t(badge)}</span>
               </span>
             ) : null}
           </div>

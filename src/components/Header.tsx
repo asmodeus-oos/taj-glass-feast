@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Moon, Search, ShoppingBag, Sun } from "lucide-react";
 
+import { UserAvatarMenu } from "@/components/UserAvatarMenu";
 import { useStorefront } from "@/components/storefront";
 import { useI18n } from "@/i18n";
 import { useCart } from "@/lib/cart";
@@ -106,6 +107,9 @@ export function Header({ title, showBack = false }: { title?: string; showBack?:
             </motion.span>
           ) : null}
         </button>
+
+        {/* User Account & Staff Dropdown Menu */}
+        <UserAvatarMenu branchSlug={branchSlug} />
       </div>
     </header>
   );
