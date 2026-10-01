@@ -1,124 +1,195 @@
-# Taj Mahal Restaurant Web App — Comprehensive Production Audit & Upgrade Plan
+# Taj Mahal — Production Audit & Upgrade Plan
 
-**Platform**: React 19 + TanStack Start (SSR) + Supabase + Tailwind CSS v4  
-**Date**: October 2026  
-**Branch**: `audit/production-upgrade`  
-**Author**: asmodeus-oos <mohamed20020093@gmail.com>  
-
----
-
-## Executive Summary
-Taj Mahal New Damietta is a high-end bilingual (Arabic RTL / English LTR) online food ordering platform and staff portal. This audit evaluates the entire stack across stability, UI/UX responsiveness, security, SEO, accessibility, and performance. Every identified issue is cataloged below with severity and resolution strategy.
+**Platform:** React 19 + TanStack Start (SSR) + Supabase (Postgres + Auth + Storage + Realtime) + Tailwind CSS v4 + Vite 8
+**Hosting:** Lovable / Vercel / Netlify (host-agnostic)
+**Currency:** EGP (piastres, integers). **Locales:** Arabic (RTL, default) / English (LTR)
+**Branch:** `audit/production-upgrade` · **Date:** October 2026
 
 ---
 
-## Phase 1: Bugs & Stability
+## 0. Executive Summary
 
-| ID | Issue Description | Severity | File(s) | Fix Plan |
+The app is a mature, visually polished bilingual ordering platform with a storefront and a staff/admin portal. It already has a real design-token system, i18n bootstrapping without flash, SSR, Realtime order tracking, manual + Paymob payments, coupons, delivery zones, and a role model (`owner/admin/manager/staff/customer`).
+
+However, the security model is **inconsistent**: some server functions are hardened (e.g. `admin.functions.ts` verifies the caller), while **many others trust a client-supplied `userId`** and run with the service-role key (bypassing all RLS). On top of that, **real admin credentials are committed to the repo in four SQL files**, and `.env` is tracked in git. These are the top priorities.
+
+Baseline checks at audit time:
+- `npx tsc --noEmit` → **passes clean** (no type errors).
+- `npm audit --omit=dev` → **0 known vulnerabilities**.
+- `npm run lint` → **FAILS**: ESLint lints `.agents/skills/**` (gitignored tool files) and reports ~100 Prettier formatting errors there. Lint is effectively unusable as a gate.
+
+> **IMPORTANT — secrets found (do not proceed blindly):**
+> The password `5971352486` for `mimix4ymu@gmail.com` (assigned `owner/admin/staff`) is hardcoded in `supabase/create_admin_user.sql`, `supabase/reset_staff_credentials.sql`, `supabase/full_schema.sql`, and `supabase/migrations/20261001104000_full_site_schema_and_admin_seed.sql`, and these are committed to git history. `.env` (Supabase URL + **publishable** key only — no service key) is also tracked. Per the rules I have **stopped before changing anything** and am reporting this first. Recommended: rotate that account's password immediately, remove the credential-bearing SQL from tracking, and rewrite history only with your explicit approval (I will not force-push).
+
+---
+
+## 1. Phase 1 — Bugs & Stability
+
+| ID | Severity | Issue | Location | Fix |
 |---|---|---|---|---|
-| **BUG-01** | `role` variable undefined in `src/lib/staff-products.functions.ts` (line 231) causing compilation error and permission crashes | **Critical** | `src/lib/staff-products.functions.ts` | Replace undefined `role` with `roles` array check. |
-| **BUG-02** | `supabase` client undeclared/unimported in `src/routes/staff.products.tsx` (line 149) | **Critical** | `src/routes/staff.products.tsx` | Import `supabase` from `@/integrations/supabase/client`. |
-| **BUG-03** | `formData.variants` property mismatch in `ProductWizard.tsx` line 1945 | **High** | `src/components/staff/ProductWizard.tsx` | Standardize property check to form's variant collection. |
-| **BUG-04** | Index signature property access (`TS4111`) for `full_name` and `phone` | **Medium** | `src/components/CustomerAuthDialog.tsx`, `src/routes/$branchSlug.checkout.tsx` | Use bracket notation `['full_name']` and `['phone']` or typed interface. |
-| **BUG-05** | Promo code validation on client is hardcoded (`PROMOS`), ignoring dynamic database coupons from `coupons` table | **High** | `src/lib/cart.tsx`, `src/routes/$branchSlug.cart.tsx`, `src/routes/$branchSlug.checkout.tsx` | Connect client cart to server function `validateCoupon` with async validation and fallback. |
-| **BUG-06** | `crypto.randomUUID()` invocation without fallback on older mobile WebViews | **Medium** | `src/lib/cart.tsx`, `src/routes/$branchSlug.checkout.tsx` | Implement resilient UUID utility with fallback generator. |
-| **BUG-07** | Delivery fee in cart drawer is static (2500) rather than respecting selected branch/zone fees | **Medium** | `src/lib/cart.tsx`, `src/components/CartDrawer.tsx` | Support dynamic zone fee calculation in cart drawer. |
+| BUG-1 | **High** | `npm run lint` fails on `.agents/skills/**` (gitignored tooling). Lint cannot be used as a gate. | `eslint.config.js` | Add `.agents`, `.tanstack`, `.wrangler`, `.output`, `node_modules` to `ignores`. |
+| BUG-2 | **High** | **Fake data shown to users**: `ItemCard` fabricates a rating (`4.8 + charCode%…`), review count (`64 + …`) and prep time when fields are absent. | `src/components/ItemCard.tsx:153-156` | Only render real review data; hide the rating pill when `rating == null`; keep real `prep_time_min` with a neutral fallback. |
+| BUG-3 | **High** | **Realtime never fires for customers**: `orders`/`payments` are in the realtime publication, but `anon` has no `SELECT` policy on token-only orders, so authenticated Realtime `postgres_changes` is filtered out. Admin stream may also be blocked for staff who are not "admin". | `supabase/migrations/20261001000002_payments_and_realtime.sql`, `..._security_and_roles_hardening.sql` | Broadcast order status via a `SECURITY DEFINER` RPC / Realtime Broadcast channel gated by the order `access_token`, instead of granting broad table read. |
+| BUG-4 | **High** | **Idempotency key collision across users**: `idempotency_key` is globally `UNIQUE`; first insert wins and later users get a `23505`, then `placeOrder` throws instead of returning the existing order. | `supabase/...` (`orders.idempotency_key text UNIQUE`), `src/lib/orders.functions.ts:121-134,306-315` | Scope key to `(user_id|phone, idempotency_key)` or add a unique index on `(phone, idempotency_key)`; on conflict, look up and return the existing order. |
+| BUG-5 | Medium | Dead imports/unused vars (e.g. unused `lang`, `useMemo` in several components; `Confirm`/`Plus` etc.). `@typescript-eslint/no-unused-vars` is intentionally turned off, hiding them. | multiple | Re-enable the rule with `argsIgnorePattern:"^_"` after cleanup. |
+| BUG-6 | Medium | `$branchSlug.order.$orderId` "Support on WhatsApp" uses a hardcoded number `201023456789` that does not match the branch `phone`. | `src/routes/$branchSlug.order.$orderId.tsx:415` | Use branch phone from the loaded branch. |
+| BUG-7 | Medium | `$branchSlug.checkout` falls back to hardcoded `DEFAULT_AREAS` when zones load, so a fee can be charged that the server may compute differently. | `src/routes/$branchSlug.checkout.tsx:61-71,233` | Show a loading state until real zones arrive; never fabricate zones. |
+| BUG-8 | Medium | Errors are surfaced via `toast`/`console.error` but several server functions swallow causes (e.g. `validateCoupon` catch → fallback, checkout catch → generic). No error boundary for server-fn failures on some routes. | `src/lib/orders.functions.ts`, `CartDrawer`, `checkout` | Map server errors to clear bilingual messages; keep the fallback but log safely. |
+| BUG-9 | Low | `formatPrice` always prints `.00` (`99.00 EGP`). Arabic convention often omits decimals; product copy elsewhere uses whole EGP. | `src/lib/format.ts` | Optionally drop trailing `.00`; keep tabular figures. |
+| BUG-10 | Low | `Math.random()` fallback for UUID/idempotency when `crypto.randomUUID` missing is weak (collision on fast double-submit). | `cart.tsx`, `checkout.tsx` | Use `crypto.getRandomValues`-based fallback. |
+| BUG-11 | Low | Cart `addLine` merges lines by `variant+options+notes` signature; editing a line to duplicate an existing configured line never merges (acceptable) but the empty-cart "browse" button doesn't reset filters. | `cart.tsx` | Minor UX; document behavior. |
 
 ---
 
-## Phase 2: Responsiveness & Layout
+## 2. Phase 2 — Responsiveness & Layout
 
-| ID | Issue Description | Severity | File(s) | Fix Plan |
+| ID | Severity | Issue | Location | Fix |
 |---|---|---|---|---|
-| **RESP-01** | Mobile browsers suffer 100vh toolbar jumps and bottom clipping | **High** | `src/styles.css`, layouts | Migrate height definitions to `100dvh` and add `pb-[env(safe-area-inset-bottom)]`. |
-| **RESP-02** | Fixed container widths (`w-84`, `w-56`) causing cramped cards on 360px–390px viewports | **High** | `src/routes/$branchSlug.index.tsx`, `src/components/ScrollRail.tsx` | Use fluid layout with CSS container queries and clamp formulas. |
-| **RESP-03** | Sidebar sliding translation in `staff.tsx` uses physical ternary classes | **Medium** | `src/routes/staff.tsx` | Standardize on logical RTL/LTR properties and transitions. |
-| **RESP-04** | Interactive touch targets below 44px on mobile (table action icons, quantity steppers) | **Medium** | `src/components/ItemCard.tsx`, `src/routes/admin.tsx` | Ensure minimum 44×44px hit-box using `.tap` utility. |
-| **RESP-05** | Header and search overlay spacing at 320px–375px screens | **Medium** | `src/components/Header.tsx`, `src/components/SearchOverlay.tsx` | Apply fluid padding and responsive logo/search input constraints. |
+| RESP-1 | **High** | Modals/drawers use `max-h-[90vh]` / `h-full` and `100vh`-equivalent (`min-h-screen`) — mobile browser chrome causes clipping and jumps. | `ItemDetail.tsx:39`, `CartDrawer.tsx`, many `min-h-screen` | Use `dvh`, `max-h-[90dvh]`, `pb-[env(safe-area-inset-bottom)]`. |
+| RESP-2 | **High** | Storefront `Header` can overflow at 320–360px: back + logo + search + theme + lang + cart + avatar in one row with fixed `size-9/10` buttons. | `src/components/Header.tsx` | Fluid gaps, hide secondary actions behind a menu at `<sm`, ensure no horizontal scroll. |
+| RESP-3 | Medium | Menu grid is `1 / 2 / 3` columns; never 4+ on large screens despite wide layout. Product rails use fixed `w-56`. | `$branchSlug.index.tsx:329,494` | `grid-cols-1 sm:2 md:3 xl:4`; fluid rail cards via `clamp`. |
+| RESP-4 | Medium | Admin orders list is a 3-col card grid (ok) but the "advance status" row is `grid-cols-4` with tiny 10px labels, cramped at 320px. Staff product table only horizontally scrolls (no mobile card view). | `admin.tsx:600`, `staff.products.tsx:597` | Card view under `md`, wrap status actions, larger tap targets. |
+| RESP-5 | Medium | Custom modals are not keyboard/focus trapped; `Escape` doesn't close `ItemDetail`/`CartDrawer`/receipt preview/staff modals. | multiple | Add focus trap + Escape + scroll lock; or migrate to Radix `Dialog`/`Drawer`. |
+| RESP-6 | Medium | Sticky offsets are magic numbers (`top-[72px]`, `scroll-mt-60`, `top-[88px]`) that break when header height changes across breakpoints/RTL. | `$branchSlug.index.tsx`, `admin.tsx` | CSS var for header height; use it in `scroll-mt`/`top`. |
+| RESP-7 | Low | `aspect-[4/3]` product images are consistent (good); ensure `loading="lazy"`, width/height present (largely done). Some images (cart thumbs, upsell) lack width/height. | `cart.tsx`, `CartDrawer.tsx` | Add explicit dimensions. |
+| RESP-8 | Low | Safe-area insets not applied at the storefront bottom bar / cart bar. | `CartBar.tsx`, `$branchSlug.tsx` | `pb-[env(safe-area-inset-bottom)]`. |
+| RESP-9 | Low | Direction handled via logical props in most places (good). A few physical `left/right/top-1/2 -translate-x-1/2` remain; verify RTL mirroring of the checkout phone icon, ItemDetail close, order timeline "connecting bar". | multiple | Audit and switch to `inset-inline`. |
 
 ---
 
-## Phase 3: UI Component Polish & Design System
+## 3. Phase 3 — UI Components & Design System
 
-| ID | Issue Description | Severity | File(s) | Fix Plan |
+| ID | Severity | Issue | Location | Fix |
 |---|---|---|---|---|
-| **UI-01** | Missing non-backdrop fallback for browsers lacking `backdrop-filter` | **Medium** | `src/styles.css` | Verify and harden `@supports not (backdrop-filter: blur(1px))` fallbacks. |
-| **UI-02** | Switch/toggle components lack standard ARIA role and keyboard focus ring | **Medium** | `src/components/ui/switch.tsx`, `ProductWizard.tsx` | Add `role="switch"`, `aria-checked`, and visible focus rings. |
-| **UI-03** | Text contrast in dark mode against secondary cards | **Low** | `src/styles.css` | Audit color contrast ratios for WCAG AA compliance (4.5:1 min). |
-| **UI-04** | Micro-interactions respect `prefers-reduced-motion` | **Low** | `src/components/Ambient.tsx`, `src/components/ItemCard.tsx` | Guard framer-motion animations with reduced motion checks. |
+| UI-1 | Medium | No shared, typed primitives for **switch**, **chip/badge**, **quantity stepper**, **section header**, **empty state**, **skeleton variants**. Each screen re-implements them with slight differences (e.g. availability toggles in `staff.products` are raw `<button>` with no `role="switch"`/`aria-checked`). | `staff.products.tsx`, `admin.tsx:687`, `ItemCard` | Extract `Switch`, `Chip`, `Stepper`, `SectionHeader`, `EmptyState`, `Skeleton` and consume everywhere. |
+| UI-2 | Medium | Radix `Switch` exists but is unused; toggles lack `role="switch"`, `aria-checked`, focus ring and consistent RTL thumb direction. | `src/components/ui/switch.tsx`, `staff.products.tsx:741-755,911-921` | Use the shared Switch with proper ARIA + logical translate. |
+| UI-3 | Medium | Liquid-glass is well done but `backdrop-filter` fallback only overrides CSS vars — the blur still applies; ensure solid fallback actually removes reliance on translucency and keeps WCAG AA contrast. | `src/styles.css:280-293` | Test fallback panel contrast; add `@supports` overrides for background opacity only. |
+| UI-4 | Medium | `ItemCard` is a `role="button"` div containing nested `<button>`s (invalid interactive nesting) — a11y and screen-reader issue. | `src/components/ItemCard.tsx:172-175` | Make the card a non-interactive container with an explicit overlay link/button, or separate hit areas. |
+| UI-5 | Low | Micro-interactions (framer-motion) are globally disabled under `prefers-reduced-motion` in CSS, but JS `animate` props still run; wire `useReducedMotion()` for the animated bike/loops. | `Ambient.tsx`, `order.$orderId.tsx:337` | Respect `useReducedMotion`. |
+| UI-6 | Low | Inconsistent button vocabularies: buttons are hand-rolled (`tap ... rounded-full bg-accent`) rather than using `ui/button` variants; `ui/button` is barely used. | app-wide | Either standardize on `ui/button` variants or formalize the utility classes. |
+| UI-7 | Low | `theme-color` meta is updated by JS for dark mode but initial SSR value is only light (`#FBF7F2`); manifest theme fixed. | `__root.tsx:98`, `theme.tsx:41` | Provide per-scheme meta / manifest `theme_color` matching current brand. |
+| UI-8 | Low | Brand inconsistency: `brand_color` default `#E8643C` in SQL vs `--accent #e8592a` in CSS; several hardcoded hexes (`#F59E0B`, gradients) bypass tokens. | SQL + components | Single source of truth for brand accent. |
 
 ---
 
-## Phase 4: Missing Storefront Features
+## 4. Phase 4 — Missing / Weak Storefront Features
 
-| ID | Issue Description | Severity | File(s) | Fix Plan |
+| ID | Severity | Issue | Fix |
+|---|---|---|---|
+| FEAT-1 | **High** | **Reorder** from previous order is missing. | Add 1-tap "Order again" on `order.$orderId` + account history that repopulates cart (re-validating availability/prices). |
+| FEAT-2 | **High** | **Customer order history / account page** is missing. Order tracking exists, but there is no list of past orders, favorites page, or profile/address book on the account. | Add `/account` with orders, reorder, favorites, profile, addresses. |
+| FEAT-3 | Medium | **Branch selector** is missing: routes are `/$branchSlug`, but there is no UI/branch list, opening hours, or open/closed per branch on an entry screen. Only one branch (`new-damietta`) exists in seed; `ras-el-bar` is referenced in sitemap/SEO but not seeded. | Add branch selector + hours + map/contact; seed or remove `ras-el-bar`. |
+| FEAT-4 | Medium | **Reviews/ratings** exist in schema (`product_reviews`) but are never captured or displayed; `ItemCard` shows fabricated ratings. | Add post-delivery review prompt + real aggregate display; remove fake values. |
+| FEAT-5 | Medium | **Offers/banners** are not surfaced (coupons exist, no promo banner rail). | Add offers section driven by `coupons` + a banners table. |
+| FEAT-6 | Medium | **Share links** missing on item/order pages. | Web Share API + copy link. |
+| FEAT-7 | Low | WhatsApp/Call exists on home + order page (with wrong number, see BUG-6); no persistent support button. | Standardize support number/CTA. |
+| FEAT-8 | Low | PWA: manifest has only a single 512 icon (no 192, no monochrome/apple-touch), no install prompt. | Add icon set + `apple-touch-icon` + install prompt. |
+| FEAT-9 | Low | Address book: saved addresses exist in `localStorage` only, no delete/edit UI (only apply/add). | Manage list (edit/delete), optionally sync to `profiles.addresses`. |
+
+---
+
+## 5. Phase 5 — Admin / Staff Missing Features
+
+| ID | Severity | Issue | Fix |
+|---|---|---|---|
+| ADM-1 | **High** | **No sound/notification for incoming orders.** Live updates exist but are silent and easy to miss. | Web Audio chime + `Notification` API + unread badge on new `orders` insert. |
+| ADM-2 | **High** | **No printable kitchen ticket / receipt.** | 80mm `@media print` ticket + receipt from order card. |
+| ADM-3 | Medium | **Analytics** missing (sales/day, top items, AOV, counts). | Add analytics tab (aggregate queries / RPC). |
+| ADM-4 | Medium | **Audit log UI** exists (`staff/audit`) but key sensitive admin actions in `admin.functions.ts` (status changes, payment verification, zone/settings) are **not** written to `audit_logs`, only product actions are. | Log all sensitive mutations with before/after. |
+| ADM-5 | Medium | Admin/staff UI is largely **English-only** (status labels, buttons, "Payment: cod", "Sender:", modals) despite bilingual requirement. | Localize admin/staff strings via i18n. |
+| ADM-6 | Medium | **Roles enforced only in UI**, not consistently server-side (see Phase 6 SEC-1). | Enforce on every server function via `getAuthenticatedStaffUser()`. |
+| ADM-7 | Low | Create-category defaults `sort_order: 99`; no drag-to-reorder UI for items (categories have a reorder server fn but no UI wiring evident). | Add reorder UI + bulk actions parity. |
+| ADM-8 | Low | Image upload has no client-side compression/crop (server caps 5 MB), and `receipts` bucket is public. | Add client compression/crop; make receipts private + signed URLs. |
+
+---
+
+## 6. Phase 6 — Security (highest priority)
+
+| ID | Severity | Issue | Location | Fix |
 |---|---|---|---|---|
-| **FEAT-01** | Customer account: Reorder previous order button | **High** | `src/routes/$branchSlug.order.$orderId.tsx`, `src/components/UserAvatarMenu.tsx` | Add 1-click reorder action that loads past order items into active cart. |
-| **FEAT-02** | WhatsApp live customer support button for active orders | **Medium** | `src/routes/$branchSlug.order.$orderId.tsx`, `src/components/Footer.tsx` | Add dynamic WhatsApp floating button with prefilled order number. |
-| **FEAT-03** | PWA install prompt & offline indicators | **Medium** | `public/manifest.webmanifest`, `src/routes/__root.tsx` | Ensure manifest completeness, theme colors, and PWA icons. |
-| **FEAT-04** | Customer address book management | **Medium** | `src/routes/$branchSlug.checkout.tsx` | Enable editing and deleting saved addresses in checkout. |
+| SEC-1 | **Critical** | **Privilege escalation / auth bypass.** Many `createServerFn` handlers trust a client-supplied `userId` and run with the **service-role** key, so any anonymous caller can invoke them directly over RPC: `staffLogin` (can mint a token for any valid credential), `getStaffSession`, `getStaffProducts`, `getStaffCategories`, `createStaffCategory`, `saveStaffProduct`, `toggleProductAvailability`, `softDeleteProduct`, `restoreProduct`, `permanentDeleteProduct`, `bulkUpdateProducts`, `getStaffProductDetails`, `uploadStaffProductImage`, `updateStaffCategory`, `deleteStaffCategory`, `reorderStaffCategories`, `inviteStaffMember`, `getAuditLogs`, `resetStaffPassword`. | `src/lib/staff-*.functions.ts` | Derive identity from the verified `Authorization: Bearer` (use `getAuthenticatedStaffUser()` / `requireSupabaseAuth` middleware); **delete `userId`/`callerUserId`/`invitedByUserId` from all input schemas**; enforce role per action. |
+| SEC-2 | **Critical** | **Admin credentials committed to the repo** (password `5971352486`) in 4 SQL files. | `supabase/create_admin_user.sql`, `reset_staff_credentials.sql`, `full_schema.sql`, `migrations/20261001104000_*.sql` | Remove credential provisioning from tracked SQL; rotate password; provision admins via Supabase dashboard/edge function using env vars. History rewrite only with your approval (no force-push by me). |
+| SEC-3 | **High** | `.env` is tracked in git (contains `SUPABASE_URL` + publishable key only). Publishable key is public by design, but env files must not be tracked. | `.env` | `git rm --cached .env`, add `.env`/`.env.*` to `.gitignore`, provide `.env.example`. |
+| SEC-4 | **High** | **Paymob webhook trusts any request when HMAC is not configured** — a forged POST can mark an order `paid`/`confirmed`. | `supabase/functions/paymob-webhook/index.ts:50-83` | Fail closed (401) if `PAYMOB_HMAC_SECRET` is missing; require and verify HMAC always. |
+| SEC-5 | **High** | `/staff/login` **mints a Supabase session server-side** (`signInWithPassword`) which becomes the client session, and it uses the service client. Combined with SEC-1 this is a full auth bypass surface. | `src/lib/staff-auth.functions.ts:75-161`, `src/lib/staff-auth.tsx:143` | Sign in on the **client** with the publishable key; server function should only verify the resulting JWT + role. |
+| SEC-6 | **High** | Order `access_token` is returned by `placeOrder` and also stored in `orders`; the same token protects PII in `getOrder`, but `orders` row is readable by staff and the token is echoed in some rows. Confirm the token is never exposed to other users and rotate if leaked. | `orders.functions.ts`, `orders` table | Keep token hashed/constant-time compared; never select `access_token` into admin DTOs. |
+| SEC-7 | **High** | Rate limiting is **in-memory only** (per-instance), so it is bypassable on serverless/multi-instance (Lovable/Vercel). Applies to `placeOrder` and `staffLogin`. | `orders.functions.ts:4-37`, `staff-auth.functions.ts:4-19` | Move to a durable store (Postgres table + RPC / Upstash) keyed by IP+phone/email. |
+| SEC-8 | Medium | `getPaymentSettings` and `app_settings` (`vodafone_cash_number`, `instapay_handle`) are world-readable. Not secret, but avoid exposing operational config publicly if not intended. | `orders.functions.ts:499`, RLS `app_settings` public read | Restrict to keys the storefront actually needs. |
+| SEC-9 | Medium | `coupons` are fully readable by `anon` (all active coupons, amounts, limits) — allows enumeration. | RLS migration | Expose only via a `SECURITY DEFINER` validate RPC; do not open the table. |
+| SEC-10 | Medium | `product_reviews` insert policy checks delivered order but does not pin `user_id`; `comment` is free text (potential stored XSS when rendered). | RLS + review feature | Sanitize on write/read; constrain `user_id = auth.uid()`. |
+| SEC-11 | Medium | Receipts stored in a **public** bucket (`payment-receipts.public = false` in one migration but `receipts` bucket is public in the master migration) → proof-of-payment images may be world-readable. | `20261001104000_*.sql`, `20261001000001_storage_security.sql` | Consolidate to one private bucket + signed URLs. |
+| SEC-12 | Medium | CSP uses `'unsafe-inline'` + `'unsafe-eval'` and `https:`/`wss:` wildcards; `frame-ancestors 'self'` is good but the policy is permissive. | `src/start.ts:19`, `netlify.toml`, `vercel.json`, `public/_headers` | Tighten `connect-src`/`img-src` to Supabase + known hosts; add `base-uri`, `object-src 'none'`, `form-action`. |
+| SEC-13 | Low | `paymob-initiate` requires no auth and returns a checkout URL for any `orderId` (info leak / spam). | `supabase/functions/paymob-initiate/index.ts` | Require order access token; rate-limit. |
+| SEC-14 | Low | `audit_logs`/`staff_invites` are correctly admin-gated in RLS (good); `order_items`/`payments` insert `WITH CHECK (true)` for anon allows junk rows attached to arbitrary order ids. | RLS migration | Route inserts through the server function only; tighten policies. |
 
 ---
 
-## Phase 5: Missing Admin Features
+## 7. Phase 7 — SEO
 
-| ID | Issue Description | Severity | File(s) | Fix Plan |
-|---|---|---|---|---|
-| **ADM-01** | Sound & audio alert when new incoming orders arrive | **High** | `src/routes/admin.tsx` | Implement Web Audio chime trigger on Supabase Realtime order insert. |
-| **ADM-02** | Printable kitchen ticket / receipt format (80mm POS slip) | **High** | `src/routes/admin.tsx` | Add dedicated `@media print` thermal ticket modal and print button. |
-| **ADM-03** | Admin analytics dashboard overview (daily revenue, order count) | **Medium** | `src/routes/admin.tsx` | Add quick analytics statistics cards to the admin dashboard. |
-| **ADM-04** | Server-side audit log tracking on order cancellations and refunds | **Medium** | `src/lib/admin.functions.ts` | Log all status changes to `audit_logs` table. |
-
----
-
-## Phase 6: Security
-
-| ID | Issue Description | Severity | File(s) | Fix Plan |
-|---|---|---|---|---|
-| **SEC-01** | Unauthenticated execution of server functions in `admin.functions.ts` | **Critical** | `src/lib/admin.functions.ts` | Add mandatory authentication & staff role verification on every admin server function. |
-| **SEC-02** | Server-side price recalculation verification | **High** | `src/lib/orders.functions.ts` | Confirmed server recalculates totals from base_price + variants + options. |
-| **SEC-03** | Security headers (CSP, HSTS, X-Frame-Options, Referrer-Policy) | **High** | `src/server.ts`, `src/routes/__root.tsx` | Enforce complete security headers suite on SSR server responses. |
-| **SEC-04** | Rate limiting on authentication and order creation | **High** | `src/lib/orders.functions.ts`, `src/lib/staff-auth.functions.ts` | Verified in-memory sliding window rate limiters. |
+| ID | Severity | Issue | Fix |
+|---|---|---|---|
+| SEO-1 | **High** | Duplicate `Restaurant` JSON-LD (root/page head + inline `<script>` in `$branchSlug.index`). | Single source; include `Menu`, `MenuItem`, `Offer`, `BreadcrumbList`, `AggregateRating` where real data exists. |
+| SEO-2 | Medium | `hreflang` alternates in `__root.tsx` are hardcoded to the homepage for every page; there are no language-specific URLs (lang is a cookie, not a path), so `hreflang` is misleading. | Either add `/ar`/`/en` routes, or drop `hreflang` and rely on a single canonical + `og:locale`. |
+| SEO-3 | Medium | Missing `og:image`/`twitter:image` on branch home & root; `og:type` uses invalid `restaurant.restaurant`. | Add images + valid types. |
+| SEO-4 | Medium | `sitemap.xml` is static and includes `/cart`, `/checkout` (should be `noindex`), omits category pages, and lists an unseeded `ras-el-bar` branch. | Generate sitemap dynamically from branches/categories; exclude private routes. |
+| SEO-5 | Medium | `cart`/`checkout` pages lack `noindex` and have indexable titles. | Add `robots: noindex` to transactional routes. |
+| SEO-6 | Low | No breadcrumbs UI/`BreadcrumbList` schema; no `apple-touch-icon`; manifest name/brand mismatch. | Add breadcrumbs + icons + brand manifest. |
+| SEO-7 | Low | `robots.txt` blocks `/admin/` but not `/staff/` (only in some agents) — inconsistent. | Single `Disallow: /staff` and `/admin` for all agents. |
+| SEO-8 | Low | Missing canonical on cart/checkout/order (order has `noindex`, good). | Add canonical or leave `noindex`. |
 
 ---
 
-## Phase 7: SEO
+## 8. Phase 8 — Performance
 
-| ID | Issue Description | Severity | File(s) | Fix Plan |
-|---|---|---|---|---|
-| **SEO-01** | JSON-LD schema markup for Restaurant, Menu, and LocalBusiness | **High** | `src/routes/$branchSlug.index.tsx`, `src/routes/__root.tsx` | Add schema.org structured data scripts in document head. |
-| **SEO-02** | Dynamic `sitemap.xml` and `robots.txt` verification | **Medium** | `public/sitemap.xml`, `public/robots.txt` | Ensure both Arabic and English URLs are indexed with alternate hreflang. |
-| **SEO-03** | Missing canonical links and bilingual OpenGraph tags | **Medium** | `src/routes/$branchSlug.tsx`, `src/routes/__root.tsx` | Add dynamic canonical links per branch and language. |
-
----
-
-## Phase 8: Performance
-
-| ID | Issue Description | Severity | File(s) | Fix Plan |
-|---|---|---|---|---|
-| **PERF-01** | Image loading optimization (WebP/AVIF format, explicit width/height) | **High** | `src/components/ItemCard.tsx`, `src/routes/$branchSlug.index.tsx` | Add explicit dimensions and decoding="async" to eliminate layout shift. |
-| **PERF-02** | Preconnect and preload for critical fonts | **Medium** | `src/routes/__root.tsx` | Preconnect to fonts.googleapis.com and fonts.gstatic.com with font-display: swap. |
-| **PERF-03** | Database indexes on frequently filtered columns | **High** | `supabase/migrations/` | Ensure indexes on `orders(status, created_at)`, `items(category_id, sort_order)`. |
+| ID | Severity | Issue | Fix |
+|---|---|---|---|
+| PERF-1 | **High** | `fetchMenu` additionally loads **all published products** (`products` table, no branch filter, no limit) on every menu load to enrich items. | Fetch nutrition/gallery only for the item ids present, or denormalize onto `items`; cache. |
+| PERF-2 | Medium | `fetchBranch` uses `select("*")`. | Select only used columns. |
+| PERF-3 | Medium | Real-time `Realtime` invalidation refetches the entire admin order list on **any** change (no debounce/filter). | Debounce invalidation; filter by branch/status; consider payload. |
+| PERF-4 | Medium | Fonts loaded via blocking Google Fonts `<link>` with many weights (`Tajawal 400..900`, `Plus Jakarta 400..800`). | Subset, reduce weights, `font-display: swap` (already), self-host/preload LCP. |
+| PERF-5 | Medium | No route-level lazy loading evidence beyond file-based routing; heavy admin/staff bundles (ProductWizard is ~2000 lines) load eagerly within the portal. | `React.lazy`/dynamic import heavy modals; split vendor. |
+| PERF-6 | Low | Hero `<img>` is above-the-fold but not `fetchpriority="high"`/preloaded. | Add `fetchpriority` + preload LCP image. |
+| PERF-7 | Low | Unused dependencies likely present (`recharts`, `embla-carousel-react`, `react-resizable-panels`, `input-otp`, `cmdk`, `vaad`, `react-day-picker`) — shadcn scaffolding. | Verify usage, remove unused, re-run build. |
+| PERF-8 | Low | `ItemCard` uses framer-motion per card and computes a synthetic rating; fine but memoize. | `React.memo`, stable keys. |
+| PERF-9 | Low | DB indexes largely present (`orders(status/created/branch/user)`, `items(category,sort)`, etc.) — good. Add indexes for `products(slug)`, `coupons(code)` (already unique), `product_reviews(product_id)` (present). | Periodic `EXPLAIN` review. |
 
 ---
 
-## Phase 9: Accessibility & QA
+## 9. Phase 9 — Accessibility & QA
 
-| ID | Issue Description | Severity | File(s) | Fix Plan |
-|---|---|---|---|---|
-| **A11Y-01** | Screen reader landmark tags and skip navigation link | **Medium** | `src/routes/__root.tsx`, `src/components/Header.tsx` | Add skip-to-content anchor and proper `<main>`, `<nav>`, `<header>` semantics. |
-| **A11Y-02** | ARIA labels on icon-only buttons | **Medium** | `src/components/ItemCard.tsx`, `src/components/Header.tsx` | Ensure every button has descriptive `aria-label` or visible text. |
-| **A11Y-03** | Full regression testing across AR/EN, Light/Dark, Mobile/Desktop | **High** | Full application | Execute complete user and admin journeys end-to-end. |
+| ID | Severity | Issue | Fix |
+|---|---|---|---|
+| A11Y-1 | **High** | No skip-to-content link; main landmarks inconsistent (`<main>` present on storefront, missing on some staff/admin screens). | Add skip link + landmarks. |
+| A11Y-2 | Medium | Custom modals lack focus trap, initial focus, `aria-labelledby`, Escape handling, and body scroll lock. | Use Radix Dialog/Drawer or implement. |
+| A11Y-3 | Medium | `ItemCard` nested interactive elements; several icon buttons have `aria-label` (mostly good) but toggles don't expose state. | Fix nesting + ARIA state. |
+| A11Y-4 | Medium | Color contrast: accent `#e8592a` / small muted text on translucent glass may fall below AA in light mode. | Audit with a contrast checker; adjust tokens. |
+| A11Y-5 | Medium | No automated tests and no test/typecheck npm scripts. | Add `typecheck` script; add Vitest + Testing Library for cart/pricing/validation; add a smoke test. |
+| A11Y-6 | Low | Language switch toggles `dir` correctly; verify Arabic line-height and number formatting in all admin tables. | QA pass. |
+| A11Y-7 | Low | Admin/staff pages lack bilingual copy (also ADM-5). | i18n. |
 
 ---
 
-## Action Plan & Phased Rollout
-1. **Phase 1**: Fix all TypeScript compilation errors, unhandled variables, secure admin RPCs, and cart coupon logic.
-2. **Phase 2**: Harden fluid responsiveness, safe-area insets, 100dvh, and RTL logical properties.
-3. **Phase 3**: Polish design tokens, liquid-glass fidelity, switch accessibility, and micro-interactions.
-4. **Phase 4**: Add 1-click reorder, dynamic WhatsApp support, and PWA manifest enhancements.
-5. **Phase 5**: Implement new order sound chime, 80mm printable kitchen receipt, and admin analytics overview.
-6. **Phase 6**: Secure all admin RPCs with server-side role authentication, RLS hardening, and security headers.
-7. **Phase 7**: Inject JSON-LD structured data and optimize bilingual meta/canonical tags.
-8. **Phase 8**: Optimize images, fonts, and database indexes.
-9. **Phase 9**: Add accessibility skip links, ARIA labels, and complete full QA verification.
+## 10. Assumptions
+
+1. **Payments:** Paymob is the intended online gateway (edge functions exist). Until `PAYMOB_HMAC_SECRET` is set, online card payment must be **disabled or fail closed**. Manual wallet flows are the supported path.
+2. **Branches:** Only `new-damietta` is seeded. `ras-el-bar` appears in SEO/sitemap but has no seed; I will treat it as a future branch and remove it from the sitemap unless you confirm it should exist.
+3. **Delivery fee logic:** server recalculates from `delivery_zones` (matched by area name) with `DEFAULT_DELIVERY_FEE = 2500` fallback and free delivery at 25000 piastres. I will keep this and make the client mirror it exactly.
+4. **Prices are integers in piastres** end-to-end.
+5. **Auth:** customers use Supabase email/password; staff use Supabase Auth + `user_roles`. Admin server actions must authenticate via bearer token, never a `userId` input.
+6. **No history rewrite / no force-push.** Secrets will be untracked and injected via env; I will ask before any history change.
+
+---
+
+## 11. Proposed Execution Order
+
+1. **Phase 1** — fix lint gate, remove fake data, fix idempotency, error/empty states, `typecheck` script.
+2. **Phase 2** — dvh/safe-area/fluid layout, header overflow, modal focus & Escape, admin mobile card views.
+3. **Phase 3** — shared UI primitives (Switch/Chip/Stepper/EmptyState), design-token cleanup, contrast, reduced motion.
+4. **Phase 4** — reorder, account/history/favorites/address book, branch selector, reviews, banners, share, PWA.
+5. **Phase 5** — order chime, kitchen ticket, analytics, audit coverage, admin i18n.
+6. **Phase 6** — **server-fn auth hardening (SEC-1/5)**, remove committed credentials (SEC-2), untrack `.env` (SEC-3), Paymob fail-closed (SEC-4), durable rate limiting (SEC-7), RLS review (SEC-9/10/11/14), CSP tightening (SEC-12).
+7. **Phase 7** — single JSON-LD, dynamic sitemap, canonicals, noindex, OG images.
+8. **Phase 8** — menu overfetch fix, image/font optimization, code-split, dependency cleanup.
+9. **Phase 9** — skip link, focus management, contrast, tests, full regression.
+
+Each phase ends with `tsc --noEmit` + `eslint` + `vite build`, a `git status`/`diff --stat` secrets check, and a conventional commit pushed to `audit/production-upgrade`.
