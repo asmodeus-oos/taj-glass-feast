@@ -3,6 +3,38 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
+const SITE_ORIGIN = "https://taj-glass-feast.lovable.app";
+
+/**
+ * Serves /sitemap.xml as raw XML. Route loaders always render the app shell, so
+ * the document has to be short-circuited here at the request layer instead.
+ * Content is generated per-request from live branch/category data.
+ */
+const sitemapMiddleware = createMiddleware({ type: "request" }).server(
+  async ({ pathname, next, handlerType }) => {
+    if (handlerType !== "router" || pathname !== "/sitemap.xml") {
+      return next();
+    }
+
+    const { buildSitemapXml, getSitemapData } = await import("./lib/sitemap.functions");
+
+    let xml: string;
+    try {
+      xml = buildSitemapXml(await getSitemapData(), SITE_ORIGIN);
+    } catch (error) {
+      console.error("[Sitemap] generation failed, serving empty sitemap", error);
+      xml = buildSitemapXml({ branches: [], categories: [] }, SITE_ORIGIN);
+    }
+
+    return new Response(xml, {
+      headers: {
+        "content-type": "application/xml; charset=utf-8",
+        "cache-control": "public, max-age=300, s-maxage=3600",
+      },
+    });
+  },
+);
+
 const securityHeadersMiddleware = createMiddleware().server(async ({ next }) => {
   const result = await next();
   const response = result instanceof Response ? result : null;
@@ -53,5 +85,10 @@ const csrfMiddleware = createCsrfMiddleware({
 
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [securityHeadersMiddleware, errorMiddleware, csrfMiddleware],
+  requestMiddleware: [
+    securityHeadersMiddleware,
+    errorMiddleware,
+    csrfMiddleware,
+    sitemapMiddleware,
+  ],
 }));

@@ -48,6 +48,7 @@ export const Route = createFileRoute("/$branchSlug/checkout")({
           content: `https://taj-glass-feast.lovable.app/${params.branchSlug}/checkout`,
         },
         { name: "twitter:card", content: "summary" },
+        { name: "robots", content: "noindex" },
       ],
     };
   },

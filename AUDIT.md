@@ -137,6 +137,20 @@ Baseline checks at audit time:
 | SEO-7 | Low | `robots.txt` blocks `/admin/` but not `/staff/` (only in some agents) — inconsistent. | Single `Disallow: /staff` and `/admin` for all agents. |
 | SEO-8 | Low | Missing canonical on cart/checkout/order (order has `noindex`, good). | Add canonical or leave `noindex`. |
 
+**Phase 7 status: resolved.**
+- SEO-1 — the inline duplicate `<script>` in `$branchSlug.index.tsx` is gone. One `Restaurant` graph, plus `Menu`/`MenuItem`/`Offer` and `BreadcrumbList`, all emitted from `head` using real loader data. `AggregateRating` is computed from genuinely rated items and omitted entirely when none exist.
+- SEO-2 — misleading `hreflang` alternates removed from `__root.tsx`; language is a cookie, not a path. `og:locale`/`og:locale:alternate` retained instead.
+- SEO-3 — `og:image`, `og:locale`, `og:locale:alternate`, `twitter:image` added to both root and branch home; `og:type` corrected to `website`/`restaurant`.
+- SEO-4 — `public/sitemap.xml` deleted and replaced by a dynamic document generated per request from live active branches and their categories. Private/transactional routes are structurally excluded.
+- SEO-5 — `robots: noindex` on `/cart` and `/checkout`.
+- SEO-6 — `BreadcrumbList` schema added; `apple-touch-icon` and PWA/manifest icons landed in Phase 4.
+- SEO-7 — `robots.txt` rewritten as one consistent block disallowing `/staff`, `/admin`, `/account`, with a `Sitemap:` directive.
+- SEO-8 — cart/checkout intentionally rely on `noindex` rather than canonical (correct for transactional URLs).
+
+**Implementation note.** TanStack Start route loaders always render the app shell, and version 1.168 exposes no `createServerFileRoute`, so returning XML from a loader was not viable — it rendered the HTML document with a `text/html` content type. The sitemap is therefore short-circuited in a `request` middleware in `src/start.ts`, which returns a raw `Response` (the same mechanism `errorMiddleware` already uses). A route file named `sitemap[.]xml.ts` was also tried and rejected: it registered correctly at `/sitemap.xml` but could not emit a non-HTML body.
+
+`getSitemapData` deliberately uses the anon Supabase client rather than the service-role client. The data is public, and this keeps the sitemap working outside Lovable Cloud, where `SUPABASE_SERVICE_ROLE_KEY` is not injected.
+
 ---
 
 ## 8. Phase 8 — Performance
