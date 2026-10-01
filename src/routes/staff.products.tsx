@@ -20,7 +20,6 @@ import { toast } from "sonner";
 import { ProductWizard } from "@/components/staff/ProductWizard";
 import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/i18n";
-import { supabase } from "@/integrations/supabase/client";
 import { useStaffAuth } from "@/lib/staff-auth";
 import { formatPrice } from "@/lib/format";
 import {
@@ -139,13 +138,7 @@ function StaffProductsPage() {
 
   // Toggle availability inline
   const handleToggleAvailability = async (productId: string, currentVal: boolean) => {
-    let activeUserId = staffUser?.id;
-    if (!activeUserId) {
-      const { data: suData } = await supabase.auth.getUser();
-      activeUserId = suData?.user?.id;
-    }
-
-    if (!activeUserId) {
+    if (!staffUser) {
       toast.error(
         lang === "ar"
           ? "يرجى تسجيل الدخول كمسؤول أولاً لتعديل التوفر"
@@ -163,7 +156,6 @@ function StaffProductsPage() {
     try {
       await toggleProductAvailability({
         data: {
-          userId: activeUserId,
           productId,
           isAvailable: newVal,
         },
@@ -191,7 +183,7 @@ function StaffProductsPage() {
     if (!staffUser) return;
     try {
       await softDeleteProduct({
-        data: { userId: staffUser.id, productId },
+        data: { productId },
       });
       toast.success(lang === "ar" ? "تم أرشفة المنتج" : "Product archived to trash", {
         action: {
@@ -210,7 +202,7 @@ function StaffProductsPage() {
     if (!staffUser) return;
     try {
       await restoreProduct({
-        data: { userId: staffUser.id, productId },
+        data: { productId },
       });
       toast.success(lang === "ar" ? "تم استعادة المنتج" : "Product restored from trash");
       fetchProducts();
@@ -224,7 +216,7 @@ function StaffProductsPage() {
     if (!staffUser || !itemToDelete) return;
     try {
       await permanentDeleteProduct({
-        data: { userId: staffUser.id, productId: itemToDelete.id },
+        data: { productId: itemToDelete.id },
       });
       toast.success(lang === "ar" ? "تم حذف المنتج نهائياً" : "Product permanently deleted");
       setItemToDelete(null);
@@ -243,7 +235,6 @@ function StaffProductsPage() {
     try {
       await bulkUpdateProducts({
         data: {
-          userId: staffUser.id,
           productIds: selectedIds,
           action,
         },

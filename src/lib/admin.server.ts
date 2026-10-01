@@ -40,6 +40,27 @@ export async function requireStaffOrAdmin(userId: string): Promise<boolean> {
   return true;
 }
 
+const MANAGER_ROLES: Role[] = ["owner", "admin", "manager"];
+const ADMIN_ROLES: Role[] = ["owner", "admin"];
+
+export function assertManagerOrHigher(role: Role | null): void {
+  if (!role || !MANAGER_ROLES.includes(role)) {
+    throw new Error("Forbidden: Manager privileges required");
+  }
+}
+
+export function assertAdminOrOwner(role: Role | null): void {
+  if (!role || !ADMIN_ROLES.includes(role)) {
+    throw new Error("Forbidden: Admin privileges required");
+  }
+}
+
+export function assertStaff(role: Role | null): void {
+  if (!role || !["owner", "admin", "manager", "staff"].includes(role)) {
+    throw new Error("Forbidden: Staff privileges required");
+  }
+}
+
 export async function getAuthenticatedStaffUser(): Promise<{ userId: string; role: Role }> {
   const { userId } = await getAuthenticatedUser();
   const role = await getUserRole(userId);

@@ -56,7 +56,7 @@ export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
         // 2. Check active Supabase Auth user to verify/hydrate session
         const { data: authData } = await supabase.auth.getUser();
         if (authData?.user?.id) {
-          const res = await getSessionFn({ data: { userId: authData.user.id } });
+          const res = await getSessionFn({ data: { email: authData.user.email ?? "" } });
           if (res?.role && isMounted) {
             const userObj: StaffUser = {
               id: authData.user.id,
@@ -90,7 +90,7 @@ export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       try {
-        const res = await getSessionFn({ data: { userId: session.user.id } });
+        const res = await getSessionFn({ data: { email: session.user.email ?? "" } });
         if (res?.role && isMounted) {
           const userObj: StaffUser = {
             id: session.user.id,
@@ -138,17 +138,19 @@ export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = async (email: string, pass: string): Promise<boolean> => {
     try {
-      // 1. Sync client-side Supabase auth session
-      try {
-        await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password: pass,
-        });
-      } catch (authErr) {
+      // 1. Verify credentials client-side with the publishable key. If this fails
+      //    we must NOT fall back to the server function, otherwise a stale session
+      //    could be reused to obtain a staff role.
+      const { error: authErr } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password: pass,
+      });
+      if (authErr) {
         console.warn("[Client Auth Sync Notice]", authErr);
+        return false;
       }
 
-      // 2. Validate staff permissions with backend
+      // 2. Resolve staff permissions from the verified session (bearer token).
       const res = await loginFn({ data: { email: email.trim(), password: pass } });
       if (res.success && res.user) {
         const userObj: StaffUser = {

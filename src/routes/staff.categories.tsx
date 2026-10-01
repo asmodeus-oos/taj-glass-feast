@@ -83,7 +83,6 @@ function StaffCategoriesPage() {
       if (editingCategory) {
         await updateStaffCategory({
           data: {
-            userId: staffUser.id,
             categoryId: editingCategory.id,
             name_en: nameEn.trim(),
             name_ar: nameAr.trim(),
@@ -122,7 +121,7 @@ function StaffCategoriesPage() {
 
     try {
       await deleteStaffCategory({
-        data: { userId: staffUser.id, categoryId: catId },
+        data: { categoryId: catId },
       });
       toast.success(lang === "ar" ? "تم حذف القسم" : "Category deleted");
       fetchCats();
@@ -147,7 +146,7 @@ function StaffCategoriesPage() {
 
     try {
       await reorderStaffCategories({
-        data: { userId: staffUser.id, categoryOrders: orders },
+        data: { categoryOrders: orders },
       });
       toast.success(lang === "ar" ? "تم تحديث الترتيب" : "Sort order updated");
     } catch (err: any) {

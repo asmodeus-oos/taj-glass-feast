@@ -14,6 +14,7 @@ interface InitiateRequest {
   paymentMethod: "card" | "wallet" | "fawry";
   walletPhone?: string;
   returnUrl?: string;
+  orderAccessToken?: string;
 }
 
 serve(async (req) => {
@@ -32,7 +33,7 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const body: InitiateRequest = await req.json();
-    const { orderId, paymentMethod, walletPhone } = body;
+    const { orderId, paymentMethod, walletPhone, orderAccessToken } = body;
 
     if (!orderId) {
       return new Response(JSON.stringify({ error: "Missing orderId" }), {
@@ -44,13 +45,22 @@ serve(async (req) => {
     // 1. Fetch order details from database
     const { data: order, error: orderErr } = await supabase
       .from("orders")
-      .select("id, order_number, total, customer_name, phone")
+      .select("id, order_number, total, customer_name, phone, access_token")
       .eq("id", orderId)
       .single();
 
     if (orderErr || !order) {
       return new Response(JSON.stringify({ error: "Order not found" }), {
         status: 404,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // 2. Require the order's access token so only the customer (or staff) can
+    //    initiate payment for their own order.
+    if (!orderAccessToken || orderAccessToken !== (order as any).access_token) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

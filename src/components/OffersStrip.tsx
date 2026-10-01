@@ -1,15 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { Copy, Ticket } from "lucide-react";
 import { toast } from "sonner";
 
 import { useI18n } from "@/i18n";
 import { formatPrice } from "@/lib/format";
-import { offersQuery } from "@/lib/offers";
+import { getActiveOffers } from "@/lib/orders.functions";
 
-/** Compact, RTL-aware rail of active promo codes pulled from the coupons table. */
+/** Compact, RTL-aware rail of active promo codes (read via a server function). */
 export function OffersStrip() {
   const { lang } = useI18n();
-  const offers = useQuery(offersQuery());
+  const fetchOffers = useServerFn(getActiveOffers);
+  const offers = useQuery({
+    queryKey: ["offers"],
+    queryFn: () => fetchOffers(),
+    staleTime: 5 * 60_000,
+  });
   const list = offers.data ?? [];
 
   if (list.length === 0) return null;

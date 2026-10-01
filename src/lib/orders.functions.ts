@@ -110,12 +110,24 @@ export const placeOrder = createServerFn({ method: "POST" })
       return { id: "00000000-0000-0000-0000-000000000000", accessToken: "blocked" };
     }
 
-    // 2. Rate limiting check by normalized phone
-    if (!checkRateLimit(data.phone)) {
+    // 2. Rate limiting (durable per phone; falls back to in-memory if the RPC
+    //    is not available yet).
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const rateKey = `order:${data.phone}`;
+    let withinLimit = false;
+    try {
+      const { data: ok } = await (supabaseAdmin as any).rpc("check_rate_limit", {
+        p_key: rateKey,
+        p_max: 6,
+        p_window_seconds: 300,
+      });
+      withinLimit = Boolean(ok);
+    } catch {
+      withinLimit = checkRateLimit(data.phone);
+    }
+    if (!withinLimit) {
       throw new Error("Too many order attempts. Please wait a few minutes before trying again.");
     }
-
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // 3. Idempotency Check: Prevent duplicate submissions. The key is scoped by
     // normalized phone so two different customers can never collide on the same
@@ -540,6 +552,28 @@ export const getPaymentSettings = createServerFn({ method: "GET" }).handler(asyn
     vodafoneCashNumber: map.get("vodafone_cash_number") || "01023456789",
     instapayHandle: map.get("instapay_handle") || "tajmahal@instapay",
   };
+});
+
+// --- Public active offers (sanitized; the coupons table is not public) ---
+export const getActiveOffers = createServerFn({ method: "GET" }).handler(async () => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
+    .from("coupons" as any)
+    .select("code, discount_type, discount_value, min_order_amount, max_discount")
+    .eq("is_active", true)
+    .order("discount_value", { ascending: false });
+
+  if (error) return [];
+  const now = new Date();
+  return ((data ?? []) as any[])
+    .filter((c) => !c.expires_at || new Date(c.expires_at) > now)
+    .map((c) => ({
+      code: c.code,
+      discount_type: c.discount_type,
+      discount_value: c.discount_value,
+      min_order_amount: c.min_order_amount || 0,
+      max_discount: c.max_discount ?? null,
+    }));
 });
 
 // --- Customer order history (authenticated, own orders only) ---

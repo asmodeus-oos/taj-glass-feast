@@ -3,7 +3,6 @@ import { z } from "zod";
 
 const productInputSchema = z.object({
   id: z.string().uuid().optional(),
-  userId: z.string().uuid(),
   slug: z.string().min(2).max(120),
   sku: z.string().max(50).optional().nullable(),
   name_en: z.string().min(2).max(120),
@@ -61,6 +60,18 @@ const productInputSchema = z.object({
     .default([]),
 });
 
+/** Returns the authenticated staff user and asserts the minimum role. */
+async function requireStaff(minimum: "staff" | "manager" | "admin") {
+  const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
+  const { userId, role } = await getAuthenticatedStaffUser();
+  const { assertStaff, assertManagerOrHigher, assertAdminOrOwner } =
+    await import("@/lib/admin.server");
+  if (minimum === "staff") assertStaff(role);
+  else if (minimum === "manager") assertManagerOrHigher(role);
+  else assertAdminOrOwner(role);
+  return { userId, role };
+}
+
 export const getStaffProducts = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) =>
     z
@@ -77,6 +88,7 @@ export const getStaffProducts = createServerFn({ method: "GET" })
       .parse(data),
   )
   .handler(async ({ data }) => {
+    await requireStaff("staff");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     let query = supabaseAdmin
@@ -119,12 +131,10 @@ export const getStaffProducts = createServerFn({ method: "GET" })
       query = query.contains("dietary_tags", [data.dietaryTag]);
     }
 
-    // Sort order
     query = query
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: false });
 
-    // Pagination
     const from = (data.page - 1) * data.pageSize;
     const to = from + data.pageSize - 1;
     query = query.range(from, to);
@@ -144,6 +154,7 @@ export const getStaffProducts = createServerFn({ method: "GET" })
   });
 
 export const getStaffCategories = createServerFn({ method: "GET" }).handler(async () => {
+  await requireStaff("staff");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   const { data: categories, error } = await supabaseAdmin
@@ -166,6 +177,7 @@ export const createStaffCategory = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data }) => {
+    await requireStaff("manager");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data: branch } = await supabaseAdmin
@@ -194,18 +206,8 @@ export const createStaffCategory = createServerFn({ method: "POST" })
 export const saveStaffProduct = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => productInputSchema.parse(data))
   .handler(async ({ data }) => {
+    const { userId, role } = await requireStaff("manager");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    // 1. Check permissions (manager, admin, owner only)
-    const { data: roleRows } = await supabaseAdmin
-      .from("user_roles" as any)
-      .select("role")
-      .eq("user_id", data.userId);
-
-    const roles = (roleRows || []).map((r: any) => r.role as string);
-    if (!roles.some((r) => ["owner", "admin", "manager"].includes(r))) {
-      throw new Error("Forbidden: You do not have permissions to edit products.");
-    }
 
     const isEdit = Boolean(data.id);
     let beforeState: any = null;
@@ -219,7 +221,6 @@ export const saveStaffProduct = createServerFn({ method: "POST" })
       beforeState = existing;
     }
 
-    // 2. Upsert Product Row
     const payload: any = {
       slug: data.slug.toLowerCase().trim(),
       sku: data.sku || null,
@@ -231,7 +232,7 @@ export const saveStaffProduct = createServerFn({ method: "POST" })
       base_price: data.base_price,
       compare_at_price: data.compare_at_price || null,
       cost_price:
-        roles.includes("owner") || roles.includes("admin")
+        role === "owner" || role === "admin"
           ? data.cost_price || null
           : beforeState?.cost_price || null,
       kcal: data.kcal || null,
@@ -248,12 +249,12 @@ export const saveStaffProduct = createServerFn({ method: "POST" })
       is_published: data.is_published,
       initial_rating: data.initial_rating || null,
       initial_rating_count: data.initial_rating_count || 0,
-      updated_by: data.userId,
+      updated_by: userId,
       updated_at: new Date().toISOString(),
     };
 
     if (!isEdit) {
-      payload.created_by = data.userId;
+      payload.created_by = userId;
     }
 
     let productResult: any;
@@ -284,7 +285,6 @@ export const saveStaffProduct = createServerFn({ method: "POST" })
 
     const productId = productResult.id;
 
-    // 3. Save Product Images
     if (data.images && data.images.length > 0) {
       await supabaseAdmin
         .from("product_images" as any)
@@ -302,9 +302,7 @@ export const saveStaffProduct = createServerFn({ method: "POST" })
       );
     }
 
-    // 4. Save Option Groups & Items
     if (data.option_groups && data.option_groups.length > 0) {
-      // Clean up previous option groups for this product
       await supabaseAdmin.from("option_groups").delete().eq("item_id", productId);
       for (let i = 0; i < data.option_groups.length; i++) {
         const og = data.option_groups[i]!;
@@ -336,7 +334,6 @@ export const saveStaffProduct = createServerFn({ method: "POST" })
       }
     }
 
-    // 5. Also synchronize with items table so existing storefront doesn't break
     let catIdToSync = data.category_id;
     if (!catIdToSync) {
       const { data: defaultCat } = await supabaseAdmin
@@ -362,9 +359,8 @@ export const saveStaffProduct = createServerFn({ method: "POST" })
       });
     }
 
-    // 6. Record Audit Log
     await supabaseAdmin.from("audit_logs" as any).insert({
-      user_id: data.userId,
+      user_id: userId,
       action: isEdit ? "update" : "create",
       entity_type: "product",
       entity_id: productId,
@@ -380,28 +376,23 @@ export const toggleProductAvailability = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
     z
       .object({
-        userId: z.string().uuid(),
-        productId: z.string().uuid(),
+        itemId: z.string().uuid(),
         isAvailable: z.boolean(),
       })
       .parse(data),
   )
   .handler(async ({ data }) => {
+    const { userId } = await requireStaff("staff");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // All staff roles can toggle availability
     const [prodResult, itemResult] = await Promise.allSettled([
       supabaseAdmin
         .from("products" as any)
         .update({ is_available: data.isAvailable, updated_at: new Date().toISOString() })
-        .eq("id", data.productId),
-      supabaseAdmin
-        .from("items")
-        .update({ is_available: data.isAvailable })
-        .eq("id", data.productId),
+        .eq("id", data.itemId),
+      supabaseAdmin.from("items").update({ is_available: data.isAvailable }).eq("id", data.itemId),
     ]);
 
-    // Check if both updates failed
     const prodErr =
       prodResult.status === "rejected" ? prodResult.reason : (prodResult.value as any)?.error;
     const itemErr =
@@ -412,13 +403,12 @@ export const toggleProductAvailability = createServerFn({ method: "POST" })
       throw new Error("Could not update product availability.");
     }
 
-    // Non-blocking audit log
     try {
       await supabaseAdmin.from("audit_logs" as any).insert({
-        user_id: data.userId,
+        user_id: userId,
         action: "toggle_availability",
         entity_type: "product",
-        entity_id: data.productId,
+        entity_id: data.itemId,
         after_state: { is_available: data.isAvailable },
         created_at: new Date().toISOString(),
       });
@@ -433,24 +423,13 @@ export const softDeleteProduct = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
     z
       .object({
-        userId: z.string().uuid(),
         productId: z.string().uuid(),
       })
       .parse(data),
   )
   .handler(async ({ data }) => {
+    const { userId, role } = await requireStaff("admin");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    // Only owner and admin can delete products
-    const { data: roleRows } = await supabaseAdmin
-      .from("user_roles" as any)
-      .select("role")
-      .eq("user_id", data.userId);
-
-    const roles = (roleRows || []).map((r: any) => r.role as string);
-    if (!roles.includes("owner") && !roles.includes("admin")) {
-      throw new Error("Forbidden: Only owners and admins can delete products.");
-    }
 
     await Promise.all([
       supabaseAdmin
@@ -461,7 +440,7 @@ export const softDeleteProduct = createServerFn({ method: "POST" })
     ]);
 
     await supabaseAdmin.from("audit_logs" as any).insert({
-      user_id: data.userId,
+      user_id: userId,
       action: "delete",
       entity_type: "product",
       entity_id: data.productId,
@@ -475,12 +454,12 @@ export const restoreProduct = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
     z
       .object({
-        userId: z.string().uuid(),
         productId: z.string().uuid(),
       })
       .parse(data),
   )
   .handler(async ({ data }) => {
+    const { userId, role } = await requireStaff("admin");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     await Promise.all([
@@ -492,7 +471,7 @@ export const restoreProduct = createServerFn({ method: "POST" })
     ]);
 
     await supabaseAdmin.from("audit_logs" as any).insert({
-      user_id: data.userId,
+      user_id: userId,
       action: "restore",
       entity_type: "product",
       entity_id: data.productId,
@@ -506,24 +485,13 @@ export const permanentDeleteProduct = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
     z
       .object({
-        userId: z.string().uuid(),
         productId: z.string().uuid(),
       })
       .parse(data),
   )
   .handler(async ({ data }) => {
+    const { userId, role } = await requireStaff("admin");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    // Only owner and admin can permanently delete
-    const { data: roleRows } = await supabaseAdmin
-      .from("user_roles" as any)
-      .select("role")
-      .eq("user_id", data.userId);
-
-    const roles = (roleRows || []).map((r: any) => r.role as string);
-    if (!roles.includes("owner") && !roles.includes("admin")) {
-      throw new Error("Forbidden: Only owners and admins can permanently delete products.");
-    }
 
     await supabaseAdmin
       .from("products" as any)
@@ -532,7 +500,7 @@ export const permanentDeleteProduct = createServerFn({ method: "POST" })
     await supabaseAdmin.from("items").delete().eq("id", data.productId);
 
     await supabaseAdmin.from("audit_logs" as any).insert({
-      user_id: data.userId,
+      user_id: userId,
       action: "permanent_delete",
       entity_type: "product",
       entity_id: data.productId,
@@ -546,13 +514,15 @@ export const bulkUpdateProducts = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
     z
       .object({
-        userId: z.string().uuid(),
         productIds: z.array(z.string().uuid()).min(1),
         action: z.enum(["publish", "unpublish", "available", "sold_out", "archive", "restore"]),
       })
       .parse(data),
   )
   .handler(async ({ data }) => {
+    // Archive/restore mutate deletion state → admin/owner only.
+    const minimum = data.action === "archive" || data.action === "restore" ? "admin" : "manager";
+    const { userId, role } = await requireStaff(minimum);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const patch: any = { updated_at: new Date().toISOString() };
@@ -569,7 +539,7 @@ export const bulkUpdateProducts = createServerFn({ method: "POST" })
       .in("id", data.productIds);
 
     await supabaseAdmin.from("audit_logs" as any).insert({
-      user_id: data.userId,
+      user_id: userId,
       action: `bulk_${data.action}`,
       entity_type: "product",
       after_state: { count: data.productIds.length, action: data.action },
@@ -582,6 +552,7 @@ export const bulkUpdateProducts = createServerFn({ method: "POST" })
 export const getStaffProductDetails = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) => z.object({ productId: z.string().uuid() }).parse(data))
   .handler(async ({ data }) => {
+    await requireStaff("staff");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data: product, error } = await supabaseAdmin
@@ -614,7 +585,6 @@ export const uploadStaffProductImage = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
     z
       .object({
-        userId: z.string().uuid(),
         fileName: z.string(),
         fileBase64: z.string(),
         contentType: z.enum(["image/jpeg", "image/png", "image/webp"]),
@@ -622,18 +592,8 @@ export const uploadStaffProductImage = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data }) => {
+    await requireStaff("manager");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    // Verify staff role
-    const { data: roleRows } = await supabaseAdmin
-      .from("user_roles" as any)
-      .select("role")
-      .eq("user_id", data.userId);
-
-    const roles = (roleRows || []).map((r: any) => r.role as string);
-    if (!roles.some((r) => ["owner", "admin", "manager"].includes(r))) {
-      throw new Error("Forbidden: You do not have permission to upload images.");
-    }
 
     const buffer = Buffer.from(data.fileBase64, "base64");
     if (buffer.length > 5 * 1024 * 1024) {
@@ -670,7 +630,6 @@ export const updateStaffCategory = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
     z
       .object({
-        userId: z.string().uuid(),
         categoryId: z.string().uuid(),
         name_en: z.string().min(2),
         name_ar: z.string().min(2),
@@ -680,17 +639,8 @@ export const updateStaffCategory = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data }) => {
+    const { userId } = await requireStaff("manager");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    const { data: roleRows } = await supabaseAdmin
-      .from("user_roles" as any)
-      .select("role")
-      .eq("user_id", data.userId);
-
-    const roles = (roleRows || []).map((r: any) => r.role as string);
-    if (!roles.some((r) => ["owner", "admin", "manager"].includes(r))) {
-      throw new Error("Forbidden: You do not have permission to edit categories.");
-    }
 
     const { error } = await supabaseAdmin
       .from("categories")
@@ -708,7 +658,7 @@ export const updateStaffCategory = createServerFn({ method: "POST" })
     }
 
     await supabaseAdmin.from("audit_logs" as any).insert({
-      user_id: data.userId,
+      user_id: userId,
       action: "update_category",
       entity_type: "category",
       entity_id: data.categoryId,
@@ -723,23 +673,13 @@ export const deleteStaffCategory = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
     z
       .object({
-        userId: z.string().uuid(),
         categoryId: z.string().uuid(),
       })
       .parse(data),
   )
   .handler(async ({ data }) => {
+    const { userId, role } = await requireStaff("admin");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    const { data: roleRows } = await supabaseAdmin
-      .from("user_roles" as any)
-      .select("role")
-      .eq("user_id", data.userId);
-
-    const roles = (roleRows || []).map((r: any) => r.role as string);
-    if (!roles.includes("owner") && !roles.includes("admin")) {
-      throw new Error("Forbidden: Only owners and admins can delete categories.");
-    }
 
     const { error } = await supabaseAdmin.from("categories").delete().eq("id", data.categoryId);
     if (error) {
@@ -748,7 +688,7 @@ export const deleteStaffCategory = createServerFn({ method: "POST" })
     }
 
     await supabaseAdmin.from("audit_logs" as any).insert({
-      user_id: data.userId,
+      user_id: userId,
       action: "delete_category",
       entity_type: "category",
       entity_id: data.categoryId,
@@ -762,7 +702,6 @@ export const reorderStaffCategories = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
     z
       .object({
-        userId: z.string().uuid(),
         categoryOrders: z.array(
           z.object({
             id: z.string().uuid(),
@@ -773,6 +712,7 @@ export const reorderStaffCategories = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data }) => {
+    await requireStaff("manager");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     for (const item of data.categoryOrders) {
