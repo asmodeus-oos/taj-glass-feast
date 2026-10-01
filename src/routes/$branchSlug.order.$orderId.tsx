@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Banknote,
   Bike,
@@ -70,6 +70,7 @@ function OrderTrackingPage() {
   const { t, pick, lang } = useI18n();
   const queryClient = useQueryClient();
   const fetchOrder = useServerFn(getOrder);
+  const prefersReducedMotion = useReducedMotion();
 
   const token =
     typeof window !== "undefined"
@@ -327,8 +328,12 @@ function OrderTrackingPage() {
               <div className="size-3 rounded-full bg-accent ring-4 ring-accent/30" />
               <div className="relative flex-1 mx-3 border-t-2 border-dashed border-accent/60">
                 <motion.div
-                  animate={{ x: [0, 120, 0] }}
-                  transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
+                  animate={prefersReducedMotion ? { x: 0 } : { x: [0, 120, 0] }}
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0 }
+                      : { repeat: Infinity, duration: 4, ease: "easeInOut" }
+                  }
                   className="absolute -top-3.5 start-0 flex size-7 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-sm"
                 >
                   <Bike className="size-4" />

@@ -1,10 +1,12 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Minus, Plus, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Check, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { QuantityStepper } from "@/components/QuantityStepper";
 import { useStorefront } from "@/components/storefront";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useModalA11y } from "@/hooks/use-modal-a11y";
 import { useI18n } from "@/i18n";
 import { configuredUnitPrice, useCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
@@ -14,6 +16,8 @@ export function ItemDetail() {
   const { activeItem, editing, closeItem } = useStorefront();
   const { dir } = useI18n();
   const isMobile = useIsMobile();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalA11y(Boolean(activeItem), closeItem, { initialFocusRef: dialogRef });
 
   return (
     <AnimatePresence>
@@ -28,8 +32,11 @@ export function ItemDetail() {
           onClick={closeItem}
         >
           <motion.div
+            ref={dialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
+            aria-label={activeItem.name_en}
             dir={dir}
             initial={isMobile ? { y: "100%" } : { opacity: 0, scale: 0.94, y: 16 }}
             animate={isMobile ? { y: 0 } : { opacity: 1, scale: 1, y: 0 }}
@@ -418,25 +425,13 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
 
       {/* Sticky Bottom Action Bar */}
       <div className="glass-2 sticky bottom-0 flex shrink-0 items-center gap-3 border-x-0 border-b-0 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl backdrop-blur-xl">
-        <div className="flex items-center gap-1.5 rounded-full border border-border bg-background/50 px-2 py-1 shadow-xs">
-          <button
-            type="button"
-            aria-label="-"
-            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-            className="tap flex size-8 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 active:scale-90"
-          >
-            <Minus className="size-4" />
-          </button>
-          <span className="num w-8 text-center text-sm font-black text-foreground">{quantity}</span>
-          <button
-            type="button"
-            aria-label="+"
-            onClick={() => setQuantity((q) => Math.min(20, q + 1))}
-            className="tap flex size-8 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 active:scale-90"
-          >
-            <Plus className="size-4" />
-          </button>
-        </div>
+        <QuantityStepper
+          value={quantity}
+          size="md"
+          className="shadow-xs"
+          onDecrement={() => setQuantity((q) => Math.max(1, q - 1))}
+          onIncrement={() => setQuantity((q) => Math.min(20, q + 1))}
+        />
         <button
           type="button"
           disabled={!item.is_available || missingRequired}

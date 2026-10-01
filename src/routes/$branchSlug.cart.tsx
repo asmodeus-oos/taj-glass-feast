@@ -2,20 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  MessageSquare,
-  Minus,
-  Pencil,
-  Plus,
-  ShoppingBag,
-  Sparkles,
-  Trash2,
-  Truck,
-  Undo2,
-} from "lucide-react";
+import { MessageSquare, Pencil, ShoppingBag, Sparkles, Trash2, Truck, Undo2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { QuantityStepper } from "@/components/QuantityStepper";
 import { useStorefront } from "@/components/storefront";
 import { useI18n } from "@/i18n";
 import { useCart } from "@/lib/cart";
@@ -247,29 +238,18 @@ function CartPage() {
                 ) : null}
 
                 <div className="mt-3 flex flex-wrap items-center gap-3">
-                  <div className="flex items-center gap-1.5 rounded-full border border-border bg-background/50 px-2 py-0.5">
-                    <button
-                      type="button"
-                      aria-label="-"
-                      className="tap flex size-7 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
-                      onClick={() =>
-                        line.quantity > 1
-                          ? cart.updateLine(line.lineId, { quantity: line.quantity - 1 })
-                          : cart.removeLine(line.lineId)
-                      }
-                    >
-                      <Minus className="size-3.5" />
-                    </button>
-                    <span className="num w-7 text-center font-bold text-sm">{line.quantity}</span>
-                    <button
-                      type="button"
-                      aria-label="+"
-                      className="tap flex size-7 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
-                      onClick={() => cart.updateLine(line.lineId, { quantity: line.quantity + 1 })}
-                    >
-                      <Plus className="size-3.5" />
-                    </button>
-                  </div>
+                  <QuantityStepper
+                    size="sm"
+                    value={line.quantity}
+                    onDecrement={() =>
+                      line.quantity > 1
+                        ? cart.updateLine(line.lineId, { quantity: line.quantity - 1 })
+                        : cart.removeLine(line.lineId)
+                    }
+                    onIncrement={() =>
+                      cart.updateLine(line.lineId, { quantity: line.quantity + 1 })
+                    }
+                  />
 
                   {editingNoteId === line.lineId ? (
                     <div className="flex items-center gap-1">

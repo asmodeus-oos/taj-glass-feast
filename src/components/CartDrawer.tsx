@@ -4,8 +4,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronRight,
   MessageSquare,
-  Minus,
-  Plus,
   ShoppingBag,
   Sparkles,
   Trash2,
@@ -13,10 +11,12 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { QuantityStepper } from "@/components/QuantityStepper";
 import { useStorefront } from "@/components/storefront";
+import { useModalA11y } from "@/hooks/use-modal-a11y";
 import { useI18n } from "@/i18n";
 import { useCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
@@ -28,6 +28,8 @@ import { cn } from "@/lib/utils";
 export function CartDrawer({ menu }: { menu?: Category[] | undefined }) {
   const { t, lang, pick, dir } = useI18n();
   const { cartDrawerOpen, setCartDrawerOpen, branchSlug, openItem } = useStorefront();
+  const drawerRef = useRef<HTMLElement>(null);
+  useModalA11y(cartDrawerOpen, () => setCartDrawerOpen(false), { initialFocusRef: drawerRef });
   const cart = useCart();
   const validatePromoFn = useServerFn(validateCoupon);
 
@@ -114,6 +116,10 @@ export function CartDrawer({ menu }: { menu?: Category[] | undefined }) {
 
           {/* Slide-over Drawer Panel */}
           <motion.aside
+            ref={drawerRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
             dir={dir}
             initial={{ x: dir === "rtl" ? "-100%" : "100%" }}
             animate={{ x: 0 }}
@@ -261,33 +267,18 @@ export function CartDrawer({ menu }: { menu?: Category[] | undefined }) {
 
                       {/* Line Actions (Stepper, Note, Remove) */}
                       <div className="flex items-center justify-between border-t border-border/40 pt-2 text-xs">
-                        <div className="flex items-center gap-1 rounded-full border border-border bg-background/60 px-1.5 py-0.5">
-                          <button
-                            type="button"
-                            aria-label="Decrease"
-                            className="tap flex size-6 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
-                            onClick={() =>
-                              line.quantity > 1
-                                ? cart.updateLine(line.lineId, { quantity: line.quantity - 1 })
-                                : cart.removeLine(line.lineId)
-                            }
-                          >
-                            <Minus className="size-3" />
-                          </button>
-                          <span className="num w-6 text-center font-bold text-xs">
-                            {line.quantity}
-                          </span>
-                          <button
-                            type="button"
-                            aria-label="Increase"
-                            className="tap flex size-6 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
-                            onClick={() =>
-                              cart.updateLine(line.lineId, { quantity: line.quantity + 1 })
-                            }
-                          >
-                            <Plus className="size-3" />
-                          </button>
-                        </div>
+                        <QuantityStepper
+                          size="sm"
+                          value={line.quantity}
+                          onDecrement={() =>
+                            line.quantity > 1
+                              ? cart.updateLine(line.lineId, { quantity: line.quantity - 1 })
+                              : cart.removeLine(line.lineId)
+                          }
+                          onIncrement={() =>
+                            cart.updateLine(line.lineId, { quantity: line.quantity + 1 })
+                          }
+                        />
 
                         <div className="flex items-center gap-2">
                           {editingNoteId === line.lineId ? (
