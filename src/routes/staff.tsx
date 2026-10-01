@@ -56,7 +56,7 @@ function StaffShell() {
 
   if (loading || !staffUser) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
+      <div className="flex min-h-dvh items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
           <div className="size-10 animate-spin rounded-full border-4 border-accent border-t-transparent" />
           <p className="text-xs font-bold text-muted-foreground">Verifying staff credentials…</p>
@@ -75,7 +75,7 @@ function StaffShell() {
   }[staffUser.role];
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground" dir={dir}>
+    <div className="flex min-h-dvh bg-background text-foreground" dir={dir}>
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div

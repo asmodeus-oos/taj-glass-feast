@@ -92,6 +92,15 @@
   --shadow-c: 0 4px 20px -2px rgba(36, 19, 16, 0.06), 0 1px 3px rgba(36, 19, 16, 0.04);
 
   --font-active: var(--font-ar);
+
+  /* Shared layout metrics so sticky offsets stay in sync across breakpoints. */
+  --header-h: 64px;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --header-h: 68px;
+  }
 }
 
 [data-theme="dark"] {
@@ -301,6 +310,25 @@ html[lang="en"],
 @utility tap {
   min-height: 44px;
   min-width: 44px;
+}
+
+/* Safe-area aware padding for notched phones */
+@utility pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+@utility pb-safe-0 {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Offset the fixed mobile cart bar above the home indicator */
+@utility cart-bar-safe {
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+
+/* Sticky offset that tracks the shared header height metric */
+@utility top-header {
+  top: var(--header-h);
 }
 
 @utility no-scrollbar {

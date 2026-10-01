@@ -156,7 +156,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
           id="app-root"
           dir={dir}
           lang={lang}
-          className={cn("min-h-screen text-foreground", lang === "ar" ? "font-ar" : "font-en")}
+          className={cn("min-h-dvh text-foreground", lang === "ar" ? "font-ar" : "font-en")}
         >
           {children}
         </div>

@@ -425,7 +425,7 @@ export function CartDrawer({ menu }: { menu?: Category[] | undefined }) {
 
             {/* Drawer Footer & Checkout CTA */}
             {cart.lines.length > 0 && (
-              <div className="border-t border-border/70 p-4 space-y-3 bg-background/50">
+              <div className="border-t border-border/70 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3 bg-background/50">
                 <div className="space-y-1.5 text-xs">
                   <div className="flex justify-between text-muted-foreground">
                     <span>{t("subtotal")}</span>

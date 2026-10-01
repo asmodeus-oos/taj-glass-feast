@@ -67,7 +67,7 @@ function AdminGuard() {
 
   if (loading || !staffUser) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
+      <div className="flex min-h-dvh items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
           <div className="size-10 animate-spin rounded-full border-4 border-accent border-t-transparent" />
           <p className="text-xs font-bold text-muted-foreground">Verifying staff credentials…</p>
@@ -224,7 +224,7 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-dvh bg-background text-foreground">
       {/* Admin Navbar */}
       <header className="sticky top-0 z-40 border-b border-border/70 glass-2 px-4 py-3">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
@@ -602,7 +602,7 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
 
                       {/* Advance Order Status Actions */}
                       <div className="mt-4 pt-3 border-t border-border/60">
-                        <div className="grid grid-cols-4 gap-1 text-[10px] font-black">
+                        <div className="grid grid-cols-2 gap-1.5 text-[11px] font-black sm:grid-cols-4">
                           <button
                             type="button"
                             onClick={() => handleAdvanceStatus(o.id, "confirmed")}
@@ -835,7 +835,7 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
               className="fixed inset-0 bg-black/80 backdrop-blur-md"
               onClick={() => setPreviewImage(null)}
             />
-            <div className="relative z-10 max-h-[90vh] max-w-2xl overflow-hidden rounded-3xl bg-background p-4 shadow-2xl">
+            <div className="relative z-10 max-h-[90dvh] max-w-2xl overflow-hidden rounded-3xl bg-background p-4 shadow-2xl">
               <div className="flex items-center justify-between pb-3 border-b border-border">
                 <span className="text-xs font-black">Customer Payment Screenshot</span>
                 <button
