@@ -1,13 +1,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Mail, Plus, ShieldCheck, UserCheck, UserPlus, Users } from "lucide-react";
+import { KeyRound, Lock, Mail, Plus, ShieldCheck, UserCheck, UserPlus, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { useI18n } from "@/i18n";
 import { useStaffAuth } from "@/lib/staff-auth";
-import { inviteStaffMember } from "@/lib/staff-auth.functions";
+import { inviteStaffMember, resetStaffPassword } from "@/lib/staff-auth.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/staff/team")({
@@ -21,15 +21,23 @@ export const Route = createFileRoute("/staff/team")({
 });
 
 function StaffTeamPage() {
-  const { lang } = useI18n();
+  const { lang, dir } = useI18n();
   const { staffUser } = useStaffAuth();
   const queryClient = useQueryClient();
   const inviteFn = useServerFn(inviteStaffMember);
+  const resetFn = useServerFn(resetStaffPassword);
 
+  // Invite state
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"admin" | "manager" | "staff">("staff");
   const [loading, setLoading] = useState(false);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
+
+  // Reset Password state
+  const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [resetLoading, setResetLoading] = useState(false);
 
   const handleSendInvite = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,6 +68,46 @@ function StaffTeamPage() {
     }
   };
 
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetEmail.trim() || !newPassword || !staffUser) return;
+
+    if (newPassword.length < 8) {
+      toast.error(
+        lang === "ar"
+          ? "يجب أن تكون كلمة المرور 8 خانات على الأقل"
+          : "Password must be at least 8 characters"
+      );
+      return;
+    }
+
+    setResetLoading(true);
+    try {
+      const res = await resetFn({
+        data: {
+          callerUserId: staffUser.id,
+          targetEmail: resetEmail.trim().toLowerCase(),
+          newPassword,
+        },
+      });
+
+      if (res.success) {
+        toast.success(
+          lang === "ar"
+            ? `تم تحديث كلمة المرور بنجاح للموظف ${resetEmail}`
+            : `Password reset successfully for ${resetEmail}`
+        );
+        setResetEmail("");
+        setNewPassword("");
+        setResetModalOpen(false);
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to reset staff password");
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
   if (!staffUser?.permissions.canManageStaff) {
     return (
       <div className="glass-card flex flex-col items-center justify-center p-12 text-center rounded-3xl">
@@ -82,19 +130,32 @@ function StaffTeamPage() {
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             {lang === "ar"
-              ? "إدارة صلاحيات فريق العمل، مديري المنيو، ودعوة موظفين جدد."
-              : "Manage team permissions, catalog managers, and send invites."}
+              ? "إدارة صلاحيات فريق العمل، مديري المنيو، ودعوة وتحديث بيانات الموظفين."
+              : "Manage team permissions, catalog managers, and staff credentials."}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setInviteModalOpen(true)}
-          className="tap inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-xs font-black text-accent-foreground shadow-md hover:scale-105 active:scale-95"
-        >
-          <UserPlus className="size-4" />
-          <span>{lang === "ar" ? "دعوة موظف جديد" : "Invite Staff Member"}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Reset Password Button */}
+          <button
+            type="button"
+            onClick={() => setResetModalOpen(true)}
+            className="tap inline-flex items-center gap-2 rounded-full border border-border/80 glass-2 px-4 py-2.5 text-xs font-bold text-foreground shadow-xs hover:border-accent/40"
+          >
+            <KeyRound className="size-3.5 text-accent" />
+            <span>{lang === "ar" ? "تغيير كلمة مرور موظف" : "Reset Credentials"}</span>
+          </button>
+
+          {/* Invite Staff Member Button */}
+          <button
+            type="button"
+            onClick={() => setInviteModalOpen(true)}
+            className="tap inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-xs font-black text-accent-foreground shadow-md hover:scale-105 active:scale-95"
+          >
+            <UserPlus className="size-4" />
+            <span>{lang === "ar" ? "دعوة موظف جديد" : "Invite Staff Member"}</span>
+          </button>
+        </div>
       </div>
 
       {/* Roles Legend Card */}
@@ -175,6 +236,78 @@ function StaffTeamPage() {
                   className="tap flex-1 rounded-full bg-accent py-2.5 text-xs font-black text-accent-foreground shadow-sm disabled:opacity-50"
                 >
                   {loading ? "Sending…" : "Send Invite"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Reset Staff Credentials Modal */}
+      {resetModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-xs" onClick={() => setResetModalOpen(false)} />
+          <div className="relative z-10 w-full max-w-md rounded-3xl bg-background p-6 shadow-2xl border border-border space-y-4">
+            <div className="flex items-center gap-2.5 pb-2 border-b border-border/60">
+              <div className="flex size-9 items-center justify-center rounded-xl bg-accent/15 text-accent">
+                <KeyRound className="size-4.5" />
+              </div>
+              <div>
+                <h3 className="text-base font-black text-foreground">
+                  {lang === "ar" ? "إعادة تعيين كلمة مرور موظف" : "Reset Staff Credentials"}
+                </h3>
+                <p className="text-[11px] text-muted-foreground">
+                  {lang === "ar"
+                    ? "تحديث كلمة المرور لحساب أي موظف مسجل"
+                    : "Update the password for any registered staff account"}
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleResetPassword} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-bold mb-1">
+                  {lang === "ar" ? "البريد الإلكتروني للموظف" : "Staff Email Address"}
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={resetEmail}
+                  onChange={(e) => setResetEmail(e.target.value)}
+                  placeholder="employee@tajrestaurant.com"
+                  className="w-full rounded-2xl border border-border bg-background px-4 py-2.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-accent"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold mb-1">
+                  {lang === "ar" ? "كلمة المرور الجديدة (8 خانات على الأقل)" : "New Password (min 8 characters)"}
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full rounded-2xl border border-border bg-background px-4 py-2.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-accent"
+                />
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setResetModalOpen(false)}
+                  className="tap flex-1 rounded-full border border-border py-2.5 text-xs font-bold hover:bg-muted"
+                >
+                  {lang === "ar" ? "إلغاء" : "Cancel"}
+                </button>
+                <button
+                  type="submit"
+                  disabled={resetLoading}
+                  className="tap flex-1 rounded-full bg-accent py-2.5 text-xs font-black text-accent-foreground shadow-sm disabled:opacity-50"
+                >
+                  {resetLoading ? (lang === "ar" ? "جاري التحديث…" : "Updating…") : (lang === "ar" ? "تحديث كلمة المرور" : "Update Password")}
                 </button>
               </div>
             </form>

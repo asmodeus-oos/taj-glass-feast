@@ -254,3 +254,71 @@ export const getAuditLogs = createServerFn({ method: "GET" })
     if (error) throw new Error("Could not load audit logs");
     return logs || [];
   });
+
+export const resetStaffPassword = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        callerUserId: z.string().uuid(),
+        targetEmail: z.string().email(),
+        newPassword: z.string().min(8),
+      })
+      .parse(data)
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // 1. Verify caller is owner or admin
+    const { data: callerRole } = await supabaseAdmin
+      .from("user_roles" as any)
+      .select("role")
+      .eq("user_id", data.callerUserId)
+      .maybeSingle();
+
+    const role = (callerRole as any)?.role;
+    if (role !== "owner" && role !== "admin") {
+      throw new Error("Forbidden: Only owners and admins can reset staff credentials.");
+    }
+
+    // 2. Find target user
+    const { data: usersData, error: listError } = await supabaseAdmin.auth.admin.listUsers();
+    if (listError || !usersData?.users) {
+      throw new Error("Could not list users from authentication system.");
+    }
+
+    const cleanEmail = data.targetEmail.toLowerCase().trim();
+    const targetUser = usersData.users.find(
+      (u) => u.email?.toLowerCase() === cleanEmail
+    );
+
+    if (!targetUser) {
+      throw new Error(`Staff account with email ${cleanEmail} was not found.`);
+    }
+
+    // 3. Update password via Supabase Admin API
+    const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(
+      targetUser.id,
+      { password: data.newPassword }
+    );
+
+    if (updateError) {
+      throw new Error(updateError.message || "Failed to update staff credentials.");
+    }
+
+    // 4. Record in Audit Log
+    try {
+      await supabaseAdmin.from("audit_logs" as any).insert({
+        user_id: data.callerUserId,
+        action: "reset_password",
+        entity_type: "staff",
+        entity_id: targetUser.id,
+        after_state: { email: cleanEmail },
+        created_at: new Date().toISOString(),
+      });
+    } catch {
+      // Non-critical audit failure
+    }
+
+    return { success: true };
+  });
+
