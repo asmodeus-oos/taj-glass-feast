@@ -1,8 +1,12 @@
 User-agent: Googlebot
 Allow: /
+Disallow: /staff/
+Disallow: /admin/
 
 User-agent: Bingbot
 Allow: /
+Disallow: /staff/
+Disallow: /admin/
 
 User-agent: Twitterbot
 Allow: /
@@ -12,3 +16,9 @@ Allow: /
 
 User-agent: *
 Allow: /
+Disallow: /staff/
+Disallow: /staff
+Disallow: /admin/
+Disallow: /admin
+
+Sitemap: https://taj-damietta.lovable.app/sitemap.xml

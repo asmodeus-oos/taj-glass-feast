@@ -338,6 +338,7 @@ export type Database = {
       }
       orders: {
         Row: {
+          access_token: string | null
           address: string | null
           area: string | null
           branch_id: string
@@ -346,16 +347,24 @@ export type Database = {
           delivery_fee: number
           discount: number
           id: string
+          idempotency_key: string | null
           notes: string | null
           order_number: number
           order_type: string
+          payment_method: string
+          payment_reference: string | null
+          payment_status: string
           phone: string
           promo_code: string | null
+          receipt_url: string | null
+          scheduled_time: string | null
+          sender_wallet: string | null
           status: string
           subtotal: number
           total: number
         }
         Insert: {
+          access_token?: string | null
           address?: string | null
           area?: string | null
           branch_id: string
@@ -364,16 +373,24 @@ export type Database = {
           delivery_fee?: number
           discount?: number
           id?: string
+          idempotency_key?: string | null
           notes?: string | null
           order_number?: number
           order_type: string
+          payment_method?: string
+          payment_reference?: string | null
+          payment_status?: string
           phone: string
           promo_code?: string | null
+          receipt_url?: string | null
+          scheduled_time?: string | null
+          sender_wallet?: string | null
           status?: string
           subtotal: number
           total: number
         }
         Update: {
+          access_token?: string | null
           address?: string | null
           area?: string | null
           branch_id?: string
@@ -382,11 +399,18 @@ export type Database = {
           delivery_fee?: number
           discount?: number
           id?: string
+          idempotency_key?: string | null
           notes?: string | null
           order_number?: number
           order_type?: string
+          payment_method?: string
+          payment_reference?: string | null
+          payment_status?: string
           phone?: string
           promo_code?: string | null
+          receipt_url?: string | null
+          scheduled_time?: string | null
+          sender_wallet?: string | null
           status?: string
           subtotal?: number
           total?: number
@@ -397,6 +421,59 @@ export type Database = {
             columns: ["branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          id: string
+          method: string
+          notes: string | null
+          order_id: string
+          proof_url: string | null
+          reference: string | null
+          sender_wallet: string | null
+          status: string
+          verified_at: string | null
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          method: string
+          notes?: string | null
+          order_id: string
+          proof_url?: string | null
+          reference?: string | null
+          sender_wallet?: string | null
+          status?: string
+          verified_at?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          method?: string
+          notes?: string | null
+          order_id?: string
+          proof_url?: string | null
+          reference?: string | null
+          sender_wallet?: string | null
+          status?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
             referencedColumns: ["id"]
           },
         ]

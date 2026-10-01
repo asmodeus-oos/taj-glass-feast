@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Minus, Plus, X } from "lucide-react";
+import { Check, Minus, Plus, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -22,20 +22,25 @@ export function ItemDetail() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center"
+          transition={{ duration: 0.22 }}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={closeItem}
         >
           <motion.div
             role="dialog"
             aria-modal="true"
-            initial={isMobile ? { y: "100%" } : { opacity: 0, scale: 0.96 }}
-            animate={isMobile ? { y: 0 } : { opacity: 1, scale: 1 }}
-            exit={isMobile ? { y: "100%" } : { opacity: 0, scale: 0.96 }}
-            transition={{ type: "spring", stiffness: 300, damping: 32 }}
+            initial={isMobile ? { y: "100%" } : { opacity: 0, scale: 0.94, y: 16 }}
+            animate={isMobile ? { y: 0 } : { opacity: 1, scale: 1, y: 0 }}
+            exit={isMobile ? { y: "100%" } : { opacity: 0, scale: 0.94, y: 16 }}
+            transition={{ type: "spring", stiffness: 320, damping: 30 }}
             onClick={(e) => e.stopPropagation()}
-            className="glass flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-b-none sm:rounded-b-lg"
+            className="glass-3 specular-glow flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[32px] border-b-0 shadow-2xl sm:rounded-[32px] sm:border-b"
           >
+            {/* Mobile Sheet Drag Handle */}
+            <div className="flex justify-center pt-2.5 pb-1 sm:hidden">
+              <div className="h-1.5 w-12 rounded-full bg-foreground/20" />
+            </div>
+
             <Body key={`${activeItem.id}-${editing?.line.lineId ?? "new"}`} item={activeItem} />
           </motion.div>
         </motion.div>
@@ -52,6 +57,14 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
   const defaultVariant =
     item.item_variants.find((v) => v.is_default)?.id ?? item.item_variants[0]?.id ?? null;
 
+  const images =
+    item.gallery_images && item.gallery_images.length > 0
+      ? item.gallery_images
+      : item.image_url
+      ? [item.image_url]
+      : [];
+
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [variantId, setVariantId] = useState<string | null>(editing?.line.variantId ?? defaultVariant);
   const [optionIds, setOptionIds] = useState<string[]>(editing?.line.optionIds ?? []);
   const [quantity, setQuantity] = useState(editing?.line.quantity ?? 1);
@@ -86,13 +99,14 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
   };
 
   const submit = () => {
+    if (!item.is_available) return;
     const variant = item.item_variants.find((v) => v.id === variantId) ?? null;
     const selected = item.option_groups.flatMap((g) => g.options).filter((o) => optionIds.includes(o.id));
     const payload = {
       itemId: item.id,
       name_ar: item.name_ar,
       name_en: item.name_en,
-      image_url: item.image_url,
+      image_url: images[activeImageIdx] || item.image_url,
       unitPrice,
       quantity,
       variantId,
@@ -101,80 +115,168 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
       optionIds,
       optionLabelsAr: selected.map((o) => o.name_ar),
       optionLabelsEn: selected.map((o) => o.name_en),
-      notes,
+      notes: notes.trim(),
     };
-    if (editing) updateLine(editing.line.lineId, payload);
-    else addLine(payload);
-    toast.success(t("addedToCart"));
+    if (editing) {
+      updateLine(editing.line.lineId, payload);
+      toast.success(t("updateItem"));
+    } else {
+      addLine(payload);
+      toast.success(t("addedToCart"));
+    }
     closeItem();
   };
 
   return (
     <>
-      <div className="relative shrink-0">
-        {item.image_url ? (
+      <div className="relative shrink-0 overflow-hidden bg-muted/60">
+        {images.length > 0 ? (
           <img
-            src={item.image_url}
+            src={images[activeImageIdx]}
             alt={pick(item, "name")}
             width={800}
             height={500}
-            className="h-52 w-full object-cover sm:h-60"
+            className="h-56 w-full object-cover sm:h-64 transition-all duration-300"
           />
         ) : null}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30 pointer-events-none" />
+
+        {/* Multi-image thumbnail pills */}
+        {images.length > 1 && (
+          <div className="absolute bottom-3 inset-x-0 flex items-center justify-center gap-1.5 z-10">
+            {images.map((img, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setActiveImageIdx(idx)}
+                className={cn(
+                  "size-2.5 rounded-full transition-all",
+                  activeImageIdx === idx ? "w-6 bg-accent shadow-sm" : "bg-white/60 hover:bg-white"
+                )}
+                aria-label={`View photo ${idx + 1}`}
+              />
+            ))}
+          </div>
+        )}
+
         <button
           type="button"
           onClick={closeItem}
           aria-label={t("back")}
-          className="glass tap absolute top-3 flex items-center justify-center rounded-full ltr:right-3 rtl:left-3"
+          className="glass-2 tap absolute top-3.5 flex size-9 items-center justify-center rounded-full shadow-lg hover:scale-105 active:scale-95 transition-transform ltr:right-3.5 rtl:left-3.5"
         >
           <X className="size-5" />
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
-        <div className="space-y-1">
-          <h2 className="font-bold">{pick(item, "name")}</h2>
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5">
+        <div className="space-y-2">
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="text-xl font-black tracking-tight text-foreground">{pick(item, "name")}</h2>
+            <div className="flex flex-col items-end shrink-0">
+              <span className="num text-lg font-black text-accent">
+                {formatPrice(unitPrice, lang)}
+              </span>
+              {item.compare_at_price && item.compare_at_price > item.base_price && (
+                <span className="num text-xs text-muted-foreground line-through">
+                  {formatPrice(item.compare_at_price, lang)}
+                </span>
+              )}
+            </div>
+          </div>
+
           {pick(item, "description") ? (
-            <p className="text-sm text-muted-foreground">{pick(item, "description")}</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">{pick(item, "description")}</p>
           ) : null}
-          {item.calories ? (
-            <p className="num text-xs text-muted-foreground">{t("calories", { n: item.calories })}</p>
+
+          {/* Dietary Tags */}
+          {item.dietary_tags && item.dietary_tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {item.dietary_tags.map((tag) => (
+                <span key={tag} className="rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-[10px] font-black text-accent uppercase">
+                  {tag.replace("_", " ")}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* Nutrition Macros Pills */}
+          {(item.calories || item.protein_g || item.carbs_g || item.fat_g) ? (
+            <div className="grid grid-cols-4 gap-2 rounded-2xl border border-border/60 glass-1 p-2.5 text-center mt-2">
+              <div>
+                <span className="block text-[9px] uppercase font-bold text-muted-foreground">{lang === "ar" ? "سعرات" : "Calories"}</span>
+                <span className="num text-xs font-black text-foreground">{item.calories ?? "—"}</span>
+              </div>
+              <div>
+                <span className="block text-[9px] uppercase font-bold text-muted-foreground">{lang === "ar" ? "بروتين" : "Protein"}</span>
+                <span className="num text-xs font-black text-foreground">{item.protein_g ? `${item.protein_g}g` : "—"}</span>
+              </div>
+              <div>
+                <span className="block text-[9px] uppercase font-bold text-muted-foreground">{lang === "ar" ? "كارب" : "Carbs"}</span>
+                <span className="num text-xs font-black text-foreground">{item.carbs_g ? `${item.carbs_g}g` : "—"}</span>
+              </div>
+              <div>
+                <span className="block text-[9px] uppercase font-bold text-muted-foreground">{lang === "ar" ? "دهون" : "Fat"}</span>
+                <span className="num text-xs font-black text-foreground">{item.fat_g ? `${item.fat_g}g` : "—"}</span>
+              </div>
+            </div>
           ) : null}
+
+          {/* Allergens Warning Alert */}
+          {item.allergens && item.allergens.length > 0 && (
+            <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-500 font-medium">
+              <span className="font-bold me-1.5">{lang === "ar" ? "⚠️ مسببات حساسية:" : "⚠️ Contains Allergens:"}</span>
+              <span>{item.allergens.join(", ")}</span>
+            </div>
+          )}
         </div>
 
+        {/* Variants (Sizes) */}
         {item.item_variants.length > 0 ? (
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-semibold">
-              {t("chooseOne")} <span className="text-accent">{t("required")}</span>
+          <fieldset className="space-y-2.5">
+            <legend className="text-sm font-extrabold flex items-center gap-1.5 text-foreground">
+              <span>{t("chooseOne")}</span>
+              <span className="text-xs font-black text-accent bg-accent/10 px-2 py-0.5 rounded-full">
+                {t("required")}
+              </span>
             </legend>
-            <div className="flex flex-wrap gap-2">
-              {item.item_variants.map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  onClick={() => setVariantId(v.id)}
-                  className={cn(
-                    "tap rounded-sm border px-3 py-2 text-sm transition-colors duration-200",
-                    variantId === v.id
-                      ? "border-accent bg-accent text-accent-foreground"
-                      : "border-border bg-card",
-                  )}
-                >
-                  {pick(v, "name")}
-                  {v.price_delta ? (
-                    <span className="num ms-1 text-xs">+{(v.price_delta / 100).toFixed(2)}</span>
-                  ) : null}
-                </button>
-              ))}
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+              {item.item_variants.map((v) => {
+                const active = variantId === v.id;
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => setVariantId(v.id)}
+                    className={cn(
+                      "tap flex flex-1 items-center justify-between gap-2 rounded-2xl border p-3 text-xs sm:text-sm font-bold transition-all duration-200",
+                      active
+                        ? "border-accent bg-accent text-accent-foreground shadow-sm scale-101"
+                        : "border-border bg-card/60 hover:bg-card text-foreground",
+                    )}
+                  >
+                    <span>{pick(v, "name")}</span>
+                    {v.price_delta ? (
+                      <span className={cn("num text-xs font-extrabold", active ? "text-accent-foreground" : "text-accent")}>
+                        +{formatPrice(v.price_delta, lang)}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
             </div>
           </fieldset>
         ) : null}
 
+        {/* Add-ons & Modifiers */}
         {item.option_groups.map((group) => (
-          <fieldset key={group.id} className="space-y-2">
-            <legend className="text-sm font-semibold">
-              {pick(group, "name")}{" "}
-              <span className={group.is_required ? "text-accent" : "text-muted-foreground"}>
+          <fieldset key={group.id} className="space-y-2.5">
+            <legend className="text-sm font-extrabold flex items-center justify-between text-foreground">
+              <span>{pick(group, "name")}</span>
+              <span className={cn(
+                "text-xs px-2 py-0.5 rounded-full font-bold",
+                group.is_required ? "bg-accent/10 text-accent font-black" : "bg-muted text-muted-foreground"
+              )}>
                 {group.is_required
                   ? t("required")
                   : group.max_select > 1
@@ -182,7 +284,7 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
                     : t("optional")}
               </span>
             </legend>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {group.options.map((o) => {
                 const ids = group.options.map((x) => x.id);
                 const active = optionIds.includes(o.id);
@@ -192,15 +294,25 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
                     type="button"
                     onClick={() => toggleOption(group.id, o.id, group.max_select || 1, ids)}
                     className={cn(
-                      "tap rounded-sm border px-3 py-2 text-sm transition-colors duration-200",
+                      "tap flex items-center justify-between gap-2 rounded-2xl border p-3 text-xs sm:text-sm font-bold transition-all duration-200",
                       active
-                        ? "border-accent bg-accent text-accent-foreground"
-                        : "border-border bg-card",
+                        ? "border-accent bg-accent/15 text-foreground shadow-xs ring-1 ring-accent/30"
+                        : "border-border bg-card/60 hover:bg-card text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    {pick(o, "name")}
+                    <div className="flex items-center gap-2">
+                      <div className={cn(
+                        "size-4 rounded-md border flex items-center justify-center transition-colors",
+                        active ? "border-accent bg-accent text-accent-foreground" : "border-border"
+                      )}>
+                        {active ? <Check className="size-3 stroke-[3]" /> : null}
+                      </div>
+                      <span>{pick(o, "name")}</span>
+                    </div>
                     {o.price_delta ? (
-                      <span className="num ms-1 text-xs">+{(o.price_delta / 100).toFixed(2)}</span>
+                      <span className="num text-xs font-black text-accent">
+                        +{formatPrice(o.price_delta, lang)}
+                      </span>
                     ) : null}
                   </button>
                 );
@@ -209,8 +321,9 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
           </fieldset>
         ))}
 
+        {/* Special Instructions Notes */}
         <div className="space-y-2">
-          <label htmlFor="notes" className="text-sm font-semibold">
+          <label htmlFor="notes" className="text-sm font-extrabold text-foreground">
             {t("specialInstructions")}
           </label>
           <textarea
@@ -219,39 +332,40 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
             onChange={(e) => setNotes(e.target.value)}
             placeholder={t("specialInstructionsPlaceholder")}
             rows={2}
-            className="w-full rounded-sm border border-border bg-card p-3 text-sm"
+            className="w-full rounded-2xl border border-border bg-background/60 p-3 text-sm outline-none focus:ring-2 focus:ring-accent/40"
           />
         </div>
       </div>
 
-      <div className="glass sticky bottom-0 flex shrink-0 items-center gap-3 rounded-none border-x-0 border-b-0 p-3">
-        <div className="flex items-center gap-1 rounded-sm border border-border bg-card">
+      {/* Sticky Bottom Action Bar */}
+      <div className="glass-2 sticky bottom-0 flex shrink-0 items-center gap-3 border-x-0 border-b-0 p-4 shadow-xl backdrop-blur-xl">
+        <div className="flex items-center gap-1.5 rounded-full border border-border bg-background/50 px-2 py-1 shadow-xs">
           <button
             type="button"
             aria-label="-"
             onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-            className="tap flex items-center justify-center"
+            className="tap flex size-8 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 active:scale-90"
           >
             <Minus className="size-4" />
           </button>
-          <span className="num w-8 text-center font-bold">{quantity}</span>
+          <span className="num w-8 text-center text-sm font-black text-foreground">{quantity}</span>
           <button
             type="button"
             aria-label="+"
             onClick={() => setQuantity((q) => Math.min(20, q + 1))}
-            className="tap flex items-center justify-center"
+            className="tap flex size-8 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 active:scale-90"
           >
             <Plus className="size-4" />
           </button>
         </div>
         <button
           type="button"
-          disabled={missingRequired}
+          disabled={!item.is_available || missingRequired}
           onClick={submit}
-          className="tap flex flex-1 items-center justify-center gap-2 rounded-sm bg-accent px-4 font-bold text-accent-foreground transition-transform duration-200 ease-out active:scale-[0.98] disabled:opacity-50"
+          className="tap flex flex-1 items-center justify-between rounded-full bg-accent px-5 py-3 font-extrabold text-accent-foreground shadow-md transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
         >
-          <span>{editing ? t("updateItem") : t("addToCart")}</span>
-          <span className="num">{formatPrice(unitPrice * quantity, lang)}</span>
+          <span>{!item.is_available ? t("unavailable") : editing ? t("updateItem") : t("addToCart")}</span>
+          <span className="num text-sm font-black">{formatPrice(unitPrice * quantity, lang)}</span>
         </button>
       </div>
     </>

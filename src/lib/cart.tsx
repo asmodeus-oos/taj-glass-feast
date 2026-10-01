@@ -23,7 +23,8 @@ export type CartLine = {
 
 const STORAGE_KEY = "taj.cart";
 export const PROMOS: Record<string, number> = { TAJ10: 0.1, WELCOME: 0.15 };
-export const DELIVERY_FEE = 2500;
+export const DEFAULT_DELIVERY_FEE = 2500;
+export const FREE_DELIVERY_THRESHOLD = 25000; // 250 EGP
 
 type CartValue = {
   lines: CartLine[];
@@ -35,12 +36,18 @@ type CartValue = {
   addLine: (line: Omit<CartLine, "lineId">) => void;
   updateLine: (lineId: string, patch: Partial<CartLine>) => void;
   removeLine: (lineId: string) => void;
+  lastRemovedLine: CartLine | null;
+  undoRemove: () => void;
   clear: () => void;
   count: number;
   subtotal: number;
   discount: number;
   deliveryFee: number;
   total: number;
+  freeDeliveryThreshold: number;
+  freeDeliveryRemaining: number;
+  freeDeliveryProgress: number;
+  isFreeDelivery: boolean;
 };
 
 const CartContext = createContext<CartValue | null>(null);
@@ -49,6 +56,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [orderType, setOrderType] = useState<OrderType>("delivery");
   const [promo, setPromo] = useState<string | null>(null);
+  const [lastRemovedLine, setLastRemovedLine] = useState<CartLine | null>(null);
 
   useEffect(() => {
     try {
@@ -71,7 +79,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
     const rate = promo ? PROMOS[promo] ?? 0 : 0;
     const discount = Math.round(subtotal * rate);
-    const deliveryFee = orderType === "delivery" && lines.length > 0 ? DELIVERY_FEE : 0;
+    const isFreeDelivery = subtotal >= FREE_DELIVERY_THRESHOLD;
+    const deliveryFee =
+      orderType === "delivery" && lines.length > 0 && !isFreeDelivery
+        ? DEFAULT_DELIVERY_FEE
+        : 0;
+
+    const freeDeliveryRemaining = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
+    const freeDeliveryProgress = Math.min(100, Math.round((subtotal / FREE_DELIVERY_THRESHOLD) * 100));
+
     return {
       lines,
       orderType,
@@ -98,15 +114,30 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }),
       updateLine: (lineId, patch) =>
         setLines((prev) => prev.map((l) => (l.lineId === lineId ? { ...l, ...patch } : l))),
-      removeLine: (lineId) => setLines((prev) => prev.filter((l) => l.lineId !== lineId)),
+      removeLine: (lineId) => {
+        const target = lines.find((l) => l.lineId === lineId);
+        if (target) setLastRemovedLine(target);
+        setLines((prev) => prev.filter((l) => l.lineId !== lineId));
+      },
+      lastRemovedLine,
+      undoRemove: () => {
+        if (lastRemovedLine) {
+          setLines((prev) => [...prev, lastRemovedLine]);
+          setLastRemovedLine(null);
+        }
+      },
       clear: () => setLines([]),
       count: lines.reduce((sum, l) => sum + l.quantity, 0),
       subtotal,
       discount,
       deliveryFee,
       total: Math.max(0, subtotal - discount) + deliveryFee,
+      freeDeliveryThreshold: FREE_DELIVERY_THRESHOLD,
+      freeDeliveryRemaining,
+      freeDeliveryProgress,
+      isFreeDelivery,
     };
-  }, [lines, orderType, promo]);
+  }, [lines, orderType, promo, lastRemovedLine]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

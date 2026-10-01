@@ -3,15 +3,17 @@
 @import "tw-animate-css";
 
 /* ==========================================================================
-   Taj — liquid glass design system
-   All colors/gradients/shadows are tokens. Components never hardcode colors.
+   Taj Mahal — Apple Liquid Glass Design System
+   All colors, blurs, shadows, and radii are systematic tokens.
    ========================================================================== */
 
 @theme inline {
+  --radius-xs: 8px;
   --radius-sm: 12px;
-  --radius-md: 16px;
+  --radius-md: 18px;
   --radius-lg: 24px;
   --radius-xl: 32px;
+  --radius-2xl: 40px;
 
   --color-background: var(--bg);
   --color-foreground: var(--text);
@@ -27,6 +29,7 @@
   --color-muted-foreground: var(--muted);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-fg);
+  --color-accent-secondary: var(--accent-secondary);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--accent-fg);
   --color-success: var(--success);
@@ -37,52 +40,101 @@
   --color-surface-brd: var(--surface-brd);
 
   --font-sans: var(--font-active);
-  --font-ar: "Tajawal", system-ui, sans-serif;
-  --font-en: "Inter", system-ui, sans-serif;
+  --font-ar: "Tajawal", system-ui, -apple-system, sans-serif;
+  --font-en: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
 
-  --shadow-glass: 0 8px 32px rgba(0, 0, 0, 0.1);
-  --shadow-card: 0 2px 10px rgba(36, 19, 16, 0.07);
+  --shadow-glass-1: var(--shadow-g1);
+  --shadow-glass-2: var(--shadow-g2);
+  --shadow-glass-3: var(--shadow-g3);
+  --shadow-card: var(--shadow-c);
 }
 
 :root {
-  --bg: #fbf7f2;
-  --mesh-1: #ffd9a0;
-  --mesh-2: #ffb4a2;
-  --mesh-3: #e8d5c4;
-  --surface: rgba(255, 255, 255, 0.62);
-  --surface-brd: rgba(255, 255, 255, 0.75);
-  --text: #241310;
-  --muted: #6b5750;
-  --primary: #331813;
-  --primary-fg: #fbf7f2;
-  --accent: #e8643c;
+  /* Warm Culinary Palette — Light Mode */
+  --bg: #fbf8f5;
+  --text: #1e120e;
+  --muted: #6b554d;
+  --primary: #2d1611;
+  --primary-fg: #fbf8f5;
+  --accent: #e8592a; /* Vibrant Ember Flame */
+  --accent-secondary: #f59e0b; /* Warm Saffron Gold */
   --accent-fg: #ffffff;
-  --success: #2f9e6b;
-  --destructive: #c0392b;
-  --card: rgba(255, 255, 255, 0.96);
+  --success: #289e68;
+  --destructive: #d32f2f;
+
+  /* Ambient Mesh Blobs (Luminous Food-Friendly Nodes) */
+  --mesh-1: rgba(255, 140, 66, 0.42);
+  --mesh-2: rgba(245, 158, 11, 0.32);
+  --mesh-3: rgba(232, 100, 60, 0.22);
+
+  /* Liquid Glass Tiers */
+  --surface: rgba(255, 255, 255, 0.65);
+  --surface-brd: rgba(255, 255, 255, 0.85);
+
+  --glass-1-bg: rgba(255, 255, 255, 0.52);
+  --glass-1-brd: rgba(255, 255, 255, 0.72);
+
+  --glass-2-bg: rgba(255, 255, 255, 0.72);
+  --glass-2-brd: rgba(255, 255, 255, 0.88);
+
+  --glass-3-bg: rgba(255, 255, 255, 0.88);
+  --glass-3-brd: rgba(255, 255, 255, 0.96);
+
+  --card: rgba(255, 255, 255, 0.88);
   --card-2: rgba(36, 19, 16, 0.05);
-  --line: rgba(36, 19, 16, 0.1);
+  --line: rgba(36, 19, 16, 0.09);
+  --line-highlight: rgba(255, 255, 255, 0.95);
+
+  /* Layered Shadows */
+  --shadow-g1: 0 4px 16px -2px rgba(36, 19, 16, 0.06), 0 2px 6px -1px rgba(36, 19, 16, 0.03);
+  --shadow-g2: 0 12px 36px -4px rgba(36, 19, 16, 0.09), 0 4px 14px -2px rgba(36, 19, 16, 0.05);
+  --shadow-g3: 0 24px 60px -8px rgba(36, 19, 16, 0.16), 0 8px 24px -4px rgba(36, 19, 16, 0.08);
+  --shadow-c: 0 4px 20px -2px rgba(36, 19, 16, 0.06), 0 1px 3px rgba(36, 19, 16, 0.04);
+
   --font-active: var(--font-ar);
 }
 
 [data-theme="dark"] {
-  --bg: #14100f;
-  --mesh-1: #4a2418;
-  --mesh-2: #2a1a2e;
-  --mesh-3: #1b2322;
-  --surface: rgba(38, 30, 28, 0.58);
+  /* Futuristic OLED Palette — Dark Mode */
+  --bg: #0d0a09;
+  --text: #faf4ef;
+  --muted: #a6948b;
+  --primary: #f5ebe4;
+  --primary-fg: #0d0a09;
+  --accent: #ff6838; /* Bright Luminous Flame */
+  --accent-secondary: #fbbf24; /* Glowing Saffron */
+  --accent-fg: #100b09;
+  --success: #38c182;
+  --destructive: #ff5c4d;
+
+  /* Ambient Mesh Blobs (Deep Radiant Orbs) */
+  --mesh-1: rgba(232, 89, 42, 0.26);
+  --mesh-2: rgba(245, 158, 11, 0.16);
+  --mesh-3: rgba(160, 48, 24, 0.2);
+
+  /* Liquid Glass Tiers (Dark Glass with Specular Edges) */
+  --surface: rgba(30, 24, 22, 0.62);
   --surface-brd: rgba(255, 255, 255, 0.12);
-  --text: #f5ede8;
-  --muted: #a89890;
-  --primary: #f0e2da;
-  --primary-fg: #14100f;
-  --accent: #ff7a4d;
-  --accent-fg: #1a0d08;
-  --success: #3fbf86;
-  --destructive: #ff6b5b;
-  --card: rgba(31, 25, 23, 0.94);
+
+  --glass-1-bg: rgba(24, 19, 17, 0.55);
+  --glass-1-brd: rgba(255, 255, 255, 0.09);
+
+  --glass-2-bg: rgba(32, 25, 23, 0.72);
+  --glass-2-brd: rgba(255, 255, 255, 0.15);
+
+  --glass-3-bg: rgba(40, 31, 28, 0.88);
+  --glass-3-brd: rgba(255, 255, 255, 0.22);
+
+  --card: rgba(26, 21, 19, 0.88);
   --card-2: rgba(255, 255, 255, 0.06);
-  --line: rgba(255, 255, 255, 0.1);
+  --line: rgba(255, 255, 255, 0.09);
+  --line-highlight: rgba(255, 255, 255, 0.2);
+
+  /* Dark Layered Shadows with Ambient Glow */
+  --shadow-g1: 0 4px 20px -2px rgba(0, 0, 0, 0.4);
+  --shadow-g2: 0 14px 40px -4px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 104, 56, 0.04);
+  --shadow-g3: 0 28px 70px -8px rgba(0, 0, 0, 0.8), 0 0 32px rgba(255, 104, 56, 0.08);
+  --shadow-c: 0 6px 24px -2px rgba(0, 0, 0, 0.45);
 }
 
 html[lang="en"] {
@@ -96,6 +148,7 @@ html[lang="en"] {
 
   html {
     scroll-behavior: smooth;
+    text-rendering: optimizeLegibility;
   }
 
   body {
@@ -103,24 +156,29 @@ html[lang="en"] {
     color: var(--text);
     font-family: var(--font-active);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100dvh;
   }
 
   :focus-visible {
     outline: 2px solid var(--accent);
-    outline-offset: 2px;
-    border-radius: 8px;
+    outline-offset: 3px;
+    border-radius: var(--radius-sm);
   }
 
   h1 {
-    font-size: clamp(1.6rem, 5vw, 2.5rem);
+    font-size: clamp(1.75rem, 5vw, 2.75rem);
     line-height: 1.15;
+    letter-spacing: -0.025em;
   }
   h2 {
-    font-size: clamp(1.25rem, 3.2vw, 1.75rem);
+    font-size: clamp(1.35rem, 3.5vw, 1.95rem);
     line-height: 1.2;
+    letter-spacing: -0.02em;
   }
   h3 {
-    font-size: clamp(1rem, 2.4vw, 1.2rem);
+    font-size: clamp(1.05rem, 2.5vw, 1.3rem);
+    line-height: 1.3;
   }
 
   ::-webkit-scrollbar {
@@ -129,38 +187,103 @@ html[lang="en"] {
   }
 }
 
-/* ---------- Liquid glass ---------- */
+/* ==========================================================================
+   Liquid Glass Surface Utilities (Apple Aesthetic)
+   ========================================================================== */
 
+/* Level 1: Subtle translucent panels, bento backgrounds */
+@utility glass-1 {
+  background: var(--glass-1-bg);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid var(--glass-1-brd);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    var(--shadow-g1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* Level 2: Interactive floating navbars, sticky bars, category pills */
+@utility glass-2 {
+  background: var(--glass-2-bg);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid var(--glass-2-brd);
+  border-radius: var(--radius-xl);
+  box-shadow:
+    var(--shadow-g2),
+    inset 0 1px 1px rgba(255, 255, 255, 0.65),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.03);
+}
+
+/* Level 3: Elevated modals, bottom sheets, floating cart notifications */
+@utility glass-3 {
+  background: var(--glass-3-bg);
+  backdrop-filter: blur(36px) saturate(210%);
+  -webkit-backdrop-filter: blur(36px) saturate(210%);
+  border: 1px solid var(--glass-3-brd);
+  border-radius: var(--radius-2xl);
+  box-shadow:
+    var(--shadow-g3),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.8),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.05);
+}
+
+/* Base alias for universal compatibility */
 @utility glass {
   background: var(--surface);
-  backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
   border: 1px solid var(--surface-brd);
-  border-radius: 24px;
+  border-radius: var(--radius-xl);
   box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    var(--shadow-g2),
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.6);
 }
 
-@supports not (backdrop-filter: blur(1px)) {
-  :root {
-    --surface: rgba(255, 255, 255, 0.92);
-  }
-  [data-theme="dark"] {
-    --surface: rgba(38, 30, 28, 0.92);
-  }
+/* Modern liquid card with double-bezel concentric curves */
+@utility glass-card {
+  background: var(--card);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid var(--surface-brd);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    var(--shadow-c),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.55);
 }
 
+/* Backward-compatible solid-card upgraded with soft ambient depth */
 @utility solid-card {
   background: var(--card);
   border: 1px solid var(--line);
-  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-c);
 }
 
+/* Fallback for browsers or devices without backdrop-filter support */
+@supports not (backdrop-filter: blur(1px)) {
+  :root {
+    --surface: rgba(255, 255, 255, 0.96);
+    --glass-1-bg: rgba(255, 255, 255, 0.94);
+    --glass-2-bg: rgba(255, 255, 255, 0.97);
+    --glass-3-bg: rgba(255, 255, 255, 0.99);
+  }
+  [data-theme="dark"] {
+    --surface: rgba(26, 20, 18, 0.96);
+    --glass-1-bg: rgba(24, 18, 16, 0.94);
+    --glass-2-bg: rgba(30, 23, 21, 0.97);
+    --glass-3-bg: rgba(38, 29, 26, 0.99);
+  }
+}
+
+/* Tabular Numerics for Prices & Timers */
 @utility num {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
 }
 
+/* Minimum 44px Touch Target */
 @utility tap {
   min-height: 44px;
   min-width: 44px;
@@ -181,13 +304,41 @@ html[lang="en"] {
   overflow: hidden;
 }
 
-/* ---------- Ambient background ---------- */
+/* Spring motion utility for Apple-like tactile feedback */
+@utility transition-spring {
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Specular top highlight shimmer */
+@utility specular-glow {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.75) 50%,
+      transparent 100%
+    );
+    pointer-events: none;
+  }
+}
+
+/* ==========================================================================
+   Ambient Background Animation (Vivid Food-Friendly Light Blooms)
+   ========================================================================== */
 
 @utility mesh-blob {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(80px);
-  opacity: 0.75;
+  filter: blur(85px);
+  opacity: 0.8;
   will-change: transform;
 }
 
@@ -228,13 +379,13 @@ html[lang="en"] {
 }
 
 @utility drift-1 {
-  animation: drift-a 75s ease-in-out infinite;
+  animation: drift-a 65s ease-in-out infinite;
 }
 @utility drift-2 {
-  animation: drift-b 90s ease-in-out infinite;
+  animation: drift-b 80s ease-in-out infinite;
 }
 @utility drift-3 {
-  animation: drift-c 105s ease-in-out infinite;
+  animation: drift-c 95s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
