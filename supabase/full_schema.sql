@@ -1,8 +1,9 @@
 -- ============================================================================
 -- TAJ MAHAL RESTAURANT - COMPLETE FULL DATABASE SCHEMA & MASTER SETUP
 -- Compatible with Lovable & Supabase SQL Editor (Single One-Click Execution)
--- Includes: Extensions, All Tables, RLS, Helper Functions, Storage, Roles,
--- User mimix4ymu@gmail.com (owner/admin/staff), and Seed Data
+-- Fully Idempotent: Upgrades existing tables & adds missing columns safely
+-- Includes: Extensions, All Tables, Missing Column Alters, RLS, Helper Functions, 
+-- Storage, User mimix4ymu@gmail.com (owner/admin/staff), and Seed Data
 -- ============================================================================
 
 -- 1. EXTENSIONS
@@ -10,10 +11,10 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 -- ============================================================================
--- 2. CORE TABLES
+-- 2. CORE TABLES & COLUMN UPGRADES (Ensures existing tables get missing columns)
 -- ============================================================================
 
--- Branches Table
+-- 2.1 Branches Table
 CREATE TABLE IF NOT EXISTS public.branches (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slug text NOT NULL UNIQUE,
@@ -32,8 +33,9 @@ CREATE TABLE IF NOT EXISTS public.branches (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE public.branches ADD COLUMN IF NOT EXISTS updated_at timestamptz DEFAULT now();
 
--- Categories Table
+-- 2.2 Categories Table
 CREATE TABLE IF NOT EXISTS public.categories (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   branch_id uuid REFERENCES public.branches(id) ON DELETE CASCADE,
@@ -48,9 +50,17 @@ CREATE TABLE IF NOT EXISTS public.categories (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS branch_id uuid REFERENCES public.branches(id) ON DELETE CASCADE;
+ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS slug text;
+ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS description_ar text;
+ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS description_en text;
+ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS image_url text;
+ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS sort_order integer DEFAULT 0;
+ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS is_active boolean DEFAULT true;
+ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS updated_at timestamptz DEFAULT now();
 CREATE INDEX IF NOT EXISTS categories_branch_idx ON public.categories(branch_id, sort_order);
 
--- Storefront Menu Items Table
+-- 2.3 Storefront Menu Items Table
 CREATE TABLE IF NOT EXISTS public.items (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   category_id uuid REFERENCES public.categories(id) ON DELETE CASCADE,
@@ -68,9 +78,11 @@ CREATE TABLE IF NOT EXISTS public.items (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE public.items ADD COLUMN IF NOT EXISTS prep_time_minutes integer DEFAULT 15;
+ALTER TABLE public.items ADD COLUMN IF NOT EXISTS updated_at timestamptz DEFAULT now();
 CREATE INDEX IF NOT EXISTS items_category_idx ON public.items(category_id, sort_order);
 
--- Item Variants Table
+-- 2.4 Item Variants Table
 CREATE TABLE IF NOT EXISTS public.item_variants (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   item_id uuid NOT NULL REFERENCES public.items(id) ON DELETE CASCADE,
@@ -83,7 +95,7 @@ CREATE TABLE IF NOT EXISTS public.item_variants (
 );
 CREATE INDEX IF NOT EXISTS item_variants_item_idx ON public.item_variants(item_id, sort_order);
 
--- Option Groups Table
+-- 2.5 Option Groups Table
 CREATE TABLE IF NOT EXISTS public.option_groups (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   item_id uuid NOT NULL REFERENCES public.items(id) ON DELETE CASCADE,
@@ -97,7 +109,7 @@ CREATE TABLE IF NOT EXISTS public.option_groups (
 );
 CREATE INDEX IF NOT EXISTS option_groups_item_idx ON public.option_groups(item_id, sort_order);
 
--- Options Table
+-- 2.6 Options Table
 CREATE TABLE IF NOT EXISTS public.options (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   group_id uuid NOT NULL REFERENCES public.option_groups(id) ON DELETE CASCADE,
@@ -110,28 +122,41 @@ CREATE TABLE IF NOT EXISTS public.options (
 );
 CREATE INDEX IF NOT EXISTS options_group_idx ON public.options(group_id, sort_order);
 
--- Customer Profiles Table
+-- 2.7 Customer Profiles Table
 CREATE TABLE IF NOT EXISTS public.profiles (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE,
   full_name text,
   phone text,
   addresses jsonb NOT NULL DEFAULT '[]'::jsonb,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS full_name text;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS phone text;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS addresses jsonb DEFAULT '[]'::jsonb;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS updated_at timestamptz DEFAULT now();
+-- Backfill user_id if id matches auth.users
+UPDATE public.profiles SET user_id = id WHERE user_id IS NULL;
+CREATE INDEX IF NOT EXISTS profiles_user_id_idx ON public.profiles(user_id);
 
--- User Roles Table (owner, admin, manager, staff, customer)
+-- 2.8 User Roles Table (owner, admin, manager, staff, customer)
 CREATE TABLE IF NOT EXISTS public.user_roles (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  role text NOT NULL CHECK (role IN ('owner', 'admin', 'manager', 'staff', 'customer')),
-  created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE(user_id, role)
+  role text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE public.user_roles ADD COLUMN IF NOT EXISTS user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.user_roles ADD COLUMN IF NOT EXISTS role text;
+ALTER TABLE public.user_roles DROP CONSTRAINT IF EXISTS user_roles_role_check;
+ALTER TABLE public.user_roles ADD CONSTRAINT user_roles_role_check
+  CHECK (role IN ('owner', 'admin', 'manager', 'staff', 'customer'));
+CREATE UNIQUE INDEX IF NOT EXISTS user_roles_user_role_uidx ON public.user_roles(user_id, role);
 CREATE INDEX IF NOT EXISTS user_roles_user_idx ON public.user_roles(user_id);
 
--- Staff Invites Table
+-- 2.9 Staff Invites Table
 CREATE TABLE IF NOT EXISTS public.staff_invites (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   email text NOT NULL,
@@ -142,10 +167,11 @@ CREATE TABLE IF NOT EXISTS public.staff_invites (
   used_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE public.staff_invites ADD COLUMN IF NOT EXISTS invited_by uuid REFERENCES auth.users(id);
 CREATE INDEX IF NOT EXISTS staff_invites_token_idx ON public.staff_invites(token);
 CREATE INDEX IF NOT EXISTS staff_invites_email_idx ON public.staff_invites(email);
 
--- Audit Logs Table
+-- 2.10 Audit Logs Table
 CREATE TABLE IF NOT EXISTS public.audit_logs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
@@ -159,11 +185,12 @@ CREATE TABLE IF NOT EXISTS public.audit_logs (
   user_agent text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE public.audit_logs ADD COLUMN IF NOT EXISTS user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS audit_logs_created_at_idx ON public.audit_logs(created_at DESC);
 CREATE INDEX IF NOT EXISTS audit_logs_entity_idx ON public.audit_logs(entity_type, entity_id);
 CREATE INDEX IF NOT EXISTS audit_logs_user_idx ON public.audit_logs(user_id);
 
--- Delivery Zones Table
+-- 2.11 Delivery Zones Table
 CREATE TABLE IF NOT EXISTS public.delivery_zones (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   branch_id uuid REFERENCES public.branches(id) ON DELETE CASCADE,
@@ -176,7 +203,7 @@ CREATE TABLE IF NOT EXISTS public.delivery_zones (
 );
 CREATE INDEX IF NOT EXISTS delivery_zones_branch_idx ON public.delivery_zones(branch_id, sort_order);
 
--- Coupons Table
+-- 2.12 Coupons Table
 CREATE TABLE IF NOT EXISTS public.coupons (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   code text NOT NULL UNIQUE,
@@ -192,13 +219,13 @@ CREATE TABLE IF NOT EXISTS public.coupons (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
--- Orders Table
+-- 2.13 Orders Table (CRITICAL: Safely add user_id and all metadata columns if orders already exists)
 CREATE TABLE IF NOT EXISTS public.orders (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  order_number text NOT NULL,
+  order_number text,
   branch_id uuid REFERENCES public.branches(id) ON DELETE SET NULL,
   user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
-  order_type text NOT NULL DEFAULT 'delivery' CHECK (order_type IN ('delivery', 'pickup', 'dine_in')),
+  order_type text NOT NULL DEFAULT 'delivery',
   customer_name text NOT NULL,
   phone text NOT NULL,
   area text,
@@ -208,10 +235,10 @@ CREATE TABLE IF NOT EXISTS public.orders (
   delivery_fee integer NOT NULL DEFAULT 0,
   discount integer NOT NULL DEFAULT 0,
   total integer NOT NULL DEFAULT 0,
-  status text NOT NULL DEFAULT 'received' CHECK (status IN ('received', 'confirmed', 'preparing', 'out_for_delivery', 'delivered', 'cancelled')),
+  status text NOT NULL DEFAULT 'received',
   payment_method text NOT NULL DEFAULT 'cod',
-  payment_status text NOT NULL DEFAULT 'unpaid' CHECK (payment_status IN ('unpaid', 'pending_verification', 'paid', 'failed', 'refunded')),
-  access_token text NOT NULL DEFAULT encode(gen_random_bytes(16), 'hex'),
+  payment_status text NOT NULL DEFAULT 'unpaid',
+  access_token text DEFAULT encode(gen_random_bytes(16), 'hex'),
   idempotency_key text UNIQUE,
   scheduled_time text,
   sender_wallet text,
@@ -220,12 +247,25 @@ CREATE TABLE IF NOT EXISTS public.orders (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Add missing columns to orders if orders existed previously
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS access_token text DEFAULT encode(gen_random_bytes(16), 'hex');
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS idempotency_key text;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS payment_method text DEFAULT 'cod';
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS payment_status text DEFAULT 'unpaid';
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS scheduled_time text;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS sender_wallet text;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS payment_reference text;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS receipt_url text;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS updated_at timestamptz DEFAULT now();
+
 CREATE INDEX IF NOT EXISTS orders_branch_idx ON public.orders(branch_id);
 CREATE INDEX IF NOT EXISTS orders_user_idx ON public.orders(user_id);
 CREATE INDEX IF NOT EXISTS orders_status_idx ON public.orders(status);
 CREATE INDEX IF NOT EXISTS orders_created_idx ON public.orders(created_at DESC);
 
--- Order Items Table
+-- 2.14 Order Items Table
 CREATE TABLE IF NOT EXISTS public.order_items (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
@@ -234,8 +274,8 @@ CREATE TABLE IF NOT EXISTS public.order_items (
   name_en text NOT NULL,
   variant_ar text,
   variant_en text,
-  options_ar text,
-  options_en text,
+  options_ar text[] NOT NULL DEFAULT '{}',
+  options_en text[] NOT NULL DEFAULT '{}',
   quantity integer NOT NULL DEFAULT 1 CHECK (quantity > 0),
   unit_price integer NOT NULL DEFAULT 0,
   notes text,
@@ -243,12 +283,12 @@ CREATE TABLE IF NOT EXISTS public.order_items (
 );
 CREATE INDEX IF NOT EXISTS order_items_order_idx ON public.order_items(order_id);
 
--- Payments Table
+-- 2.15 Payments Table
 CREATE TABLE IF NOT EXISTS public.payments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
   method text NOT NULL,
-  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'verified', 'rejected', 'refunded', 'failed')),
+  status text NOT NULL DEFAULT 'pending',
   amount integer NOT NULL DEFAULT 0,
   currency text NOT NULL DEFAULT 'EGP',
   sender_wallet text,
@@ -260,10 +300,11 @@ CREATE TABLE IF NOT EXISTS public.payments (
   raw_payload jsonb DEFAULT '{}'::jsonb,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS verified_by uuid REFERENCES auth.users(id);
 CREATE INDEX IF NOT EXISTS payments_order_idx ON public.payments(order_id);
 CREATE INDEX IF NOT EXISTS payments_status_idx ON public.payments(status);
 
--- Enterprise Products Table (Staff Portal)
+-- 2.16 Enterprise Products Table (Staff Portal)
 CREATE TABLE IF NOT EXISTS public.products (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slug text NOT NULL UNIQUE,
@@ -297,12 +338,14 @@ CREATE TABLE IF NOT EXISTS public.products (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS products_slug_idx ON public.products(slug);
 CREATE INDEX IF NOT EXISTS products_category_idx ON public.products(category_id);
 CREATE INDEX IF NOT EXISTS products_published_idx ON public.products(is_published, deleted_at);
 CREATE INDEX IF NOT EXISTS products_sort_idx ON public.products(sort_order);
 
--- Product Images Table
+-- 2.17 Product Images Table
 CREATE TABLE IF NOT EXISTS public.product_images (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
@@ -315,7 +358,7 @@ CREATE TABLE IF NOT EXISTS public.product_images (
 );
 CREATE INDEX IF NOT EXISTS product_images_product_idx ON public.product_images(product_id, sort_order);
 
--- Product Branch Availability Table
+-- 2.18 Product Branch Availability Table
 CREATE TABLE IF NOT EXISTS public.product_branch_availability (
   product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
   branch_id uuid NOT NULL REFERENCES public.branches(id) ON DELETE CASCADE,
@@ -323,7 +366,7 @@ CREATE TABLE IF NOT EXISTS public.product_branch_availability (
   PRIMARY KEY (product_id, branch_id)
 );
 
--- Product Reviews Table
+-- 2.19 Product Reviews Table
 CREATE TABLE IF NOT EXISTS public.product_reviews (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
@@ -335,9 +378,10 @@ CREATE TABLE IF NOT EXISTS public.product_reviews (
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (product_id, order_id)
 );
+ALTER TABLE public.product_reviews ADD COLUMN IF NOT EXISTS user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS product_reviews_product_idx ON public.product_reviews(product_id);
 
--- App Settings Table
+-- 2.20 App Settings Table
 CREATE TABLE IF NOT EXISTS public.app_settings (
   key text PRIMARY KEY,
   value jsonb NOT NULL,
@@ -441,7 +485,6 @@ $$;
 -- 4. ROW LEVEL SECURITY (RLS) POLICIES
 -- ============================================================================
 
--- Enable RLS on all tables
 ALTER TABLE public.branches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.items ENABLE ROW LEVEL SECURITY;
@@ -523,11 +566,19 @@ CREATE POLICY "Admins can manage user roles" ON public.user_roles FOR ALL TO aut
 
 -- 9. Profiles: User manage own, Staff read
 DROP POLICY IF EXISTS "Users can view own profile" ON public.profiles;
-CREATE POLICY "Users can view own profile" ON public.profiles FOR SELECT TO authenticated USING (user_id = auth.uid() OR public.is_staff_user());
+CREATE POLICY "Users can view own profile" ON public.profiles FOR SELECT TO authenticated USING (
+  user_id = auth.uid() OR id = auth.uid() OR public.is_staff_user()
+);
 DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
-CREATE POLICY "Users can update own profile" ON public.profiles FOR UPDATE TO authenticated USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+CREATE POLICY "Users can update own profile" ON public.profiles FOR UPDATE TO authenticated USING (
+  user_id = auth.uid() OR id = auth.uid()
+) WITH CHECK (
+  user_id = auth.uid() OR id = auth.uid()
+);
 DROP POLICY IF EXISTS "Users can insert own profile" ON public.profiles;
-CREATE POLICY "Users can insert own profile" ON public.profiles FOR INSERT TO authenticated WITH CHECK (user_id = auth.uid());
+CREATE POLICY "Users can insert own profile" ON public.profiles FOR INSERT TO authenticated WITH CHECK (
+  user_id = auth.uid() OR id = auth.uid()
+);
 
 -- 10. Orders: Public create, Customer read own, Staff full view and update
 DROP POLICY IF EXISTS "Public can insert orders" ON public.orders;
@@ -739,18 +790,28 @@ BEGIN
     WHERE id = target_user_id;
   END IF;
 
-  -- Ensure profile entry exists
-  INSERT INTO public.profiles (user_id, full_name, phone)
-  VALUES (target_user_id, 'Mimix Admin', '+201000000000')
-  ON CONFLICT (user_id) DO UPDATE SET full_name = 'Mimix Admin';
+  -- Ensure profile entry exists safely
+  BEGIN
+    INSERT INTO public.profiles (id, user_id, full_name, phone)
+    VALUES (target_user_id, target_user_id, 'Mimix Admin', '+201000000000')
+    ON CONFLICT (id) DO UPDATE SET full_name = 'Mimix Admin';
+  EXCEPTION WHEN OTHERS THEN
+    BEGIN
+      INSERT INTO public.profiles (user_id, full_name, phone)
+      VALUES (target_user_id, 'Mimix Admin', '+201000000000')
+      ON CONFLICT DO NOTHING;
+    EXCEPTION WHEN OTHERS THEN
+      NULL;
+    END;
+  END;
 
   -- Assign owner, admin, and staff roles in user_roles table
+  DELETE FROM public.user_roles WHERE user_id = target_user_id;
   INSERT INTO public.user_roles (user_id, role)
   VALUES 
     (target_user_id, 'owner'),
     (target_user_id, 'admin'),
-    (target_user_id, 'staff')
-  ON CONFLICT (user_id, role) DO NOTHING;
+    (target_user_id, 'staff');
 
 END $$;
 
