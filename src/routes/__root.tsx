@@ -104,9 +104,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", type: "image/png", href: "/favicon.png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "sitemap", type: "application/xml", href: "/sitemap.xml" },
-      { rel: "alternate", hrefLang: "ar", href: "https://taj-damietta.lovable.app" },
-      { rel: "alternate", hrefLang: "en", href: "https://taj-damietta.lovable.app" },
-      { rel: "alternate", hrefLang: "x-default", href: "https://taj-damietta.lovable.app" },
+      { rel: "alternate", hrefLang: "ar", href: "https://taj-glass-feast.lovable.app" },
+      { rel: "alternate", hrefLang: "en", href: "https://taj-glass-feast.lovable.app" },
+      { rel: "alternate", hrefLang: "x-default", href: "https://taj-glass-feast.lovable.app" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {

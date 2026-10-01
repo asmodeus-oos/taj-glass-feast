@@ -21,4 +21,4 @@ Disallow: /staff
 Disallow: /admin/
 Disallow: /admin
 
-Sitemap: https://taj-damietta.lovable.app/sitemap.xml
+Sitemap: https://taj-glass-feast.lovable.app/sitemap.xml

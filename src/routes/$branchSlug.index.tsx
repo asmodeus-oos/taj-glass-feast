@@ -30,10 +30,35 @@ export const Route = createFileRoute("/$branchSlug/")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "restaurant.restaurant" },
-        { property: "og:url", content: `https://taj-damietta.lovable.app/${params.branchSlug}` },
+        { property: "og:url", content: `https://taj-glass-feast.lovable.app/${params.branchSlug}` },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
+      ],
+      links: [{ rel: "canonical", href: `https://taj-glass-feast.lovable.app/${params.branchSlug}` }],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Restaurant",
+            name: `Taj Mahal — ${branchName}`,
+            alternateName: `تاج محل — ${branchNameAr}`,
+            url: `https://taj-glass-feast.lovable.app/${params.branchSlug}`,
+            image: "https://taj-glass-feast.lovable.app/food/cover.jpg",
+            logo: "https://taj-glass-feast.lovable.app/food/logo.png",
+            servesCuisine: ["Egyptian", "Grills", "Shawarma", "Pizza", "Fateer"],
+            priceRange: "EGP 25–270",
+            hasMenu: `https://taj-glass-feast.lovable.app/${params.branchSlug}`,
+            acceptsReservations: false,
+            address: {
+              "@type": "PostalAddress",
+              addressLocality: branchName,
+              addressRegion: "Damietta",
+              addressCountry: "EG",
+            },
+          }),
+        },
       ],
     };
   },
@@ -144,14 +169,14 @@ function BranchHome() {
           __html: JSON.stringify({
             "@context": "https://schema.org",
             "@type": "Restaurant",
-            "@id": `https://taj-damietta.lovable.app/${branchSlug}#restaurant`,
+            "@id": `https://taj-glass-feast.lovable.app/${branchSlug}#restaurant`,
             name: b ? `${b.name_en} / ${b.name_ar}` : "Taj Mahal Restaurant",
             description:
               lang === "ar"
                 ? "مطعم تاج محل — أشهى المشويات على الفحم، الشاورما، الفطائر والبيتزا الإيطالية الطازجة في دمياط الجديدة"
                 : "Taj Mahal Restaurant — Authentic charcoal grills, shawarma, handcrafted pizza, and fresh fateer in New Damietta.",
             image: [b?.cover_url || "/food/cover.jpg", b?.logo_url || "/food/logo.png"].filter(Boolean),
-            url: `https://taj-damietta.lovable.app/${branchSlug}`,
+            url: `https://taj-glass-feast.lovable.app/${branchSlug}`,
             telephone: b?.phone || "+201000000000",
             priceRange: "$$",
             servesCuisine: [
@@ -183,13 +208,13 @@ function BranchHome() {
                 closes: "02:00"
               }
             ],
-            menu: `https://taj-damietta.lovable.app/${branchSlug}`,
+            menu: `https://taj-glass-feast.lovable.app/${branchSlug}`,
             acceptsReservations: "True",
             potentialAction: {
               "@type": "OrderAction",
               target: {
                 "@type": "EntryPoint",
-                urlTemplate: `https://taj-damietta.lovable.app/${branchSlug}`,
+                urlTemplate: `https://taj-glass-feast.lovable.app/${branchSlug}`,
                 inLanguage: ["ar", "en"],
                 actionPlatform: [
                   "http://schema.org/DesktopWebPlatform",

@@ -39,7 +39,7 @@ export const Route = createFileRoute("/$branchSlug/cart")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
-        { property: "og:url", content: `https://taj-damietta.lovable.app/${params.branchSlug}/cart` },
+        { property: "og:url", content: `https://taj-glass-feast.lovable.app/${params.branchSlug}/cart` },
         { name: "twitter:card", content: "summary" },
       ],
     };

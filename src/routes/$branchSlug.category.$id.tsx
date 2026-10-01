@@ -33,7 +33,7 @@ export const Route = createFileRoute("/$branchSlug/category/$id")({
 
     const title = `${catNameEn} (${catNameAr}) — Taj Mahal ${branchName} | مطعم تاج محل ${branchNameAr}`;
     const description = `Order ${catNameEn} online from Taj Mahal ${branchName}. Fresh charcoal grills, pizza and savory fateer delivered hot across Damietta.`;
-    const canonicalUrl = `https://taj-damietta.lovable.app/${params.branchSlug}/category/${params.id}`;
+    const canonicalUrl = `https://taj-glass-feast.lovable.app/${params.branchSlug}/category/${params.id}`;
 
     return {
       meta: [
