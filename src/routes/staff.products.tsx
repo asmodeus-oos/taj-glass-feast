@@ -18,6 +18,7 @@ import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { ProductWizard } from "@/components/staff/ProductWizard";
+import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { useStaffAuth } from "@/lib/staff-auth";
@@ -693,26 +694,11 @@ function StaffProductsPage() {
                   </div>
 
                   <div className="flex shrink-0 flex-col items-end gap-2">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={item.is_available}
+                    <Switch
+                      checked={item.is_available}
+                      onCheckedChange={() => handleToggleAvailability(item.id, item.is_available)}
                       aria-label={lang === "ar" ? "حالة التوفر" : "Availability"}
-                      onClick={() => handleToggleAvailability(item.id, item.is_available)}
-                      className={cn(
-                        "tap relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out",
-                        item.is_available ? "bg-emerald-500" : "bg-neutral-600",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
-                          item.is_available
-                            ? "ltr:translate-x-5 rtl:-translate-x-5"
-                            : "translate-x-0",
-                        )}
-                      />
-                    </button>
+                    />
 
                     <div className="flex items-center gap-1.5">
                       {!isTrashView ? (
@@ -921,37 +907,13 @@ function StaffProductsPage() {
 
                         {/* Availability Switch (any staff user) */}
                         <td className="p-4">
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={item.is_available}
-                            aria-label={lang === "ar" ? "حالة التوفر" : "Availability"}
-                            onClick={() => handleToggleAvailability(item.id, item.is_available)}
-                            title={
-                              item.is_available
-                                ? lang === "ar"
-                                  ? "متاح (اضغط لتغيير الحالة إلى غير متاح)"
-                                  : "Available (Click to mark sold out)"
-                                : lang === "ar"
-                                  ? "نفذت الكمية (اضغط للتعيين كمتاح)"
-                                  : "Sold Out (Click to mark available)"
+                          <Switch
+                            checked={item.is_available}
+                            onCheckedChange={() =>
+                              handleToggleAvailability(item.id, item.is_available)
                             }
-                            className={cn(
-                              "tap relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
-                              item.is_available
-                                ? "bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.45)]"
-                                : "bg-neutral-600 hover:bg-neutral-500",
-                            )}
-                          >
-                            <span
-                              className={cn(
-                                "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
-                                item.is_available
-                                  ? "translate-x-5 rtl:-translate-x-5"
-                                  : "translate-x-0 rtl:translate-x-0",
-                              )}
-                            />
-                          </button>
+                            aria-label={lang === "ar" ? "حالة التوفر" : "Availability"}
+                          />
                         </td>
 
                         {/* Actions */}
@@ -1105,33 +1067,11 @@ function StaffProductsPage() {
                   {/* Inline Availability Switch & Actions */}
                   <div className="flex items-center justify-between border-t border-border/50 pt-3">
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={item.is_available}
+                      <Switch
+                        checked={item.is_available}
+                        onCheckedChange={() => handleToggleAvailability(item.id, item.is_available)}
                         aria-label={lang === "ar" ? "حالة التوفر" : "Availability"}
-                        onClick={() => handleToggleAvailability(item.id, item.is_available)}
-                        className={cn(
-                          "tap relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
-                          item.is_available
-                            ? "bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.35)]"
-                            : "bg-neutral-600 hover:bg-neutral-500",
-                        )}
-                        title={
-                          item.is_available
-                            ? "Available (Click to toggle)"
-                            : "Sold Out (Click to toggle)"
-                        }
-                      >
-                        <span
-                          className={cn(
-                            "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
-                            item.is_available
-                              ? "translate-x-5 rtl:-translate-x-5"
-                              : "translate-x-0 rtl:translate-x-0",
-                          )}
-                        />
-                      </button>
+                      />
                       <span
                         className={cn(
                           "text-[11px] font-black uppercase tracking-wider",

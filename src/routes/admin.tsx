@@ -32,6 +32,7 @@ import {
   updateZoneFee,
   verifyOrderPayment,
 } from "@/lib/admin.functions";
+import { EmptyState } from "@/components/EmptyState";
 import { formatPrice } from "@/lib/format";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -427,12 +428,15 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
 
             {/* Orders Grid */}
             {orders.length === 0 ? (
-              <div className="glass-card rounded-3xl p-12 text-center text-muted-foreground">
-                <ShoppingBag className="mx-auto size-12 text-accent/50 mb-3" />
-                <p className="text-base font-bold">
-                  {lang === "ar" ? "لا توجد طلبات مطابقة" : "No orders found"}
-                </p>
-              </div>
+              <EmptyState
+                icon={ShoppingBag}
+                title={lang === "ar" ? "لا توجد طلبات مطابقة" : "No orders found"}
+                description={
+                  lang === "ar"
+                    ? "ستظهر الطلبات الجديدة هنا فور وصولها."
+                    : "New incoming orders will appear here in real time."
+                }
+              />
             ) : (
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {orders.map((o: any) => {

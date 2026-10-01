@@ -170,16 +170,23 @@ export function ItemCard({
             },
           }
         : {})}
-      onClick={() => onSelect(item)}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => e.key === "Enter" && onSelect(item)}
-      aria-disabled={!isAvailable}
       className={cn(
-        "glass-2 specular-glow group relative flex h-full w-full cursor-pointer flex-col justify-between overflow-hidden rounded-3xl border border-white/50 dark:border-white/15 bg-card/65 dark:bg-card/45 backdrop-blur-2xl shadow-[0_10px_30px_rgba(0,0,0,0.06),inset_0_1px_1.5px_rgba(255,255,255,0.7)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.45),inset_0_1px_1.5px_rgba(255,255,255,0.12)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_22px_45px_rgba(232,89,42,0.18)] hover:border-accent/50 text-start",
-        !isAvailable && "cursor-not-allowed opacity-80",
+        "glass-2 specular-glow group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-3xl border border-white/50 dark:border-white/15 bg-card/65 dark:bg-card/45 backdrop-blur-2xl shadow-[0_10px_30px_rgba(0,0,0,0.06),inset_0_1px_1.5px_rgba(255,255,255,0.7)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.45),inset_0_1px_1.5px_rgba(255,255,255,0.12)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_22px_45px_rgba(232,89,42,0.18)] hover:border-accent/50 text-start",
+        !isAvailable && "opacity-80",
       )}
     >
+      {/*
+        Single accessible overlay button: the whole card opens the item without
+        nesting interactive elements. Floating controls (favourite, eye, stepper,
+        add/customize) sit above it via z-index and stop propagation.
+      */}
+      <button
+        type="button"
+        onClick={() => onSelect(item)}
+        disabled={!isAvailable}
+        aria-label={pick(item, "name")}
+        className="absolute inset-0 z-[1] cursor-pointer rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed"
+      />
       {/* Top Section: Food Photography & Overlays */}
       <div>
         <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-muted/30 select-none">
@@ -293,7 +300,7 @@ export function ItemCard({
         </div>
 
         {/* Card Content Details */}
-        <div className="p-4 space-y-2">
+        <div className="pointer-events-none relative z-[2] p-4 space-y-2">
           {/* Micro-Details Pill Bar */}
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-muted-foreground">
             {/* Rating — only shown when real review data exists */}
@@ -370,10 +377,10 @@ export function ItemCard({
       </div>
 
       {/* Bottom Section: Price & Interactive Stepper / Add Action */}
-      <div className="px-3.5 pb-3.5 sm:px-4 sm:pb-4 pt-1 mt-auto">
+      <div className="relative z-[2] px-3.5 pb-3.5 sm:px-4 sm:pb-4 pt-1 mt-auto">
         <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-2.5">
-          {/* Price Container */}
-          <div className="flex flex-col min-w-0 shrink">
+          {/* Price Container (clicks fall through to the card overlay) */}
+          <div className="pointer-events-none flex flex-col min-w-0 shrink">
             <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground truncate">
               {lang === "ar" ? "السعر" : "Price"}
             </span>
