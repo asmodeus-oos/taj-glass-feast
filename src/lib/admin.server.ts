@@ -41,6 +41,16 @@ export async function requireStaffOrAdmin(userId: string): Promise<boolean> {
 }
 
 export async function getAuthenticatedStaffUser(): Promise<{ userId: string; role: Role }> {
+  const { userId } = await getAuthenticatedUser();
+  const role = await getUserRole(userId);
+  if (!role || !["owner", "admin", "manager", "staff"].includes(role)) {
+    throw new Error("Forbidden: Staff privileges required");
+  }
+  return { userId, role };
+}
+
+/** Verifies the bearer token and returns the authenticated user id (any role). */
+export async function getAuthenticatedUser(): Promise<{ userId: string }> {
   let authHeader: string | null = null;
   try {
     const { getRequest } = await import("@tanstack/react-start/server");
@@ -51,20 +61,14 @@ export async function getAuthenticatedStaffUser(): Promise<{ userId: string; rol
   }
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    throw new Error("Unauthorized: Staff authentication required");
+    throw new Error("Unauthorized: Authentication required");
   }
 
   const token = authHeader.replace("Bearer ", "");
   const { data, error } = await supabaseAdmin.auth.getUser(token);
   if (error || !data?.user) {
-    throw new Error("Unauthorized: Invalid staff session");
+    throw new Error("Unauthorized: Invalid session");
   }
 
-  const userId = data.user.id;
-  const role = await getUserRole(userId);
-  if (!role || !["owner", "admin", "manager", "staff"].includes(role)) {
-    throw new Error("Forbidden: Staff privileges required");
-  }
-
-  return { userId, role };
+  return { userId: data.user.id };
 }

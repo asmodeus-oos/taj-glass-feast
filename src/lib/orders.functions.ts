@@ -391,7 +391,7 @@ export const getOrder = createServerFn({ method: "GET" })
     const { data: order, error } = await supabaseAdmin
       .from("orders")
       .select(
-        "id, order_number, order_type, customer_name, area, address, phone, subtotal, delivery_fee, discount, total, status, created_at, access_token, payment_method, payment_status, scheduled_time, receipt_url, sender_wallet, payment_reference, order_items(id, name_ar, name_en, variant_ar, variant_en, options_ar, options_en, quantity, unit_price), payments(id, method, status, amount, reference, proof_url, created_at)",
+        "id, order_number, order_type, customer_name, area, address, phone, subtotal, delivery_fee, discount, total, status, created_at, access_token, payment_method, payment_status, scheduled_time, receipt_url, sender_wallet, payment_reference, order_items(id, item_id, name_ar, name_en, variant_ar, variant_en, options_ar, options_en, quantity, unit_price), payments(id, method, status, amount, reference, proof_url, created_at)",
       )
       .eq("id", data.id)
       .maybeSingle();
@@ -541,3 +541,63 @@ export const getPaymentSettings = createServerFn({ method: "GET" }).handler(asyn
     instapayHandle: map.get("instapay_handle") || "tajmahal@instapay",
   };
 });
+
+// --- Customer order history (authenticated, own orders only) ---
+export const getOrderHistory = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        branchSlug: z.string().max(80).optional(),
+        limit: z.number().int().min(1).max(50).default(20),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { getAuthenticatedUser } = await import("@/lib/admin.server");
+    const { userId } = await getAuthenticatedUser();
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    let query = supabaseAdmin
+      .from("orders")
+      .select(
+        "id, order_number, order_type, status, payment_status, total, created_at, order_items(item_id, name_ar, name_en, quantity, unit_price)",
+      ) as any;
+    query = query.eq("user_id", userId).order("created_at", { ascending: false }).limit(data.limit);
+
+    if (data.branchSlug) {
+      const { data: branch } = await supabaseAdmin
+        .from("branches")
+        .select("id")
+        .eq("slug", data.branchSlug)
+        .maybeSingle();
+      if (branch) query = query.eq("branch_id", branch.id);
+    }
+
+    const { data: orders, error } = await query;
+    if (error) {
+      console.error("[Orders] Failed to load history:", error);
+      throw new Error("Could not load your orders");
+    }
+
+    return orders || [];
+  });
+
+// --- Public item lookup by ids (favorites / reorder enrichment) ---
+export const getItemsByIds = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) =>
+    z.object({ ids: z.array(z.string().uuid()).min(1).max(60) }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: items, error } = await supabaseAdmin
+      .from("items")
+      .select(
+        "id, category_id, name_ar, name_en, description_ar, description_en, base_price, image_url, is_available, tags, calories, sort_order, item_variants ( id, item_id, name_ar, name_en, price_delta, is_default, sort_order ), option_groups ( id, item_id, name_ar, name_en, is_required, min_select, max_select, sort_order, options ( id, group_id, name_ar, name_en, price_delta, sort_order ) )",
+      )
+      .in("id", data.ids)
+      .order("sort_order", { ascending: true });
+
+    if (error) throw new Error("Could not load items");
+    return items || [];
+  });
