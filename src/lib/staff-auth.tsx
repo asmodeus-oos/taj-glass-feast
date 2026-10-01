@@ -37,30 +37,79 @@ export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
   const loginFn = useServerFn(staffLogin);
   const getSessionFn = useServerFn(getStaffSession);
 
-  // Load staff session on mount
+  // Load and sync staff session on mount
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed?.id && parsed?.role) {
-          const permissions = computePermissions(parsed.role);
-          setStaffUser({ ...parsed, permissions });
-          // Verify with server in background
-          getSessionFn({ data: { userId: parsed.id } }).then((res) => {
-            if (!res) {
-              // Server rejected session
-              localStorage.removeItem(STORAGE_KEY);
-              setStaffUser(null);
-            }
-          });
+    let isMounted = true;
+
+    const initStaffAuth = async () => {
+      try {
+        // 1. Check local cached staff session
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.id && parsed?.role) {
+            const permissions = computePermissions(parsed.role);
+            if (isMounted) setStaffUser({ ...parsed, permissions });
+          }
         }
+
+        // 2. Check active Supabase Auth user to verify/hydrate session
+        const { data: authData } = await supabase.auth.getUser();
+        if (authData?.user?.id) {
+          const res = await getSessionFn({ data: { userId: authData.user.id } });
+          if (res?.role && isMounted) {
+            const userObj: StaffUser = {
+              id: authData.user.id,
+              email: authData.user.email || "",
+              role: res.role,
+              permissions: res.permissions,
+            };
+            setStaffUser(userObj);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(userObj));
+          } else if (!res && !raw && isMounted) {
+            setStaffUser(null);
+          }
+        }
+      } catch (err) {
+        console.warn("[Staff Auth Init Notice]", err);
+      } finally {
+        if (isMounted) setLoading(false);
       }
-    } catch {
-      localStorage.removeItem(STORAGE_KEY);
-    } finally {
-      setLoading(false);
-    }
+    };
+
+    initStaffAuth();
+
+    // 3. Listen to auth state changes
+    const { data: authSub } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (!session?.user?.id) {
+        if (isMounted) {
+          localStorage.removeItem(STORAGE_KEY);
+          setStaffUser(null);
+        }
+        return;
+      }
+
+      try {
+        const res = await getSessionFn({ data: { userId: session.user.id } });
+        if (res?.role && isMounted) {
+          const userObj: StaffUser = {
+            id: session.user.id,
+            email: session.user.email || "",
+            role: res.role,
+            permissions: res.permissions,
+          };
+          setStaffUser(userObj);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(userObj));
+        }
+      } catch {
+        // Non-critical session check failure
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      authSub.subscription.unsubscribe();
+    };
   }, []);
 
   // Inactivity auto-logout tracking

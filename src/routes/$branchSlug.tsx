@@ -13,6 +13,16 @@ import { branchQuery, menuQuery } from "@/lib/menu";
 import { StaffAuthProvider } from "@/lib/staff-auth";
 
 export const Route = createFileRoute("/$branchSlug")({
+  loader: async ({ context: { queryClient }, params }) => {
+    try {
+      const branch = await queryClient.ensureQueryData(branchQuery(params.branchSlug));
+      if (branch?.id) {
+        queryClient.prefetchQuery(menuQuery(branch.id));
+      }
+    } catch {
+      // Graceful fallback to in-component queries
+    }
+  },
   component: BranchLayout,
 });
 

@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  Clock,
   DollarSign,
   Eye,
   Flame,
@@ -13,11 +14,13 @@ import {
   Image as ImageIcon,
   Layers,
   Leaf,
+  Minus,
   Moon,
   Plus,
   RotateCcw,
   Save,
   ShieldAlert,
+  SlidersHorizontal,
   Sparkles,
   Star,
   Sun,
@@ -166,6 +169,8 @@ export function ProductWizard({
   // Preview interactive state
   const [previewLang, setPreviewLang] = useState<"en" | "ar">("ar");
   const [previewTheme, setPreviewTheme] = useState<"dark" | "light">("dark");
+  const [previewFavorite, setPreviewFavorite] = useState(false);
+  const [previewCartQty, setPreviewCartQty] = useState(0);
   const [manualImageUrl, setManualImageUrl] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
 
@@ -1749,82 +1754,250 @@ export function ProductWizard({
                       </div>
                     </div>
 
-                    {/* Preview Box */}
+                    {/* Preview Box Container with Theme Simulation */}
                     <div
                       className={cn(
-                        "mx-auto max-w-sm rounded-3xl p-6 transition-colors",
-                        previewTheme === "dark" ? "bg-[#0c0d12] text-white" : "bg-neutral-100 text-neutral-900"
+                        "mx-auto max-w-sm rounded-3xl p-6 transition-colors shadow-inner",
+                        previewTheme === "dark" ? "bg-[#0c0d12] text-white dark" : "bg-[#fbf8f5] text-[#1e120e] light"
                       )}
                       dir={previewLang === "ar" ? "rtl" : "ltr"}
                     >
-                      <div className="glass-card specular-glow relative flex flex-col overflow-hidden rounded-2xl border border-white/10 shadow-xl">
-                        {/* Image Preview */}
-                        <div className="relative aspect-[4/3] w-full bg-black/20">
-                          {formData.images[0]?.url ? (
-                            <img
-                              src={formData.images[0].url}
-                              alt={formData.name_en}
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center">
-                              <Utensils className="size-10 text-muted-foreground/40" />
-                            </div>
-                          )}
-
-                          {formData.badges[0] && (
-                            <div className="glass-2 absolute top-2.5 start-2.5 rounded-full px-2.5 py-1 text-[10px] font-black shadow-md flex items-center gap-1">
-                              <Flame className="size-3 text-accent" />
-                              <span>{formData.badges[0]}</span>
-                            </div>
-                          )}
-
-                          <div className="glass-2 absolute top-2.5 end-2.5 flex size-8 items-center justify-center rounded-full shadow-md">
-                            <Heart className="size-4 text-foreground/80" />
-                          </div>
-                        </div>
-
-                        {/* Content Preview */}
-                        <div className="p-4 space-y-2">
-                          <div className="flex items-start justify-between gap-2">
-                            <h5 className="text-sm font-black line-clamp-1">
-                              {previewLang === "ar" ? formData.name_ar || "اسم المنتج" : formData.name_en || "Product Name"}
-                            </h5>
-                          </div>
-
-                          <p className="text-xs text-muted-foreground line-clamp-2">
-                            {previewLang === "ar"
-                              ? formData.description_ar || "الوصف الشهي للوجبة وتفاصيل المكونات الطازجة..."
-                              : formData.description_en || "Delicious ingredients crafted to perfection with aromatic spices..."}
-                          </p>
-
-                          <div className="flex items-center gap-2 pt-1 text-[11px] font-bold text-muted-foreground">
-                            {formData.kcal && <span>{formData.kcal} kcal</span>}
-                            {formData.spice_level > 0 && (
-                              <span className="text-rose-500">
-                                {"🌶️".repeat(formData.spice_level)}
-                              </span>
+                      {/* Authentic Storefront ItemCard Structure */}
+                      <div className="glass-2 specular-glow group relative flex w-full flex-col justify-between overflow-hidden rounded-3xl border border-white/50 dark:border-white/15 bg-card/75 dark:bg-card/45 backdrop-blur-2xl shadow-[0_10px_30px_rgba(0,0,0,0.08),inset_0_1px_1.5px_rgba(255,255,255,0.7)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.45),inset_0_1px_1.5px_rgba(255,255,255,0.12)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_22px_45px_rgba(232,89,42,0.18)] hover:border-accent/50 text-start select-none">
+                        {/* Top: Image & Floating Elements */}
+                        <div>
+                          <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-muted/30 select-none">
+                            {formData.images[0]?.url ? (
+                              <img
+                                src={formData.images[0].url}
+                                alt={formData.name_en}
+                                className={cn(
+                                  "h-full w-full object-cover object-center transition-all duration-500 ease-out",
+                                  !formData.is_available ? "grayscale contrast-75" : "group-hover:scale-108"
+                                )}
+                              />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center bg-black/5 dark:bg-white/5">
+                                <Utensils className="size-12 text-muted-foreground/30" />
+                              </div>
                             )}
-                          </div>
 
-                          <div className="flex items-center justify-between pt-2 border-t border-white/10">
-                            <div>
-                              <span className="text-base font-black text-accent">
-                                {formData.base_price} EGP
-                              </span>
+                            {/* Image Shadow Gradient */}
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent pointer-events-none opacity-85 group-hover:opacity-75 transition-opacity" />
+
+                            {/* Floating Badges (Top-Start) */}
+                            <div className="absolute top-3 flex flex-wrap items-center gap-1.5 start-3 z-10 pointer-events-none">
+                              {/* Discount Percentage Pill */}
                               {formData.compare_at_price && formData.compare_at_price > formData.base_price && (
-                                <span className="ms-1.5 text-xs text-muted-foreground line-through">
-                                  {formData.compare_at_price} EGP
+                                <span className="flex items-center gap-0.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-2.5 py-1 text-[11px] font-black text-white shadow-[0_4px_14px_rgba(5,150,105,0.6)] border border-white/60 ring-1 ring-black/20 tracking-wider">
+                                  <span>
+                                    -{Math.round(((formData.compare_at_price - formData.base_price) / formData.compare_at_price) * 100)}%
+                                  </span>
+                                </span>
+                              )}
+
+                              {/* Badges Pill */}
+                              {formData.badges && formData.badges.length > 0 && (
+                                <span className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-black shadow-lg border backdrop-blur-md ring-1 ring-black/20 tracking-wide bg-gradient-to-r from-amber-500 via-amber-600 to-orange-600 text-white border-amber-200/70 shadow-[0_4px_16px_rgba(245,158,11,0.65)]">
+                                  <Flame className="size-3.5 fill-white text-white drop-shadow-xs" />
+                                  <span className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
+                                    {formData.badges[0]}
+                                  </span>
                                 </span>
                               )}
                             </div>
 
+                            {/* Wishlist Heart Toggle (Top-End) - Fully Interactive */}
                             <button
                               type="button"
-                              className="tap rounded-xl bg-accent px-3 py-1.5 text-xs font-black text-accent-foreground"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const nextState = !previewFavorite;
+                                setPreviewFavorite(nextState);
+                                if (nextState) {
+                                  toast.success(previewLang === "ar" ? "تمت الإضافة للمفضلة ❤️" : "Added to favorites ❤️");
+                                } else {
+                                  toast.info(previewLang === "ar" ? "تمت الإزالة من المفضلة" : "Removed from favorites");
+                                }
+                              }}
+                              aria-label="Toggle Wishlist"
+                              className="glass-2 specular-glow absolute top-3 end-3 z-10 flex size-9 items-center justify-center rounded-full border border-white/60 dark:border-white/20 bg-background/60 dark:bg-card/60 shadow-md backdrop-blur-xl transition-all duration-200 hover:scale-115 active:scale-90 cursor-pointer"
                             >
-                              {previewLang === "ar" ? "أضف للطلب" : "Add"}
+                              <motion.div animate={{ scale: previewFavorite ? [1, 1.35, 1] : 1 }} transition={{ duration: 0.25 }}>
+                                <Heart
+                                  className={cn(
+                                    "size-4 transition-colors",
+                                    previewFavorite ? "fill-destructive text-destructive" : "text-foreground/80 hover:text-destructive"
+                                  )}
+                                />
+                              </motion.div>
                             </button>
+
+                            {/* Quick View Eye Button (Bottom-End) - Interactive */}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toast.info(previewLang === "ar" ? "معاينة تفاصيل المنتج سريعة" : "Quick View Modal Preview");
+                              }}
+                              title="Quick View"
+                              className="glass-2 specular-glow absolute bottom-3 end-3 z-10 flex size-8.5 items-center justify-center rounded-full border border-white/50 dark:border-white/20 bg-background/65 dark:bg-card/65 shadow-md backdrop-blur-xl transition-all duration-200 hover:scale-115 active:scale-95 cursor-pointer opacity-90 group-hover:opacity-100"
+                            >
+                              <Eye className="size-4 text-foreground/90" />
+                            </button>
+
+                            {/* Sold Out / Unavailable Overlay */}
+                            {!formData.is_available && (
+                              <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/65 backdrop-blur-xs">
+                                <span className="glass-3 rounded-full border border-white/30 bg-destructive/85 px-4 py-1.5 text-xs font-black uppercase tracking-wider text-white shadow-xl">
+                                  {previewLang === "ar" ? "غير متاح حالياً" : "Currently Unavailable"}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Card Content Details */}
+                          <div className="p-4 space-y-2">
+                            {/* Micro-Details Pill Bar */}
+                            <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-muted-foreground">
+                              {/* Rating */}
+                              <span className="flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-amber-700 dark:text-amber-400">
+                                <Star className="size-3 fill-amber-500 text-amber-500" />
+                                <span className="font-black">{(formData.initial_rating || 4.9).toFixed(1)}</span>
+                                <span className="text-[10px] text-muted-foreground/80">({formData.initial_rating_count || 48})</span>
+                              </span>
+
+                              {/* Prep Time */}
+                              <span className="flex items-center gap-1">
+                                <Clock className="size-3 text-accent" />
+                                <span>{formData.prep_time_min || 15} {previewLang === "ar" ? "د" : "min"}</span>
+                              </span>
+
+                              {/* Calories / Nutrition */}
+                              {formData.kcal ? (
+                                <span className="flex items-center gap-1">
+                                  <span>•</span>
+                                  <span>{formData.kcal} {previewLang === "ar" ? "سعرة" : "kcal"}</span>
+                                </span>
+                              ) : null}
+
+                              {/* Spice Level */}
+                              {formData.spice_level > 0 && (
+                                <span className="flex items-center gap-0.5 text-xs">
+                                  <span>•</span>
+                                  <span>{"🌶️".repeat(formData.spice_level)}</span>
+                                </span>
+                              )}
+                            </div>
+
+                            {/* Dish Title */}
+                            <h3 className="text-base font-black tracking-tight text-foreground transition-colors group-hover:text-accent line-clamp-1 leading-snug">
+                              {previewLang === "ar"
+                                ? formData.name_ar || "اسم المنتج باللغة العربية"
+                                : formData.name_en || "Product Name in English"}
+                            </h3>
+
+                            {/* Dish Description */}
+                            <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground min-h-[2.5rem]">
+                              {previewLang === "ar"
+                                ? formData.description_ar || "وصف المنتج الطازج وتفاصيل النكهات الغنية والمكونات المحضرة يومياً..."
+                                : formData.description_en || "Delicious ingredients crafted to perfection with aromatic seasonings..."}
+                            </p>
+
+                            {/* Dietary Tags Chips */}
+                            {formData.dietary_tags && formData.dietary_tags.length > 0 && (
+                              <div className="flex flex-wrap gap-1 pt-0.5">
+                                {formData.dietary_tags.slice(0, 3).map((tag) => (
+                                  <span
+                                    key={tag}
+                                    className="rounded-md border border-border/60 bg-muted/20 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground"
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Bottom Section: Price & Interactive Stepper / Add Action */}
+                        <div className="px-4 pb-4 pt-1">
+                          <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-3">
+                            {/* Price Container */}
+                            <div className="flex flex-col">
+                              <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+                                {previewLang === "ar" ? "السعر" : "Price"}
+                              </span>
+                              <div className="flex items-baseline gap-1.5 mt-0.5">
+                                <span className="text-lg font-black text-accent tracking-tight">
+                                  {formData.base_price || 0} {previewLang === "ar" ? "ج.م" : "EGP"}
+                                </span>
+                                {formData.compare_at_price && formData.compare_at_price > formData.base_price && (
+                                  <span className="text-xs text-muted-foreground line-through">
+                                    {formData.compare_at_price} {previewLang === "ar" ? "ج.م" : "EGP"}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Fast Action CTA - Fully Interactive Preview Buttons */}
+                            {formData.is_available ? (
+                              formData.variants && formData.variants.length > 0 ? (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    toast.info(previewLang === "ar" ? "فتح خيارات تخصيص المنتج" : "Opening customization drawer");
+                                  }}
+                                  className="tap flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/15 px-3.5 py-2 text-xs font-black text-accent hover:bg-accent hover:text-accent-foreground dark:bg-accent/20 dark:hover:bg-accent transition-all duration-200 active:scale-95 shadow-xs cursor-pointer"
+                                >
+                                  <SlidersHorizontal className="size-3.5" />
+                                  <span>{previewLang === "ar" ? "تخصيص" : "Customize"}</span>
+                                </button>
+                              ) : previewCartQty > 0 ? (
+                                <div
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="flex items-center gap-1 rounded-full border border-accent/40 bg-accent/15 px-1 py-0.5 shadow-sm backdrop-blur-md"
+                                >
+                                  <button
+                                    type="button"
+                                    aria-label="Decrease"
+                                    onClick={() => setPreviewCartQty((prev) => Math.max(0, prev - 1))}
+                                    className="tap flex size-7 items-center justify-center rounded-full hover:bg-accent/25 text-accent transition-colors active:scale-90 cursor-pointer"
+                                  >
+                                    <Minus className="size-3.5" />
+                                  </button>
+                                  <span className="w-6 text-center text-xs font-black text-foreground">
+                                    {previewCartQty}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    aria-label="Increase"
+                                    onClick={() => setPreviewCartQty((prev) => prev + 1)}
+                                    className="tap flex size-7 items-center justify-center rounded-full hover:bg-accent/25 text-accent transition-colors active:scale-90 cursor-pointer"
+                                  >
+                                    <Plus className="size-3.5" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setPreviewCartQty(1);
+                                    toast.success(previewLang === "ar" ? "تمت إضافة الوجبة للسلة! 🛒" : "Added dish to cart! 🛒");
+                                  }}
+                                  className="tap flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-black text-accent-foreground shadow-md hover:scale-105 hover:shadow-[0_4px_16px_rgba(232,89,42,0.35)] active:scale-95 transition-all duration-200 cursor-pointer"
+                                >
+                                  <Plus className="size-3.5" />
+                                  <span>{previewLang === "ar" ? "أضف للطلب" : "Add"}</span>
+                                </button>
+                              )
+                            ) : (
+                              <span className="text-xs font-bold text-muted-foreground">
+                                {previewLang === "ar" ? "غير متوفر" : "Unavailable"}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>

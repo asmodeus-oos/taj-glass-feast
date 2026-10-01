@@ -378,7 +378,7 @@ export const toggleProductAvailability = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // All staff roles can toggle availability
-    await Promise.all([
+    const [prodResult, itemResult] = await Promise.allSettled([
       supabaseAdmin
         .from("products" as any)
         .update({ is_available: data.isAvailable, updated_at: new Date().toISOString() })
@@ -389,14 +389,28 @@ export const toggleProductAvailability = createServerFn({ method: "POST" })
         .eq("id", data.productId),
     ]);
 
-    await supabaseAdmin.from("audit_logs" as any).insert({
-      user_id: data.userId,
-      action: "toggle_availability",
-      entity_type: "product",
-      entity_id: data.productId,
-      after_state: { is_available: data.isAvailable },
-      created_at: new Date().toISOString(),
-    });
+    // Check if both updates failed
+    const prodErr = prodResult.status === "rejected" ? prodResult.reason : (prodResult.value as any)?.error;
+    const itemErr = itemResult.status === "rejected" ? itemResult.reason : (itemResult.value as any)?.error;
+
+    if (prodErr && itemErr) {
+      console.error("[Toggle Availability Error]", prodErr, itemErr);
+      throw new Error("Could not update product availability.");
+    }
+
+    // Non-blocking audit log
+    try {
+      await supabaseAdmin.from("audit_logs" as any).insert({
+        user_id: data.userId,
+        action: "toggle_availability",
+        entity_type: "product",
+        entity_id: data.productId,
+        after_state: { is_available: data.isAvailable },
+        created_at: new Date().toISOString(),
+      });
+    } catch {
+      // Non-critical audit failure
+    }
 
     return { success: true };
   });

@@ -144,7 +144,17 @@ function StaffProductsPage() {
 
   // Toggle availability inline
   const handleToggleAvailability = async (productId: string, currentVal: boolean) => {
-    if (!staffUser) return;
+    let activeUserId = staffUser?.id;
+    if (!activeUserId) {
+      const { data: suData } = await supabase.auth.getUser();
+      activeUserId = suData?.user?.id;
+    }
+
+    if (!activeUserId) {
+      toast.error(lang === "ar" ? "يرجى تسجيل الدخول كمسؤول أولاً لتعديل التوفر" : "Please log in as staff to toggle availability");
+      return;
+    }
+
     const newVal = !currentVal;
     // Optimistic update
     setProducts((prev) =>
@@ -154,7 +164,7 @@ function StaffProductsPage() {
     try {
       await toggleProductAvailability({
         data: {
-          userId: staffUser.id,
+          userId: activeUserId,
           productId,
           isAvailable: newVal,
         },
@@ -722,15 +732,24 @@ function StaffProductsPage() {
                         <button
                           type="button"
                           onClick={() => handleToggleAvailability(item.id, item.is_available)}
+                          title={
+                            item.is_available
+                              ? (lang === "ar" ? "متاح (اضغط لتغيير الحالة إلى غير متاح)" : "Available (Click to mark sold out)")
+                              : (lang === "ar" ? "نفذت الكمية (اضغط للتعيين كمتاح)" : "Sold Out (Click to mark available)")
+                          }
                           className={cn(
                             "tap relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
-                            item.is_available ? "bg-emerald-500" : "bg-neutral-600"
+                            item.is_available
+                              ? "bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.45)]"
+                              : "bg-neutral-600 hover:bg-neutral-500"
                           )}
                         >
                           <span
                             className={cn(
-                              "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
-                              item.is_available ? (dir === "rtl" ? "-translate-x-5" : "translate-x-5") : "translate-x-0"
+                              "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
+                              item.is_available
+                                ? "translate-x-5 rtl:-translate-x-5"
+                                : "translate-x-0 rtl:translate-x-0"
                             )}
                           />
                         </button>
@@ -883,17 +902,32 @@ function StaffProductsPage() {
 
                   {/* Inline Availability Switch & Actions */}
                   <div className="flex items-center justify-between border-t border-border/50 pt-3">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleAvailability(item.id, item.is_available)}
-                      className="text-xs font-bold text-muted-foreground hover:text-foreground"
-                    >
-                      {item.is_available ? (
-                        <span className="text-emerald-500 font-black">Active</span>
-                      ) : (
-                        <span className="text-neutral-500 font-bold">Sold Out</span>
-                      )}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleAvailability(item.id, item.is_available)}
+                        className={cn(
+                          "tap relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
+                          item.is_available ? "bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.35)]" : "bg-neutral-600 hover:bg-neutral-500"
+                        )}
+                        title={item.is_available ? "Available (Click to toggle)" : "Sold Out (Click to toggle)"}
+                      >
+                        <span
+                          className={cn(
+                            "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
+                            item.is_available ? "translate-x-5 rtl:-translate-x-5" : "translate-x-0 rtl:translate-x-0"
+                          )}
+                        />
+                      </button>
+                      <span className={cn(
+                        "text-[11px] font-black uppercase tracking-wider",
+                        item.is_available ? "text-emerald-500" : "text-muted-foreground"
+                      )}>
+                        {item.is_available
+                          ? (lang === "ar" ? "متاح" : "Active")
+                          : (lang === "ar" ? "نفذت الكمية" : "Sold Out")}
+                      </span>
+                    </div>
 
                     <div className="flex items-center gap-1">
                       {p?.canManageProducts && (
