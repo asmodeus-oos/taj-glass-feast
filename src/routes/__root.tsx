@@ -95,7 +95,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "theme-color", content: "#FBF7F2" },
-      { name: "google-site-verification", content: "google-site-verification-taj-mahal-restaurant" },
+      { name: "google-site-verification", content: "ArngOWuE1WQRa0JukLlMtEEU1dXg21SUzq-64EiH6_w" },
       { httpEquiv: "X-Content-Type-Options", content: "nosniff" },
       { httpEquiv: "Referrer-Policy", content: "strict-origin-when-cross-origin" },
     ],
