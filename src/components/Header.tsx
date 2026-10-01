@@ -16,34 +16,34 @@ export function Header({ title, showBack = false }: { title?: string; showBack?:
   const BackIcon = dir === "rtl" ? ArrowRight : ArrowLeft;
 
   return (
-    <header className="sticky top-0 z-40 px-3 pt-3">
-      <div className="glass-2 specular-glow mx-auto flex max-w-6xl items-center gap-2 px-3.5 py-2.5 transition-all duration-300">
+    <header className="sticky top-0 z-50 px-3 pt-3 overflow-visible">
+      <div className="glass-2 specular-glow relative mx-auto flex max-w-6xl items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 sm:py-2.5 transition-all duration-300 overflow-visible">
         {showBack ? (
           <Link
             to="/$branchSlug"
             params={{ branchSlug }}
             aria-label={t("back")}
-            className="tap flex size-10 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-transform duration-200 ease-out active:scale-90"
+            className="tap flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-transform duration-200 ease-out active:scale-90"
           >
-            <BackIcon className="size-5" />
+            <BackIcon className="size-4.5 sm:size-5" />
           </Link>
         ) : null}
 
         <Link
           to="/$branchSlug"
           params={{ branchSlug }}
-          className="me-auto flex min-w-0 items-center gap-2.5 transition-transform duration-200 active:scale-98"
+          className="me-auto flex min-w-0 items-center gap-2 sm:gap-2.5 transition-transform duration-200 active:scale-98"
         >
-          <div className="relative flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 p-1 ring-1 ring-accent/20">
+          <div className="relative flex size-8 sm:size-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 p-1 ring-1 ring-accent/20">
             <img
               src="/food/logo.png"
               alt=""
               width={32}
               height={32}
-              className="size-7 object-contain drop-shadow-sm"
+              className="size-6 sm:size-7 object-contain drop-shadow-sm"
             />
           </div>
-          <span className="truncate text-base font-extrabold tracking-tight">{title ?? t("brand")}</span>
+          <span className="truncate text-sm sm:text-base font-extrabold tracking-tight">{title ?? t("brand")}</span>
         </Link>
 
         {/* Search Trigger */}
@@ -51,9 +51,9 @@ export function Header({ title, showBack = false }: { title?: string; showBack?:
           type="button"
           onClick={() => setSearchOpen(true)}
           aria-label={t("search")}
-          className="tap flex size-10 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-all duration-200 active:scale-90"
+          className="tap flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-all duration-200 active:scale-90"
         >
-          <Search className="size-5" />
+          <Search className="size-4.5 sm:size-5" />
         </button>
 
         {/* Theme Toggle (Light / Dark) */}
@@ -61,7 +61,7 @@ export function Header({ title, showBack = false }: { title?: string; showBack?:
           type="button"
           onClick={cycle}
           aria-label={t("theme")}
-          className="tap flex size-10 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-all duration-200 active:scale-90"
+          className="tap flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-all duration-200 active:scale-90"
         >
           <motion.span
             key={choice}
@@ -71,9 +71,9 @@ export function Header({ title, showBack = false }: { title?: string; showBack?:
             className="flex"
           >
             {choice === "dark" ? (
-              <Moon className="size-5 text-accent-secondary" />
+              <Moon className="size-4.5 sm:size-5 text-accent-secondary" />
             ) : (
-              <Sun className="size-5 text-accent" />
+              <Sun className="size-4.5 sm:size-5 text-accent" />
             )}
           </motion.span>
         </button>
@@ -83,7 +83,7 @@ export function Header({ title, showBack = false }: { title?: string; showBack?:
           type="button"
           onClick={toggleLang}
           aria-label={t("language")}
-          className="tap flex size-10 items-center justify-center rounded-full text-xs font-black tracking-wider hover:bg-black/5 dark:hover:bg-white/10 transition-all duration-200 active:scale-90"
+          className="tap flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-full text-[11px] sm:text-xs font-black tracking-wider hover:bg-black/5 dark:hover:bg-white/10 transition-all duration-200 active:scale-90"
         >
           {lang === "ar" ? "EN" : "عربي"}
         </button>
@@ -93,9 +93,9 @@ export function Header({ title, showBack = false }: { title?: string; showBack?:
           type="button"
           onClick={() => setCartDrawerOpen(true)}
           aria-label={t("cart")}
-          className="tap relative flex size-10 items-center justify-center rounded-full bg-accent/10 hover:bg-accent/20 dark:bg-accent/15 dark:hover:bg-accent/25 transition-all duration-200 active:scale-90"
+          className="tap relative flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-full bg-accent/10 hover:bg-accent/20 dark:bg-accent/15 dark:hover:bg-accent/25 transition-all duration-200 active:scale-90"
         >
-          <ShoppingBag className="size-5 text-accent" />
+          <ShoppingBag className="size-4.5 sm:size-5 text-accent" />
           {count > 0 ? (
             <motion.span
               initial={{ scale: 0 }}

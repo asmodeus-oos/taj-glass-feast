@@ -312,7 +312,6 @@ html[lang="en"] {
 /* Specular top highlight shimmer */
 @utility specular-glow {
   position: relative;
-  overflow: hidden;
   &::after {
     content: "";
     position: absolute;
@@ -320,6 +319,8 @@ html[lang="en"] {
     left: 0;
     right: 0;
     height: 1px;
+    border-top-left-radius: inherit;
+    border-top-right-radius: inherit;
     background: linear-gradient(
       90deg,
       transparent 0%,
