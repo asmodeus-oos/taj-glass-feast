@@ -43,7 +43,9 @@ export function Header({ title, showBack = false }: { title?: string; showBack?:
               className="size-6 sm:size-7 object-contain drop-shadow-sm"
             />
           </div>
-          <span className="truncate text-sm sm:text-base font-extrabold tracking-tight">{title ?? t("brand")}</span>
+          <span className="truncate text-sm sm:text-base font-extrabold tracking-tight">
+            {title ?? t("brand")}
+          </span>
         </Link>
 
         {/* Search Trigger */}

@@ -64,7 +64,7 @@ export const staffLogin = createServerFn({ method: "POST" })
         email: z.string().email(),
         password: z.string().min(8),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     // 1. Rate Limiting Check
@@ -166,7 +166,7 @@ export const getStaffSession = createServerFn({ method: "POST" })
       .object({
         userId: z.string().uuid(),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -196,7 +196,7 @@ export const inviteStaffMember = createServerFn({ method: "POST" })
         email: z.string().email(),
         role: z.enum(["admin", "manager", "staff"]),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -222,7 +222,7 @@ export const inviteStaffMember = createServerFn({ method: "POST" })
           invited_by: data.invitedByUserId,
           expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
         },
-        { onConflict: "email" }
+        { onConflict: "email" },
       )
       .select("id, email, role, token, expires_at")
       .single();
@@ -256,7 +256,7 @@ export const getAuditLogs = createServerFn({ method: "GET" })
         entityType: z.string().optional(),
         limit: z.number().int().min(1).max(100).default(50),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -295,7 +295,7 @@ export const resetStaffPassword = createServerFn({ method: "POST" })
         targetEmail: z.string().email(),
         newPassword: z.string().min(8),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -318,19 +318,16 @@ export const resetStaffPassword = createServerFn({ method: "POST" })
     }
 
     const cleanEmail = data.targetEmail.toLowerCase().trim();
-    const targetUser = usersData.users.find(
-      (u) => u.email?.toLowerCase() === cleanEmail
-    );
+    const targetUser = usersData.users.find((u) => u.email?.toLowerCase() === cleanEmail);
 
     if (!targetUser) {
       throw new Error(`Staff account with email ${cleanEmail} was not found.`);
     }
 
     // 3. Update password via Supabase Admin API
-    const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(
-      targetUser.id,
-      { password: data.newPassword }
-    );
+    const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(targetUser.id, {
+      password: data.newPassword,
+    });
 
     if (updateError) {
       throw new Error(updateError.message || "Failed to update staff credentials.");
@@ -352,4 +349,3 @@ export const resetStaffPassword = createServerFn({ method: "POST" })
 
     return { success: true };
   });
-

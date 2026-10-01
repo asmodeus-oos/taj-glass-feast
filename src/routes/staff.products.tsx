@@ -3,23 +3,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   AlertTriangle,
   Archive,
-  ArrowUpDown,
-  Check,
   Copy,
   Edit3,
-  Eye,
-  EyeOff,
-  Flame,
   Grid,
-  Layers,
   List,
-  MoreVertical,
   Plus,
-  RefreshCw,
   RotateCcw,
   Search,
-  Sparkles,
-  Tag,
   Trash2,
   Utensils,
   X,
@@ -53,7 +43,7 @@ export const Route = createFileRoute("/staff/products")({
 });
 
 function StaffProductsPage() {
-  const { lang, dir } = useI18n();
+  const { lang } = useI18n();
   const { staffUser } = useStaffAuth();
   const p = staffUser?.permissions;
 
@@ -66,7 +56,9 @@ function StaffProductsPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [publishedFilter, setPublishedFilter] = useState<"all" | "published" | "draft">("all");
-  const [availabilityFilter, setAvailabilityFilter] = useState<"all" | "available" | "sold_out">("all");
+  const [availabilityFilter, setAvailabilityFilter] = useState<"all" | "available" | "sold_out">(
+    "all",
+  );
   const [dietaryFilter, setDietaryFilter] = useState("all");
 
   // Pagination & Data
@@ -152,14 +144,18 @@ function StaffProductsPage() {
     }
 
     if (!activeUserId) {
-      toast.error(lang === "ar" ? "يرجى تسجيل الدخول كمسؤول أولاً لتعديل التوفر" : "Please log in as staff to toggle availability");
+      toast.error(
+        lang === "ar"
+          ? "يرجى تسجيل الدخول كمسؤول أولاً لتعديل التوفر"
+          : "Please log in as staff to toggle availability",
+      );
       return;
     }
 
     const newVal = !currentVal;
     // Optimistic update
     setProducts((prev) =>
-      prev.map((item) => (item.id === productId ? { ...item, is_available: newVal } : item))
+      prev.map((item) => (item.id === productId ? { ...item, is_available: newVal } : item)),
     );
 
     try {
@@ -172,13 +168,17 @@ function StaffProductsPage() {
       });
       toast.success(
         newVal
-          ? lang === "ar" ? "تم تعيين المنتج كمتاح" : "Marked as available"
-          : lang === "ar" ? "تم تعيين المنتج كـ نفذت الكمية" : "Marked as sold out"
+          ? lang === "ar"
+            ? "تم تعيين المنتج كمتاح"
+            : "Marked as available"
+          : lang === "ar"
+            ? "تم تعيين المنتج كـ نفذت الكمية"
+            : "Marked as sold out",
       );
     } catch (err: any) {
       // Revert on error
       setProducts((prev) =>
-        prev.map((item) => (item.id === productId ? { ...item, is_available: currentVal } : item))
+        prev.map((item) => (item.id === productId ? { ...item, is_available: currentVal } : item)),
       );
       toast.error(err.message || "Failed to toggle availability");
     }
@@ -233,7 +233,9 @@ function StaffProductsPage() {
   };
 
   // Bulk Actions
-  const handleBulkAction = async (action: "publish" | "unpublish" | "available" | "sold_out" | "archive" | "restore") => {
+  const handleBulkAction = async (
+    action: "publish" | "unpublish" | "available" | "sold_out" | "archive" | "restore",
+  ) => {
     if (!staffUser || selectedIds.length === 0) return;
     setBulkActionLoading(true);
     try {
@@ -265,7 +267,7 @@ function StaffProductsPage() {
 
   const handleSelectOne = (id: string) => {
     setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 
@@ -307,8 +309,12 @@ function StaffProductsPage() {
           <div className="flex items-center gap-2.5">
             <h1 className="text-xl font-black tracking-tight text-foreground sm:text-2xl">
               {isTrashView
-                ? lang === "ar" ? "سلة المحذوفات (Trash)" : "Archived Products (Trash)"
-                : lang === "ar" ? "قائمة المنتجات (Menu Catalog)" : "Menu Products Catalog"}
+                ? lang === "ar"
+                  ? "سلة المحذوفات (Trash)"
+                  : "Archived Products (Trash)"
+                : lang === "ar"
+                  ? "قائمة المنتجات (Menu Catalog)"
+                  : "Menu Products Catalog"}
             </h1>
             <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-black text-accent">
               {totalCount}
@@ -334,11 +340,19 @@ function StaffProductsPage() {
               "tap flex items-center gap-2 rounded-2xl border px-3.5 py-2 text-xs font-bold transition-all",
               isTrashView
                 ? "border-rose-500/40 bg-rose-500/10 text-rose-500 shadow-sm"
-                : "border-border bg-background/60 text-muted-foreground hover:bg-background hover:text-foreground"
+                : "border-border bg-background/60 text-muted-foreground hover:bg-background hover:text-foreground",
             )}
           >
             <Archive className="size-4" />
-            <span>{isTrashView ? (lang === "ar" ? "عرض المنتجات النشطة" : "Active Products") : (lang === "ar" ? "المحذوفات" : "Trash")}</span>
+            <span>
+              {isTrashView
+                ? lang === "ar"
+                  ? "عرض المنتجات النشطة"
+                  : "Active Products"
+                : lang === "ar"
+                  ? "المحذوفات"
+                  : "Trash"}
+            </span>
           </button>
 
           {/* Add Product Button (Manager+) */}
@@ -365,7 +379,11 @@ function StaffProductsPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={lang === "ar" ? "بحث بالاسم، الرابط، أو الرمز (SKU)…" : "Search by dish name, slug, or SKU…"}
+              placeholder={
+                lang === "ar"
+                  ? "بحث بالاسم، الرابط، أو الرمز (SKU)…"
+                  : "Search by dish name, slug, or SKU…"
+              }
               className="w-full rounded-xl border border-border/80 bg-background/60 ps-10 pe-9 py-2 text-xs font-medium outline-hidden focus:border-accent focus:ring-1 focus:ring-accent"
             />
             {searchQuery && (
@@ -386,7 +404,9 @@ function StaffProductsPage() {
               onClick={() => setViewMode("table")}
               className={cn(
                 "tap flex size-8 items-center justify-center rounded-lg transition-colors",
-                viewMode === "table" ? "bg-accent text-accent-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+                viewMode === "table"
+                  ? "bg-accent text-accent-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
               )}
               title="Table View"
             >
@@ -397,7 +417,9 @@ function StaffProductsPage() {
               onClick={() => setViewMode("grid")}
               className={cn(
                 "tap flex size-8 items-center justify-center rounded-lg transition-colors",
-                viewMode === "grid" ? "bg-accent text-accent-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+                viewMode === "grid"
+                  ? "bg-accent text-accent-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
               )}
               title="Grid View"
             >
@@ -463,9 +485,13 @@ function StaffProductsPage() {
             className="rounded-xl border border-border/80 bg-background/60 px-3 py-2 text-xs"
           >
             <option value="all">{lang === "ar" ? "التصنيف الغذائي: الكل" : "Dietary: All"}</option>
-            <option value="vegetarian">{lang === "ar" ? "نباتي (Vegetarian)" : "Vegetarian"}</option>
+            <option value="vegetarian">
+              {lang === "ar" ? "نباتي (Vegetarian)" : "Vegetarian"}
+            </option>
             <option value="vegan">{lang === "ar" ? "نباتي صرف (Vegan)" : "Vegan"}</option>
-            <option value="gluten_free">{lang === "ar" ? "خالي من الجلوتين" : "Gluten-Free"}</option>
+            <option value="gluten_free">
+              {lang === "ar" ? "خالي من الجلوتين" : "Gluten-Free"}
+            </option>
             <option value="halal">{lang === "ar" ? "حلال (Halal)" : "Halal"}</option>
             <option value="keto">{lang === "ar" ? "كيتو (Keto)" : "Keto"}</option>
           </select>
@@ -578,8 +604,12 @@ function StaffProductsPage() {
           </h3>
           <p className="mt-1 max-w-sm text-xs text-muted-foreground">
             {isTrashView
-              ? lang === "ar" ? "سلة المحذوفات فارغة حالياً." : "The trash bin is currently empty."
-              : lang === "ar" ? "جرّب تغيير فلاتر البحث أو أضف منتجاً جديداً إلى القائمة." : "Try adjusting your search filters or add a new dish to the catalog."}
+              ? lang === "ar"
+                ? "سلة المحذوفات فارغة حالياً."
+                : "The trash bin is currently empty."
+              : lang === "ar"
+                ? "جرّب تغيير فلاتر البحث أو أضف منتجاً جديداً إلى القائمة."
+                : "Try adjusting your search filters or add a new dish to the catalog."}
           </p>
           {p?.canManageProducts && !isTrashView && (
             <button
@@ -607,27 +637,38 @@ function StaffProductsPage() {
                       className="size-4 rounded-md border-border"
                     />
                   </th>
-                  <th className="p-4 text-start font-bold">{lang === "ar" ? "المنتج" : "Product"}</th>
-                  <th className="p-4 text-start font-bold">{lang === "ar" ? "القسم" : "Category"}</th>
+                  <th className="p-4 text-start font-bold">
+                    {lang === "ar" ? "المنتج" : "Product"}
+                  </th>
+                  <th className="p-4 text-start font-bold">
+                    {lang === "ar" ? "القسم" : "Category"}
+                  </th>
                   <th className="p-4 text-start font-bold">{lang === "ar" ? "السعر" : "Price"}</th>
-                  <th className="p-4 text-start font-bold">{lang === "ar" ? "القيم والحرارة" : "Calories & Spice"}</th>
+                  <th className="p-4 text-start font-bold">
+                    {lang === "ar" ? "القيم والحرارة" : "Calories & Spice"}
+                  </th>
                   <th className="p-4 text-start font-bold">{lang === "ar" ? "النشر" : "Status"}</th>
-                  <th className="p-4 text-start font-bold">{lang === "ar" ? "التوفر" : "Available"}</th>
-                  <th className="p-4 text-end font-bold">{lang === "ar" ? "إجراءات" : "Actions"}</th>
+                  <th className="p-4 text-start font-bold">
+                    {lang === "ar" ? "التوفر" : "Available"}
+                  </th>
+                  <th className="p-4 text-end font-bold">
+                    {lang === "ar" ? "إجراءات" : "Actions"}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/40">
                 {products.map((item) => {
                   const isSelected = selectedIds.includes(item.id);
                   const primaryImg = item.product_images?.[0]?.url;
-                  const catName = lang === "ar" ? item.categories?.name_ar : item.categories?.name_en;
+                  const catName =
+                    lang === "ar" ? item.categories?.name_ar : item.categories?.name_en;
 
                   return (
                     <tr
                       key={item.id}
                       className={cn(
                         "transition-colors hover:bg-accent/5",
-                        isSelected && "bg-accent/10"
+                        isSelected && "bg-accent/10",
                       )}
                     >
                       {/* Checkbox */}
@@ -735,14 +776,18 @@ function StaffProductsPage() {
                           onClick={() => handleToggleAvailability(item.id, item.is_available)}
                           title={
                             item.is_available
-                              ? (lang === "ar" ? "متاح (اضغط لتغيير الحالة إلى غير متاح)" : "Available (Click to mark sold out)")
-                              : (lang === "ar" ? "نفذت الكمية (اضغط للتعيين كمتاح)" : "Sold Out (Click to mark available)")
+                              ? lang === "ar"
+                                ? "متاح (اضغط لتغيير الحالة إلى غير متاح)"
+                                : "Available (Click to mark sold out)"
+                              : lang === "ar"
+                                ? "نفذت الكمية (اضغط للتعيين كمتاح)"
+                                : "Sold Out (Click to mark available)"
                           }
                           className={cn(
                             "tap relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
                             item.is_available
                               ? "bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.45)]"
-                              : "bg-neutral-600 hover:bg-neutral-500"
+                              : "bg-neutral-600 hover:bg-neutral-500",
                           )}
                         >
                           <span
@@ -750,7 +795,7 @@ function StaffProductsPage() {
                               "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
                               item.is_available
                                 ? "translate-x-5 rtl:-translate-x-5"
-                                : "translate-x-0 rtl:translate-x-0"
+                                : "translate-x-0 rtl:translate-x-0",
                             )}
                           />
                         </button>
@@ -810,7 +855,9 @@ function StaffProductsPage() {
                               {p?.canDeleteProducts && (
                                 <button
                                   type="button"
-                                  onClick={() => setItemToDelete({ id: item.id, name: item.name_en })}
+                                  onClick={() =>
+                                    setItemToDelete({ id: item.id, name: item.name_en })
+                                  }
                                   className="tap flex size-8 items-center justify-center rounded-xl bg-destructive/15 text-destructive hover:bg-destructive/25"
                                   title="Permanently delete"
                                 >
@@ -840,7 +887,7 @@ function StaffProductsPage() {
                 key={item.id}
                 className={cn(
                   "group relative flex flex-col overflow-hidden rounded-3xl border border-border/80 glass-card transition-all",
-                  isSelected && "ring-2 ring-accent"
+                  isSelected && "ring-2 ring-accent",
                 )}
               >
                 {/* Image */}
@@ -874,7 +921,7 @@ function StaffProductsPage() {
                         "rounded-full px-2 py-0.5 text-[10px] font-black shadow-md",
                         item.is_available
                           ? "bg-emerald-500 text-white"
-                          : "bg-neutral-800 text-neutral-300"
+                          : "bg-neutral-800 text-neutral-300",
                       )}
                     >
                       {item.is_available ? "Available" : "Sold Out"}
@@ -909,24 +956,38 @@ function StaffProductsPage() {
                         onClick={() => handleToggleAvailability(item.id, item.is_available)}
                         className={cn(
                           "tap relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
-                          item.is_available ? "bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.35)]" : "bg-neutral-600 hover:bg-neutral-500"
+                          item.is_available
+                            ? "bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.35)]"
+                            : "bg-neutral-600 hover:bg-neutral-500",
                         )}
-                        title={item.is_available ? "Available (Click to toggle)" : "Sold Out (Click to toggle)"}
+                        title={
+                          item.is_available
+                            ? "Available (Click to toggle)"
+                            : "Sold Out (Click to toggle)"
+                        }
                       >
                         <span
                           className={cn(
                             "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
-                            item.is_available ? "translate-x-5 rtl:-translate-x-5" : "translate-x-0 rtl:translate-x-0"
+                            item.is_available
+                              ? "translate-x-5 rtl:-translate-x-5"
+                              : "translate-x-0 rtl:translate-x-0",
                           )}
                         />
                       </button>
-                      <span className={cn(
-                        "text-[11px] font-black uppercase tracking-wider",
-                        item.is_available ? "text-emerald-500" : "text-muted-foreground"
-                      )}>
+                      <span
+                        className={cn(
+                          "text-[11px] font-black uppercase tracking-wider",
+                          item.is_available ? "text-emerald-500" : "text-muted-foreground",
+                        )}
+                      >
                         {item.is_available
-                          ? (lang === "ar" ? "متاح" : "Active")
-                          : (lang === "ar" ? "نفذت الكمية" : "Sold Out")}
+                          ? lang === "ar"
+                            ? "متاح"
+                            : "Active"
+                          : lang === "ar"
+                            ? "نفذت الكمية"
+                            : "Sold Out"}
                       </span>
                     </div>
 
@@ -964,9 +1025,7 @@ function StaffProductsPage() {
       {totalPages > 1 && (
         <div className="flex items-center justify-between rounded-2xl border border-border/60 glass-card px-4 py-3">
           <p className="text-xs text-muted-foreground">
-            {lang === "ar"
-              ? `صفحة ${page} من ${totalPages}`
-              : `Page ${page} of ${totalPages}`}
+            {lang === "ar" ? `صفحة ${page} من ${totalPages}` : `Page ${page} of ${totalPages}`}
           </p>
           <div className="flex items-center gap-2">
             <button

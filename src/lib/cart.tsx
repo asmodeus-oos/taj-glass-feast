@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import type { Item } from "./types";
 
@@ -30,7 +30,14 @@ function generateCartId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     try {
       return crypto.randomUUID();
-    } catch {}
+    } catch {
+      // Fall through to the entropy-based fallback below.
+    }
+  }
+  // Prefer crypto entropy; never rely on Math.random alone for identifiers.
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
   }
   return "cart-" + Date.now().toString(36) + "-" + Math.random().toString(36).substring(2, 9);
 }
@@ -68,6 +75,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [promo, setPromo] = useState<string | null>(null);
   const [customDiscount, setCustomDiscount] = useState<number | null>(null);
   const [lastRemovedLine, setLastRemovedLine] = useState<CartLine | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     try {
@@ -88,13 +96,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     window.localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ lines, orderType, promo, customDiscount })
+      JSON.stringify({ lines, orderType, promo, customDiscount }),
     );
   }, [lines, orderType, promo, customDiscount]);
 
+  // Clear the pending undo timer if the provider unmounts.
+  useEffect(
+    () => () => {
+      if (undoTimer.current) clearTimeout(undoTimer.current);
+    },
+    [],
+  );
+
   const value = useMemo<CartValue>(() => {
     const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
-    const rate = promo ? PROMOS[promo] ?? 0 : 0;
+    const rate = promo ? (PROMOS[promo] ?? 0) : 0;
     const discount =
       customDiscount !== null && customDiscount !== undefined
         ? Math.min(subtotal, customDiscount)
@@ -102,12 +118,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
     const isFreeDelivery = subtotal >= FREE_DELIVERY_THRESHOLD;
     const deliveryFee =
-      orderType === "delivery" && lines.length > 0 && !isFreeDelivery
-        ? DEFAULT_DELIVERY_FEE
-        : 0;
+      orderType === "delivery" && lines.length > 0 && !isFreeDelivery ? DEFAULT_DELIVERY_FEE : 0;
 
     const freeDeliveryRemaining = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
-    const freeDeliveryProgress = Math.min(100, Math.round((subtotal / FREE_DELIVERY_THRESHOLD) * 100));
+    const freeDeliveryProgress = Math.min(
+      100,
+      Math.round((subtotal / FREE_DELIVERY_THRESHOLD) * 100),
+    );
 
     return {
       lines,
@@ -145,11 +162,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         setLines((prev) => prev.map((l) => (l.lineId === lineId ? { ...l, ...patch } : l))),
       removeLine: (lineId) => {
         const target = lines.find((l) => l.lineId === lineId);
-        if (target) setLastRemovedLine(target);
+        if (target) {
+          setLastRemovedLine(target);
+          // The undo affordance is session-only: expire it so a stale entry
+          // never resurfaces after a refresh or a later cart change.
+          if (undoTimer.current) clearTimeout(undoTimer.current);
+          undoTimer.current = setTimeout(() => setLastRemovedLine(null), 8000);
+        }
         setLines((prev) => prev.filter((l) => l.lineId !== lineId));
       },
       lastRemovedLine,
       undoRemove: () => {
+        if (undoTimer.current) clearTimeout(undoTimer.current);
         if (lastRemovedLine) {
           setLines((prev) => [...prev, lastRemovedLine]);
           setLastRemovedLine(null);

@@ -2,12 +2,10 @@ import { Link, Outlet, createFileRoute, useLocation, useNavigate } from "@tansta
 import {
   FileText,
   FolderTree,
-  LayoutGrid,
   LogOut,
   Menu,
   Moon,
   Package,
-  Shield,
   ShoppingBag,
   Sun,
   Users,
@@ -22,10 +20,7 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/staff")({
   head: () => ({
-    meta: [
-      { title: "Staff Portal — Taj Mahal" },
-      { name: "robots", content: "noindex, nofollow" },
-    ],
+    meta: [{ title: "Staff Portal — Taj Mahal" }, { name: "robots", content: "noindex, nofollow" }],
   }),
   component: StaffRootLayout,
 });
@@ -93,11 +88,7 @@ function StaffShell() {
       <aside
         className={cn(
           "fixed inset-y-0 start-0 z-50 flex w-64 flex-col border-e border-border/70 glass-2 transition-transform duration-300 ease-in-out lg:static lg:translate-x-0",
-          sidebarOpen
-            ? "translate-x-0"
-            : dir === "rtl"
-            ? "translate-x-full"
-            : "-translate-x-full"
+          sidebarOpen ? "translate-x-0" : dir === "rtl" ? "translate-x-full" : "-translate-x-full",
         )}
       >
         {/* Sidebar Header */}
@@ -107,7 +98,9 @@ function StaffShell() {
               <Package className="size-5" />
             </div>
             <div>
-              <span className="text-sm font-black tracking-tight text-foreground">Staff Portal</span>
+              <span className="text-sm font-black tracking-tight text-foreground">
+                Staff Portal
+              </span>
               <p className="text-[10px] text-muted-foreground">Taj Mahal Damietta</p>
             </div>
           </div>
@@ -126,7 +119,9 @@ function StaffShell() {
             to="/admin"
             onClick={() => setSidebarOpen(false)}
             activeProps={{ className: "bg-accent text-accent-foreground shadow-sm" }}
-            inactiveProps={{ className: "text-muted-foreground hover:bg-background/80 hover:text-foreground" }}
+            inactiveProps={{
+              className: "text-muted-foreground hover:bg-background/80 hover:text-foreground",
+            }}
             className="tap flex items-center gap-3 rounded-2xl px-3.5 py-2.5 transition-colors"
           >
             <ShoppingBag className="size-4" />
@@ -137,7 +132,9 @@ function StaffShell() {
             to="/staff/products"
             onClick={() => setSidebarOpen(false)}
             activeProps={{ className: "bg-accent text-accent-foreground shadow-sm" }}
-            inactiveProps={{ className: "text-muted-foreground hover:bg-background/80 hover:text-foreground" }}
+            inactiveProps={{
+              className: "text-muted-foreground hover:bg-background/80 hover:text-foreground",
+            }}
             className="tap flex items-center gap-3 rounded-2xl px-3.5 py-2.5 transition-colors"
           >
             <Package className="size-4" />
@@ -148,7 +145,9 @@ function StaffShell() {
             to="/staff/categories"
             onClick={() => setSidebarOpen(false)}
             activeProps={{ className: "bg-accent text-accent-foreground shadow-sm" }}
-            inactiveProps={{ className: "text-muted-foreground hover:bg-background/80 hover:text-foreground" }}
+            inactiveProps={{
+              className: "text-muted-foreground hover:bg-background/80 hover:text-foreground",
+            }}
             className="tap flex items-center gap-3 rounded-2xl px-3.5 py-2.5 transition-colors"
           >
             <FolderTree className="size-4" />
@@ -160,7 +159,9 @@ function StaffShell() {
               to="/staff/audit"
               onClick={() => setSidebarOpen(false)}
               activeProps={{ className: "bg-accent text-accent-foreground shadow-sm" }}
-              inactiveProps={{ className: "text-muted-foreground hover:bg-background/80 hover:text-foreground" }}
+              inactiveProps={{
+                className: "text-muted-foreground hover:bg-background/80 hover:text-foreground",
+              }}
               className="tap flex items-center gap-3 rounded-2xl px-3.5 py-2.5 transition-colors"
             >
               <FileText className="size-4" />
@@ -173,7 +174,9 @@ function StaffShell() {
               to="/staff/team"
               onClick={() => setSidebarOpen(false)}
               activeProps={{ className: "bg-accent text-accent-foreground shadow-sm" }}
-              inactiveProps={{ className: "text-muted-foreground hover:bg-background/80 hover:text-foreground" }}
+              inactiveProps={{
+                className: "text-muted-foreground hover:bg-background/80 hover:text-foreground",
+              }}
               className="tap flex items-center gap-3 rounded-2xl px-3.5 py-2.5 transition-colors"
             >
               <Users className="size-4" />
@@ -190,7 +193,7 @@ function StaffShell() {
               <span
                 className={cn(
                   "inline-block rounded-md border px-2 py-0.5 text-[10px] font-black uppercase tracking-wider mt-1",
-                  roleBadgeColor
+                  roleBadgeColor,
                 )}
               >
                 {staffUser.role}
@@ -229,7 +232,11 @@ function StaffShell() {
               className="tap flex size-9 items-center justify-center rounded-xl border border-border bg-background/60 hover:bg-background"
               title="Toggle theme"
             >
-              {choice === "dark" ? <Moon className="size-4 text-accent-secondary" /> : <Sun className="size-4 text-accent" />}
+              {choice === "dark" ? (
+                <Moon className="size-4 text-accent-secondary" />
+              ) : (
+                <Sun className="size-4 text-accent" />
+              )}
             </button>
 
             {/* Language Switch */}

@@ -32,7 +32,7 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const body: InitiateRequest = await req.json();
-    const { orderId, paymentMethod, walletPhone, returnUrl } = body;
+    const { orderId, paymentMethod, walletPhone } = body;
 
     if (!orderId) {
       return new Response(JSON.stringify({ error: "Missing orderId" }), {
@@ -66,7 +66,7 @@ serve(async (req) => {
         {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
 
@@ -94,8 +94,7 @@ serve(async (req) => {
     const paymobOrder = await orderRes.json();
 
     // 4. Step 3: Payment Key Request
-    const integrationId =
-      paymentMethod === "wallet" ? walletIntegrationId : cardIntegrationId;
+    const integrationId = paymentMethod === "wallet" ? walletIntegrationId : cardIntegrationId;
 
     const [firstName, ...lastParts] = (order.customer_name || "Customer").split(" ");
     const lastName = lastParts.join(" ") || "Valued";
@@ -175,7 +174,7 @@ serve(async (req) => {
       {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+      },
     );
   } catch (err: any) {
     return new Response(
@@ -183,7 +182,7 @@ serve(async (req) => {
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+      },
     );
   }
 });

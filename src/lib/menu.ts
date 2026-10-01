@@ -12,7 +12,11 @@ const ITEM_SELECT = `
 `;
 
 export async function fetchBranch(slug: string): Promise<Branch> {
-  const { data, error } = await supabase.from("branches").select("*").eq("slug", slug).maybeSingle();
+  const { data, error } = await supabase
+    .from("branches")
+    .select("*")
+    .eq("slug", slug)
+    .maybeSingle();
   if (error) throw error;
   if (!data) throw new Error("branch-not-found");
   return data as unknown as Branch;
@@ -28,7 +32,7 @@ export async function fetchMenu(branchId: string): Promise<Category[]> {
     supabase
       .from("products" as any)
       .select(
-        "id, compare_at_price, kcal, protein_g, carbs_g, fat_g, serving_size, allergens, dietary_tags, spice_level, prep_time_min, badges, initial_rating, initial_rating_count, product_images(url, is_primary, sort_order)"
+        "id, compare_at_price, kcal, protein_g, carbs_g, fat_g, serving_size, allergens, dietary_tags, spice_level, prep_time_min, badges, initial_rating, initial_rating_count, product_images(url, is_primary, sort_order)",
       )
       .is("deleted_at", null)
       .eq("is_published", true),
@@ -68,8 +72,11 @@ export async function fetchMenu(branchId: string): Promise<Category[]> {
           serving_size: prod?.serving_size ?? null,
           rating: prod?.initial_rating ? Number(prod.initial_rating) : undefined,
           review_count: prod?.initial_rating_count ?? undefined,
-          gallery_images: gallery && gallery.length > 0 ? gallery : (item.image_url ? [item.image_url] : []),
-          item_variants: [...(item.item_variants ?? [])].sort((a, b) => a.sort_order - b.sort_order),
+          gallery_images:
+            gallery && gallery.length > 0 ? gallery : item.image_url ? [item.image_url] : [],
+          item_variants: [...(item.item_variants ?? [])].sort(
+            (a, b) => a.sort_order - b.sort_order,
+          ),
           option_groups: [...(item.option_groups ?? [])]
             .sort((a, b) => a.sort_order - b.sort_order)
             .map((group) => ({
@@ -98,9 +105,7 @@ export const menuQuery = (branchId: string | undefined) =>
 
 /** Flattens the menu into a searchable list of items with their category. */
 export function flattenItems(menu: Category[] | undefined) {
-  return (menu ?? []).flatMap((category) =>
-    category.items.map((item) => ({ item, category })),
-  );
+  return (menu ?? []).flatMap((category) => category.items.map((item) => ({ item, category })));
 }
 
 export function bestsellers(menu: Category[] | undefined): Item[] {

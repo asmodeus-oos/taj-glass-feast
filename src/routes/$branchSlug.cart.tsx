@@ -39,7 +39,10 @@ export const Route = createFileRoute("/$branchSlug/cart")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
-        { property: "og:url", content: `https://taj-glass-feast.lovable.app/${params.branchSlug}/cart` },
+        {
+          property: "og:url",
+          content: `https://taj-glass-feast.lovable.app/${params.branchSlug}/cart`,
+        },
         { name: "twitter:card", content: "summary" },
       ],
     };
@@ -80,7 +83,7 @@ function CartPage() {
         i.name_en.toLowerCase().includes("samosa") ||
         i.name_ar.includes("عصير") ||
         i.name_ar.includes("نان") ||
-        i.name_ar.includes("سمبوسة")
+        i.name_ar.includes("سمبوسة"),
     );
 
     return (drinksAndSides.length > 0 ? drinksAndSides : candidates).slice(0, 3);
@@ -155,10 +158,12 @@ function CartPage() {
           <span className="flex items-center gap-1.5 text-foreground">
             <Truck className="size-4 text-accent" />
             {cart.isFreeDelivery
-              ? (lang === "ar" ? "مبروك! حصلت على توصيل مجاني" : "You unlocked Free Delivery!")
-              : (lang === "ar"
-                  ? `أضف ${formatPrice(cart.freeDeliveryRemaining, lang)} للحصول على توصيل مجاني`
-                  : `Add ${formatPrice(cart.freeDeliveryRemaining, lang)} more for Free Delivery`)}
+              ? lang === "ar"
+                ? "مبروك! حصلت على توصيل مجاني"
+                : "You unlocked Free Delivery!"
+              : lang === "ar"
+                ? `أضف ${formatPrice(cart.freeDeliveryRemaining, lang)} للحصول على توصيل مجاني`
+                : `Add ${formatPrice(cart.freeDeliveryRemaining, lang)} more for Free Delivery`}
           </span>
           <span className="num font-extrabold text-accent">{cart.freeDeliveryProgress}%</span>
         </div>
@@ -171,7 +176,7 @@ function CartPage() {
               "h-full rounded-full transition-all",
               cart.isFreeDelivery
                 ? "bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.5)]"
-                : "bg-linear-to-r from-accent to-accent-secondary"
+                : "bg-linear-to-r from-accent to-accent-secondary",
             )}
           />
         </div>
@@ -206,7 +211,10 @@ function CartPage() {
         </h2>
         <ul className="space-y-3.5">
           {cart.lines.map((line) => (
-            <li key={line.lineId} className="glass-card flex gap-3.5 overflow-hidden rounded-2xl p-4 shadow-sm">
+            <li
+              key={line.lineId}
+              className="glass-card flex gap-3.5 overflow-hidden rounded-2xl p-4 shadow-sm"
+            >
               {line.image_url ? (
                 <img
                   src={line.image_url}
@@ -217,112 +225,121 @@ function CartPage() {
                   className="size-20 shrink-0 rounded-xl object-cover ring-1 ring-border"
                 />
               ) : null}
-            <div className="min-w-0 flex-1">
-              <div className="flex items-start justify-between gap-2">
-                <h3 className="font-bold text-base leading-tight">{pick(line, "name")}</h3>
-                <span className="num shrink-0 font-extrabold text-accent">
-                  {formatPrice(line.unitPrice * line.quantity, lang)}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {[
-                  lang === "ar" ? line.variantLabelAr : line.variantLabelEn,
-                  ...(lang === "ar" ? line.optionLabelsAr : line.optionLabelsEn),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-              {line.notes ? (
-                <p className="mt-1 text-xs italic text-muted-foreground bg-muted/40 rounded-sm px-2 py-0.5 w-fit">
-                  {line.notes}
-                </p>
-              ) : null}
-
-              <div className="mt-3 flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-1.5 rounded-full border border-border bg-background/50 px-2 py-0.5">
-                  <button
-                    type="button"
-                    aria-label="-"
-                    className="tap flex size-7 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
-                    onClick={() =>
-                      line.quantity > 1
-                        ? cart.updateLine(line.lineId, { quantity: line.quantity - 1 })
-                        : cart.removeLine(line.lineId)
-                    }
-                  >
-                    <Minus className="size-3.5" />
-                  </button>
-                  <span className="num w-7 text-center font-bold text-sm">{line.quantity}</span>
-                  <button
-                    type="button"
-                    aria-label="+"
-                    className="tap flex size-7 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
-                    onClick={() => cart.updateLine(line.lineId, { quantity: line.quantity + 1 })}
-                  >
-                    <Plus className="size-3.5" />
-                  </button>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="font-bold text-base leading-tight">{pick(line, "name")}</h3>
+                  <span className="num shrink-0 font-extrabold text-accent">
+                    {formatPrice(line.unitPrice * line.quantity, lang)}
+                  </span>
                 </div>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {[
+                    lang === "ar" ? line.variantLabelAr : line.variantLabelEn,
+                    ...(lang === "ar" ? line.optionLabelsAr : line.optionLabelsEn),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                {line.notes ? (
+                  <p className="mt-1 text-xs italic text-muted-foreground bg-muted/40 rounded-sm px-2 py-0.5 w-fit">
+                    {line.notes}
+                  </p>
+                ) : null}
 
-                {editingNoteId === line.lineId ? (
-                  <div className="flex items-center gap-1">
-                    <input
-                      type="text"
-                      value={noteText}
-                      onChange={(e) => setNoteText(e.target.value)}
-                      placeholder={lang === "ar" ? "ملاحظات التحضير…" : "Cooking notes…"}
-                      className="h-8 rounded-lg border border-border bg-background px-2.5 text-xs"
-                      autoFocus
-                    />
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-1.5 rounded-full border border-border bg-background/50 px-2 py-0.5">
                     <button
                       type="button"
-                      onClick={() => saveNote(line.lineId)}
-                      className="tap rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-accent-foreground"
+                      aria-label="-"
+                      className="tap flex size-7 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
+                      onClick={() =>
+                        line.quantity > 1
+                          ? cart.updateLine(line.lineId, { quantity: line.quantity - 1 })
+                          : cart.removeLine(line.lineId)
+                      }
                     >
-                      {lang === "ar" ? "حفظ" : "Save"}
+                      <Minus className="size-3.5" />
+                    </button>
+                    <span className="num w-7 text-center font-bold text-sm">{line.quantity}</span>
+                    <button
+                      type="button"
+                      aria-label="+"
+                      className="tap flex size-7 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
+                      onClick={() => cart.updateLine(line.lineId, { quantity: line.quantity + 1 })}
+                    >
+                      <Plus className="size-3.5" />
                     </button>
                   </div>
-                ) : (
+
+                  {editingNoteId === line.lineId ? (
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="text"
+                        value={noteText}
+                        onChange={(e) => setNoteText(e.target.value)}
+                        placeholder={lang === "ar" ? "ملاحظات التحضير…" : "Cooking notes…"}
+                        className="h-8 rounded-lg border border-border bg-background px-2.5 text-xs"
+                        autoFocus
+                      />
+                      <button
+                        type="button"
+                        onClick={() => saveNote(line.lineId)}
+                        className="tap rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-accent-foreground"
+                      >
+                        {lang === "ar" ? "حفظ" : "Save"}
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingNoteId(line.lineId);
+                        setNoteText(line.notes || "");
+                      }}
+                      className="tap flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      <MessageSquare className="size-3.5" />
+                      {line.notes
+                        ? lang === "ar"
+                          ? "تعديل الملاحظة"
+                          : "Edit note"
+                        : lang === "ar"
+                          ? "إضافة ملاحظة"
+                          : "Add note"}
+                    </button>
+                  )}
+
                   <button
                     type="button"
-                    onClick={() => {
-                      setEditingNoteId(line.lineId);
-                      setNoteText(line.notes || "");
-                    }}
                     className="tap flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+                    onClick={() => {
+                      const item = itemById(line.itemId);
+                      if (item) openEdit(item, line);
+                    }}
                   >
-                    <MessageSquare className="size-3.5" />
-                    {line.notes ? (lang === "ar" ? "تعديل الملاحظة" : "Edit note") : (lang === "ar" ? "إضافة ملاحظة" : "Add note")}
+                    <Pencil className="size-3.5" /> {t("edit")}
                   </button>
-                )}
 
-                <button
-                  type="button"
-                  className="tap flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
-                  onClick={() => {
-                    const item = itemById(line.itemId);
-                    if (item) openEdit(item, line);
-                  }}
-                >
-                  <Pencil className="size-3.5" /> {t("edit")}
-                </button>
-
-                <button
-                  type="button"
-                  className="tap flex items-center gap-1 text-xs font-semibold text-destructive/90 hover:text-destructive transition-colors ms-auto"
-                  onClick={() => cart.removeLine(line.lineId)}
-                >
-                  <Trash2 className="size-3.5" /> {t("remove")}
-                </button>
+                  <button
+                    type="button"
+                    className="tap flex items-center gap-1 text-xs font-semibold text-destructive/90 hover:text-destructive transition-colors ms-auto"
+                    onClick={() => cart.removeLine(line.lineId)}
+                  >
+                    <Trash2 className="size-3.5" /> {t("remove")}
+                  </button>
+                </div>
               </div>
-            </div>
-          </li>
-        ))}
-      </ul>
+            </li>
+          ))}
+        </ul>
       </div>
 
       {/* Upsell Carousel */}
       {upsellItems.length > 0 && (
-        <section className="rounded-3xl border border-accent/20 bg-accent/5 p-4" aria-labelledby="upsell-heading">
+        <section
+          className="rounded-3xl border border-accent/20 bg-accent/5 p-4"
+          aria-labelledby="upsell-heading"
+        >
           <div className="flex items-center gap-1.5 mb-3">
             <Sparkles className="size-4 text-accent" />
             <h2 id="upsell-heading" className="text-sm font-black text-foreground">
@@ -413,7 +430,9 @@ function CartPage() {
           label={t("deliveryFee")}
           value={
             cart.isFreeDelivery || cart.orderType !== "delivery"
-              ? (lang === "ar" ? "مجاني" : "FREE")
+              ? lang === "ar"
+                ? "مجاني"
+                : "FREE"
               : formatPrice(cart.deliveryFee, lang)
           }
           isGreen={cart.isFreeDelivery}

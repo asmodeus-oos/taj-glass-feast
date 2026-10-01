@@ -20,7 +20,7 @@ async function computeHmacSha512(message: string, secret: string): Promise<strin
     keyData,
     { name: "HMAC", hash: "SHA-512" },
     false,
-    ["sign"]
+    ["sign"],
   );
 
   const signature = await crypto.subtle.sign("HMAC", key, msgData);

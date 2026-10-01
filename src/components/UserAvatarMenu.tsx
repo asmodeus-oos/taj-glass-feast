@@ -34,7 +34,7 @@ interface UserAvatarMenuProps {
   branchSlug: string;
 }
 
-export function UserAvatarMenu({ branchSlug }: UserAvatarMenuProps) {
+export function UserAvatarMenu({ branchSlug: _branchSlug }: UserAvatarMenuProps) {
   const { lang, dir } = useI18n();
   const { staffUser, logout: staffLogout } = useStaffAuth();
   const [supabaseUser, setSupabaseUser] = useState<any>(null);
@@ -143,7 +143,7 @@ export function UserAvatarMenu({ branchSlug }: UserAvatarMenuProps) {
               "tap relative flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-full transition-all duration-200 active:scale-95 outline-none select-none",
               activeUser
                 ? "glass-2 border border-white/60 dark:border-white/20 shadow-md ring-2 ring-accent/30 hover:ring-accent"
-                : "hover:bg-black/5 dark:hover:bg-white/10"
+                : "hover:bg-black/5 dark:hover:bg-white/10",
             )}
           >
             {activeUser ? (
@@ -182,15 +182,13 @@ export function UserAvatarMenu({ branchSlug }: UserAvatarMenuProps) {
                   {supabaseUser?.user_metadata?.full_name || activeUser.email}
                 </p>
                 {supabaseUser?.user_metadata?.full_name && (
-                  <p className="truncate text-[10px] text-muted-foreground">
-                    {activeUser.email}
-                  </p>
+                  <p className="truncate text-[10px] text-muted-foreground">{activeUser.email}</p>
                 )}
                 <div className="flex items-center gap-1.5 mt-1">
                   <span
                     className={cn(
                       "inline-block rounded-md border px-2 py-0.5 text-[9px] font-black uppercase tracking-wider",
-                      roleBadgeStyle
+                      roleBadgeStyle,
                     )}
                   >
                     {role}
@@ -366,7 +364,9 @@ export function UserAvatarMenu({ branchSlug }: UserAvatarMenuProps) {
                 >
                   <div className="flex items-center gap-2.5">
                     <Shield className="size-3.5 text-accent transition-transform duration-150 group-hover:scale-110 group-focus:scale-110 group-data-[highlighted]:scale-110" />
-                    <span>{lang === "ar" ? "بوابة طاقم العمل والإدارة" : "Staff & Operations Portal"}</span>
+                    <span>
+                      {lang === "ar" ? "بوابة طاقم العمل والإدارة" : "Staff & Operations Portal"}
+                    </span>
                   </div>
                   <Key className="size-3 text-accent transition-transform duration-150 group-hover:scale-110 group-focus:scale-110 group-data-[highlighted]:scale-110" />
                 </a>

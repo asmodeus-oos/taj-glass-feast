@@ -55,8 +55,8 @@ export function ItemCard({
     Boolean(item.item_variants && item.item_variants.length > 1) ||
     Boolean(
       item.option_groups &&
-        item.option_groups.length > 0 &&
-        item.option_groups.some((g) => g.options && g.options.length > 0),
+      item.option_groups.length > 0 &&
+      item.option_groups.some((g) => g.options && g.options.length > 0),
     );
 
   // Compute discount percentage if compare_at_price exists
@@ -150,10 +150,11 @@ export function ItemCard({
     }
   };
 
-  // Estimated rating & prep time based on item attributes
-  const displayRating = item.rating ?? 4.8 + ((item.name_ar.charCodeAt(0) % 3) * 0.1);
-  const displayPrepTime = item.prep_time_min ?? 15 + (item.calories ? item.calories % 15 : 5);
-  const reviewCount = item.review_count ?? 64 + (item.name_ar.charCodeAt(0) % 80);
+  // Only real data is shown — never fabricate ratings, review counts or prep times.
+  const displayRating = typeof item.rating === "number" && item.rating > 0 ? item.rating : null;
+  const reviewCount =
+    typeof item.review_count === "number" && item.review_count > 0 ? item.review_count : null;
+  const displayPrepTime = item.prep_time_min ?? null;
 
   return (
     <motion.div
@@ -233,8 +234,12 @@ export function ItemCard({
                     "bg-gradient-to-r from-emerald-600 to-teal-600 text-white border-emerald-200/70 shadow-[0_4px_16px_rgba(16,185,129,0.65)]",
                 )}
               >
-                {badge === "bestseller" && <Flame className="size-3.5 fill-white text-white drop-shadow-xs" />}
-                {badge === "spicy" && <Flame className="size-3.5 fill-white text-white drop-shadow-xs" />}
+                {badge === "bestseller" && (
+                  <Flame className="size-3.5 fill-white text-white drop-shadow-xs" />
+                )}
+                {badge === "spicy" && (
+                  <Flame className="size-3.5 fill-white text-white drop-shadow-xs" />
+                )}
                 {badge === "new" && <Sparkles className="size-3.5 text-white drop-shadow-xs" />}
                 {badge === "vegetarian" && <Leaf className="size-3.5 text-white drop-shadow-xs" />}
                 <span className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">{t(badge)}</span>
@@ -249,11 +254,16 @@ export function ItemCard({
             aria-label={favorite ? "Remove favorite" : "Add favorite"}
             className="glass-2 specular-glow absolute top-3 end-3 z-10 flex size-9 items-center justify-center rounded-full border border-white/60 dark:border-white/20 bg-background/60 dark:bg-card/60 shadow-md backdrop-blur-xl transition-all duration-200 hover:scale-115 active:scale-90"
           >
-            <motion.div animate={{ scale: favorite ? [1, 1.3, 1] : 1 }} transition={{ duration: 0.25 }}>
+            <motion.div
+              animate={{ scale: favorite ? [1, 1.3, 1] : 1 }}
+              transition={{ duration: 0.25 }}
+            >
               <Heart
                 className={cn(
                   "size-4 transition-colors",
-                  favorite ? "fill-destructive text-destructive" : "text-foreground/80 hover:text-destructive",
+                  favorite
+                    ? "fill-destructive text-destructive"
+                    : "text-foreground/80 hover:text-destructive",
                 )}
               />
             </motion.div>
@@ -286,24 +296,34 @@ export function ItemCard({
         <div className="p-4 space-y-2">
           {/* Micro-Details Pill Bar */}
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-muted-foreground">
-            {/* Rating */}
-            <span className="flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-amber-700 dark:text-amber-400">
-              <Star className="size-3 fill-amber-500 text-amber-500" />
-              <span className="num font-black">{displayRating.toFixed(1)}</span>
-              <span className="text-[10px] text-muted-foreground/80">({reviewCount})</span>
-            </span>
+            {/* Rating — only shown when real review data exists */}
+            {displayRating != null ? (
+              <span className="flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-amber-700 dark:text-amber-400">
+                <Star className="size-3 fill-amber-500 text-amber-500" />
+                <span className="num font-black">{displayRating.toFixed(1)}</span>
+                {reviewCount != null ? (
+                  <span className="text-[10px] text-muted-foreground/80">({reviewCount})</span>
+                ) : null}
+              </span>
+            ) : null}
 
             {/* Prep Time */}
-            <span className="flex items-center gap-1">
-              <Clock className="size-3 text-accent" />
-              <span className="num">{displayPrepTime} {lang === "ar" ? "د" : "min"}</span>
-            </span>
+            {displayPrepTime != null ? (
+              <span className="flex items-center gap-1">
+                <Clock className="size-3 text-accent" />
+                <span className="num">
+                  {displayPrepTime} {lang === "ar" ? "د" : "min"}
+                </span>
+              </span>
+            ) : null}
 
             {/* Calories / Nutrition */}
             {item.calories ? (
               <span className="flex items-center gap-1">
                 <span>•</span>
-                <span className="num">{item.calories} {lang === "ar" ? "سعرة" : "kcal"}</span>
+                <span className="num">
+                  {item.calories} {lang === "ar" ? "سعرة" : "kcal"}
+                </span>
               </span>
             ) : null}
 

@@ -4,7 +4,6 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   Banknote,
   Bike,
-  Building2,
   Calendar,
   Check,
   CreditCard,
@@ -13,10 +12,8 @@ import {
   Phone,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Store,
   User,
-  Wallet,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -28,11 +25,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCart, type OrderType } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import { branchQuery } from "@/lib/menu";
-import {
-  getDeliveryZones,
-  getPaymentSettings,
-  placeOrder,
-} from "@/lib/orders.functions";
+import { getDeliveryZones, getPaymentSettings, placeOrder } from "@/lib/orders.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/$branchSlug/checkout")({
@@ -50,7 +43,10 @@ export const Route = createFileRoute("/$branchSlug/checkout")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
-        { property: "og:url", content: `https://taj-glass-feast.lovable.app/${params.branchSlug}/checkout` },
+        {
+          property: "og:url",
+          content: `https://taj-glass-feast.lovable.app/${params.branchSlug}/checkout`,
+        },
         { name: "twitter:card", content: "summary" },
       ],
     };
@@ -85,7 +81,7 @@ interface SavedAddress {
 
 function CheckoutPage() {
   const { branchSlug } = Route.useParams();
-  const { t, pick, lang, dir } = useI18n();
+  const { t, pick, lang } = useI18n();
   const cart = useCart();
   const navigate = useNavigate();
 
@@ -105,7 +101,9 @@ function CheckoutPage() {
 
   // Idempotency key per checkout session
   const [idempotencyKey] = useState(() =>
-    typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36)
+    typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : Math.random().toString(36),
   );
 
   // Saved addresses from localStorage
@@ -136,7 +134,9 @@ function CheckoutPage() {
   const [paymentReference, setPaymentReference] = useState("");
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
 
-  const [errors, setErrors] = useState<Partial<Record<"name" | "phone" | "area" | "address", string>>>({});
+  const [errors, setErrors] = useState<
+    Partial<Record<"name" | "phone" | "area" | "address", string>>
+  >({});
   const [submitting, setSubmitting] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [customerAuthOpen, setCustomerAuthOpen] = useState(false);
@@ -267,14 +267,14 @@ function CheckoutPage() {
     );
   }
 
-  const setField = (k: keyof typeof form) => (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
-  ) => {
-    setForm((f) => ({ ...f, [k]: e.target.value }));
-    if (errors[k as keyof typeof errors]) {
-      setErrors((prev) => ({ ...prev, [k]: undefined }));
-    }
-  };
+  const setField =
+    (k: keyof typeof form) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+      setForm((f) => ({ ...f, [k]: e.target.value }));
+      if (errors[k as keyof typeof errors]) {
+        setErrors((prev) => ({ ...prev, [k]: undefined }));
+      }
+    };
 
   const selectSavedAddress = (addr: SavedAddress) => {
     setForm((f) => ({
@@ -302,22 +302,31 @@ function CheckoutPage() {
 
     setErrors(errs);
     if (Object.keys(errs).length > 0) {
-      toast.error(lang === "ar" ? "يرجى استكمال البيانات المطلوبة" : "Please complete required fields");
+      toast.error(
+        lang === "ar" ? "يرجى استكمال البيانات المطلوبة" : "Please complete required fields",
+      );
       return;
     }
 
     // If manual wallet payment selected without receipt, warn customer
-    if (["vodafone_cash", "instapay", "orange_cash", "etisalat_cash", "we_pay"].includes(paymentMethod)) {
+    if (
+      ["vodafone_cash", "instapay", "orange_cash", "etisalat_cash", "we_pay"].includes(
+        paymentMethod,
+      )
+    ) {
       if (!senderWallet.trim()) {
-        toast.error(lang === "ar" ? "يرجى إدخال رقم المحفظة المحول منها" : "Please enter your sender wallet number");
+        toast.error(
+          lang === "ar"
+            ? "يرجى إدخال رقم المحفظة المحول منها"
+            : "Please enter your sender wallet number",
+        );
         return;
       }
     }
 
     setSubmitting(true);
     try {
-      const scheduledTimeValue =
-        scheduleType === "later" ? `Scheduled: ${scheduledSlot}` : "asap";
+      const scheduledTimeValue = scheduleType === "later" ? `Scheduled: ${scheduledSlot}` : "asap";
 
       const res = await submitOrderFn({
         data: {
@@ -411,7 +420,11 @@ function CheckoutPage() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start" noValidate>
+      <form
+        onSubmit={handleSubmit}
+        className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start"
+        noValidate
+      >
         <div className="space-y-5">
           {/* Order Type Selector */}
           <section className="glass-card rounded-3xl p-5 shadow-sm">
@@ -427,7 +440,7 @@ function CheckoutPage() {
                     "tap flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-3.5 text-xs font-bold transition-all",
                     cart.orderType === type
                       ? "border-accent bg-accent text-accent-foreground shadow-md scale-[1.02]"
-                      : "border-border/80 bg-background/50 text-muted-foreground hover:border-accent/40"
+                      : "border-border/80 bg-background/50 text-muted-foreground hover:border-accent/40",
                   )}
                 >
                   <Icon className="size-5" />
@@ -453,7 +466,7 @@ function CheckoutPage() {
                   "tap rounded-2xl border p-3 text-center text-xs font-bold transition-all",
                   scheduleType === "asap"
                     ? "border-accent bg-accent/15 text-accent ring-1 ring-accent"
-                    : "border-border/80 bg-background/50 text-muted-foreground hover:bg-background/80"
+                    : "border-border/80 bg-background/50 text-muted-foreground hover:bg-background/80",
                 )}
               >
                 {lang === "ar" ? "في أقرب وقت (30 - 45 دقيقة)" : "ASAP (30–45 min)"}
@@ -465,7 +478,7 @@ function CheckoutPage() {
                   "tap rounded-2xl border p-3 text-center text-xs font-bold transition-all",
                   scheduleType === "later"
                     ? "border-accent bg-accent/15 text-accent ring-1 ring-accent"
-                    : "border-border/80 bg-background/50 text-muted-foreground hover:bg-background/80"
+                    : "border-border/80 bg-background/50 text-muted-foreground hover:bg-background/80",
                 )}
               >
                 {lang === "ar" ? "جدولة الطلب لاحقاً اليوم" : "Schedule for later today"}
@@ -551,7 +564,9 @@ function CheckoutPage() {
                     className="tap inline-flex items-center gap-1.5 rounded-full border border-border bg-background/80 px-3 py-1 text-xs font-semibold text-foreground hover:border-accent hover:bg-accent/10 transition-all"
                   >
                     <MapPin className="size-3 text-accent" />
-                    <span>{addr.name} ({addr.area || "دمياط"})</span>
+                    <span>
+                      {addr.name} ({addr.area || "دمياط"})
+                    </span>
                   </button>
                 ))}
               </div>
@@ -602,12 +617,19 @@ function CheckoutPage() {
             {isDelivery && (
               <>
                 <Field label={t("area")} error={errors.area} id="area">
-                  <select id="area" value={form.area} onChange={setField("area")} className={inputClass}>
+                  <select
+                    id="area"
+                    value={form.area}
+                    onChange={setField("area")}
+                    className={inputClass}
+                  >
                     <option value="">{t("chooseArea")}</option>
                     {zones.map((z: any) => {
                       const label = lang === "ar" ? z.name_ar : z.name_en;
                       const feeText = cart.isFreeDelivery
-                        ? (lang === "ar" ? "(توصيل مجاني)" : "(Free Delivery)")
+                        ? lang === "ar"
+                          ? "(توصيل مجاني)"
+                          : "(Free Delivery)"
                         : `(+${formatPrice(z.delivery_fee, lang)})`;
                       return (
                         <option key={z.name_en} value={z.name_en}>
@@ -638,7 +660,11 @@ function CheckoutPage() {
                     onChange={(e) => setSaveThisAddress(e.target.checked)}
                     className="size-4 rounded-md accent-accent"
                   />
-                  <span>{lang === "ar" ? "حفظ هذا العنوان لطلباتي القادمة" : "Save this address for future orders"}</span>
+                  <span>
+                    {lang === "ar"
+                      ? "حفظ هذا العنوان لطلباتي القادمة"
+                      : "Save this address for future orders"}
+                  </span>
                 </label>
               </>
             )}
@@ -658,7 +684,9 @@ function CheckoutPage() {
           {/* Egyptian Payment Methods */}
           <section className="glass-card space-y-4 rounded-3xl p-5 shadow-sm">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-extrabold text-foreground">{lang === "ar" ? "طريقة الدفع" : "Payment Method"}</h2>
+              <h2 className="text-sm font-extrabold text-foreground">
+                {lang === "ar" ? "طريقة الدفع" : "Payment Method"}
+              </h2>
               <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
                 <ShieldCheck className="size-3.5" />
                 {lang === "ar" ? "دفع آمن 100%" : "100% Secure"}
@@ -676,7 +704,7 @@ function CheckoutPage() {
                     "tap flex items-center gap-3 rounded-2xl border p-3.5 text-start transition-all",
                     paymentMethod === "cod"
                       ? "border-accent bg-accent/15 ring-1 ring-accent"
-                      : "border-border/80 bg-background/50 hover:bg-background/80"
+                      : "border-border/80 bg-background/50 hover:bg-background/80",
                   )}
                 >
                   <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent/20 text-accent">
@@ -700,16 +728,20 @@ function CheckoutPage() {
                     "tap flex items-center gap-3 rounded-2xl border p-3.5 text-start transition-all",
                     paymentMethod === "vodafone_cash"
                       ? "border-rose-500 bg-rose-500/15 ring-1 ring-rose-500"
-                      : "border-border/80 bg-background/50 hover:bg-background/80"
+                      : "border-border/80 bg-background/50 hover:bg-background/80",
                   )}
                 >
                   <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-rose-500/20 text-rose-500 font-black text-sm">
                     VF
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-extrabold text-foreground">فودافون كاش (Vodafone Cash)</p>
+                    <p className="text-xs font-extrabold text-foreground">
+                      فودافون كاش (Vodafone Cash)
+                    </p>
                     <p className="text-[11px] text-muted-foreground truncate">
-                      {lang === "ar" ? "تحويل فوري + رفع إشعار" : "Direct wallet transfer + receipt"}
+                      {lang === "ar"
+                        ? "تحويل فوري + رفع إشعار"
+                        : "Direct wallet transfer + receipt"}
                     </p>
                   </div>
                 </button>
@@ -724,7 +756,7 @@ function CheckoutPage() {
                     "tap flex items-center gap-3 rounded-2xl border p-3.5 text-start transition-all",
                     paymentMethod === "instapay"
                       ? "border-purple-500 bg-purple-500/15 ring-1 ring-purple-500"
-                      : "border-border/80 bg-background/50 hover:bg-background/80"
+                      : "border-border/80 bg-background/50 hover:bg-background/80",
                   )}
                 >
                   <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-purple-500/20 text-purple-500 font-black text-sm">
@@ -748,7 +780,7 @@ function CheckoutPage() {
                     "tap flex items-center gap-3 rounded-2xl border p-3.5 text-start transition-all",
                     paymentMethod === "card"
                       ? "border-blue-500 bg-blue-500/15 ring-1 ring-blue-500"
-                      : "border-border/80 bg-background/50 hover:bg-background/80"
+                      : "border-border/80 bg-background/50 hover:bg-background/80",
                   )}
                 >
                   <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-500/20 text-blue-500">
@@ -756,7 +788,9 @@ function CheckoutPage() {
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-extrabold text-foreground">
-                      {lang === "ar" ? "بطاقة بنكية (فيزا / ماستركارد / ميزة)" : "Card / Meeza (Paymob)"}
+                      {lang === "ar"
+                        ? "بطاقة بنكية (فيزا / ماستركارد / ميزة)"
+                        : "Card / Meeza (Paymob)"}
                     </p>
                     <p className="text-[11px] text-muted-foreground truncate">
                       {lang === "ar" ? "دفع إلكتروني فوري ومشفر" : "Online 3D-Secure checkout"}
@@ -774,14 +808,16 @@ function CheckoutPage() {
                     "tap flex items-center gap-3 rounded-2xl border p-3.5 text-start transition-all",
                     paymentMethod === "orange_cash"
                       ? "border-orange-500 bg-orange-500/15 ring-1 ring-orange-500"
-                      : "border-border/80 bg-background/50 hover:bg-background/80"
+                      : "border-border/80 bg-background/50 hover:bg-background/80",
                   )}
                 >
                   <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-orange-500/20 text-orange-500 font-black text-sm">
                     OC
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-extrabold text-foreground">أورانج كاش (Orange Cash)</p>
+                    <p className="text-xs font-extrabold text-foreground">
+                      أورانج كاش (Orange Cash)
+                    </p>
                     <p className="text-[11px] text-muted-foreground truncate">
                       {lang === "ar" ? "تحويل يدوي لمحفظة أورانج" : "Manual wallet transfer"}
                     </p>
@@ -798,14 +834,16 @@ function CheckoutPage() {
                     "tap flex items-center gap-3 rounded-2xl border p-3.5 text-start transition-all",
                     paymentMethod === "etisalat_cash"
                       ? "border-emerald-500 bg-emerald-500/15 ring-1 ring-emerald-500"
-                      : "border-border/80 bg-background/50 hover:bg-background/80"
+                      : "border-border/80 bg-background/50 hover:bg-background/80",
                   )}
                 >
                   <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-500 font-black text-sm">
                     EC
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-extrabold text-foreground">اتصالات كاش (Etisalat Cash)</p>
+                    <p className="text-xs font-extrabold text-foreground">
+                      اتصالات كاش (Etisalat Cash)
+                    </p>
                     <p className="text-[11px] text-muted-foreground truncate">
                       {lang === "ar" ? "تحويل لمحفظة اتصالات" : "Manual wallet transfer"}
                     </p>
@@ -822,7 +860,7 @@ function CheckoutPage() {
                     "tap flex items-center gap-3 rounded-2xl border p-3.5 text-start transition-all",
                     paymentMethod === "we_pay"
                       ? "border-indigo-500 bg-indigo-500/15 ring-1 ring-indigo-500"
-                      : "border-border/80 bg-background/50 hover:bg-background/80"
+                      : "border-border/80 bg-background/50 hover:bg-background/80",
                   )}
                 >
                   <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-500 font-black text-sm">
@@ -844,7 +882,11 @@ function CheckoutPage() {
                 method="vodafone_cash"
                 title="Vodafone Cash"
                 targetIdentifier={vodafoneNumber}
-                identifierLabel={lang === "ar" ? "رقم فودافون كاش الخاص بالمطعم" : "Restaurant Vodafone Cash Number"}
+                identifierLabel={
+                  lang === "ar"
+                    ? "رقم فودافون كاش الخاص بالمطعم"
+                    : "Restaurant Vodafone Cash Number"
+                }
                 amount={dynamicTotal}
                 senderWallet={senderWallet}
                 setSenderWallet={setSenderWallet}
@@ -860,7 +902,11 @@ function CheckoutPage() {
                 method="instapay"
                 title="InstaPay"
                 targetIdentifier={instapayHandle}
-                identifierLabel={lang === "ar" ? "عنوان الدفع اللحظي (IPA / Handle)" : "InstaPay Payment Address / Handle"}
+                identifierLabel={
+                  lang === "ar"
+                    ? "عنوان الدفع اللحظي (IPA / Handle)"
+                    : "InstaPay Payment Address / Handle"
+                }
                 amount={dynamicTotal}
                 senderWallet={senderWallet}
                 setSenderWallet={setSenderWallet}
@@ -876,7 +922,9 @@ function CheckoutPage() {
                 method="orange_cash"
                 title="Orange Cash"
                 targetIdentifier={vodafoneNumber}
-                identifierLabel={lang === "ar" ? "رقم محفظة أورانج كاش" : "Restaurant Orange Cash Number"}
+                identifierLabel={
+                  lang === "ar" ? "رقم محفظة أورانج كاش" : "Restaurant Orange Cash Number"
+                }
                 amount={dynamicTotal}
                 senderWallet={senderWallet}
                 setSenderWallet={setSenderWallet}
@@ -892,7 +940,9 @@ function CheckoutPage() {
                 method="etisalat_cash"
                 title="Etisalat Cash"
                 targetIdentifier={vodafoneNumber}
-                identifierLabel={lang === "ar" ? "رقم محفظة اتصالات كاش" : "Restaurant Etisalat Cash Number"}
+                identifierLabel={
+                  lang === "ar" ? "رقم محفظة اتصالات كاش" : "Restaurant Etisalat Cash Number"
+                }
                 amount={dynamicTotal}
                 senderWallet={senderWallet}
                 setSenderWallet={setSenderWallet}
@@ -923,7 +973,11 @@ function CheckoutPage() {
               <div className="rounded-2xl border border-blue-500/30 bg-blue-500/10 p-4 text-xs">
                 <div className="flex items-center gap-2 font-bold text-foreground mb-1">
                   <CreditCard className="size-4 text-blue-500" />
-                  <span>{lang === "ar" ? "بوابة الدفع الإلكتروني Paymob" : "Paymob Egyptian Payment Gateway"}</span>
+                  <span>
+                    {lang === "ar"
+                      ? "بوابة الدفع الإلكتروني Paymob"
+                      : "Paymob Egyptian Payment Gateway"}
+                  </span>
                 </div>
                 <p className="text-muted-foreground leading-relaxed">
                   {lang === "ar"
@@ -939,7 +993,9 @@ function CheckoutPage() {
         <aside className="glass-2 specular-glow space-y-3.5 p-5 rounded-3xl shadow-xl lg:sticky lg:top-[90px]">
           <div className="flex items-center justify-between border-b border-border/70 pb-3">
             <h2 className="text-base font-extrabold text-foreground">{t("orderSummary")}</h2>
-            <span className="text-xs font-bold text-muted-foreground">{cart.count} {t("items")}</span>
+            <span className="text-xs font-bold text-muted-foreground">
+              {cart.count} {t("items")}
+            </span>
           </div>
 
           <ul className="max-h-56 space-y-2 overflow-y-auto text-xs pe-1">
@@ -948,7 +1004,9 @@ function CheckoutPage() {
                 <span className="min-w-0 truncate text-foreground font-medium">
                   <span className="num font-bold text-accent">{l.quantity}×</span> {pick(l, "name")}
                 </span>
-                <span className="num shrink-0 font-bold">{formatPrice(l.unitPrice * l.quantity, lang)}</span>
+                <span className="num shrink-0 font-bold">
+                  {formatPrice(l.unitPrice * l.quantity, lang)}
+                </span>
               </li>
             ))}
           </ul>
@@ -962,7 +1020,9 @@ function CheckoutPage() {
               label={t("deliveryFee")}
               value={
                 cart.isFreeDelivery || !isDelivery
-                  ? (lang === "ar" ? "مجاني" : "FREE")
+                  ? lang === "ar"
+                    ? "مجاني"
+                    : "FREE"
                   : formatPrice(zoneFee, lang)
               }
               isGreen={cart.isFreeDelivery || !isDelivery}
@@ -984,7 +1044,11 @@ function CheckoutPage() {
 
           <p className="text-center text-[11px] text-muted-foreground flex items-center justify-center gap-1">
             <Lock className="size-3 text-accent" />
-            <span>{lang === "ar" ? "طلب آمن ومحمي بدون أي رسوم خفية" : "Secure ordering, zero hidden fees"}</span>
+            <span>
+              {lang === "ar"
+                ? "طلب آمن ومحمي بدون أي رسوم خفية"
+                : "Secure ordering, zero hidden fees"}
+            </span>
           </p>
         </aside>
       </form>
@@ -1024,7 +1088,12 @@ function Row({ label, value, isGreen }: { label: string; value: string; isGreen?
   return (
     <div className="flex justify-between">
       <span className="text-muted-foreground">{label}</span>
-      <span className={cn("num font-semibold", isGreen && "text-emerald-600 dark:text-emerald-400 font-bold")}>
+      <span
+        className={cn(
+          "num font-semibold",
+          isGreen && "text-emerald-600 dark:text-emerald-400 font-bold",
+        )}
+      >
         {value}
       </span>
     </div>

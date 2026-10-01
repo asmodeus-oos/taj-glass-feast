@@ -63,11 +63,13 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
     item.gallery_images && item.gallery_images.length > 0
       ? item.gallery_images
       : item.image_url
-      ? [item.image_url]
-      : [];
+        ? [item.image_url]
+        : [];
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
-  const [variantId, setVariantId] = useState<string | null>(editing?.line.variantId ?? defaultVariant);
+  const [variantId, setVariantId] = useState<string | null>(
+    editing?.line.variantId ?? defaultVariant,
+  );
   const [optionIds, setOptionIds] = useState<string[]>(editing?.line.optionIds ?? []);
   const [quantity, setQuantity] = useState(editing?.line.quantity ?? 1);
   const [notes, setNotes] = useState(editing?.line.notes ?? "");
@@ -76,7 +78,9 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
     // Preselect the default option of each required single-choice group.
     if (editing) return;
     const preset = item.option_groups
-      .filter((g) => g.is_required && (g.max_select === 1 || g.min_select > 0) && g.options.length > 0)
+      .filter(
+        (g) => g.is_required && (g.max_select === 1 || g.min_select > 0) && g.options.length > 0,
+      )
       .map((g) => {
         const def = g.options.find((o: any) => o.is_default);
         return def ? def.id : g.options[0]!.id;
@@ -90,7 +94,9 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
   );
 
   const missingRequired = item.option_groups.some(
-    (g) => g.is_required && g.options.filter((o) => optionIds.includes(o.id)).length < Math.max(1, g.min_select),
+    (g) =>
+      g.is_required &&
+      g.options.filter((o) => optionIds.includes(o.id)).length < Math.max(1, g.min_select),
   );
 
   const toggleOption = (
@@ -98,7 +104,7 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
     optionId: string,
     max: number,
     isRequired: boolean,
-    options: string[]
+    options: string[],
   ) => {
     setOptionIds((prev) => {
       // In a single-choice required group (e.g. choose drink for Family Feast),
@@ -118,7 +124,9 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
   const submit = () => {
     if (!item.is_available) return;
     const variant = item.item_variants.find((v) => v.id === variantId) ?? null;
-    const selected = item.option_groups.flatMap((g) => g.options).filter((o) => optionIds.includes(o.id));
+    const selected = item.option_groups
+      .flatMap((g) => g.options)
+      .filter((o) => optionIds.includes(o.id));
     const payload = {
       itemId: item.id,
       name_ar: item.name_ar,
@@ -168,7 +176,7 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
                 onClick={() => setActiveImageIdx(idx)}
                 className={cn(
                   "size-2.5 rounded-full transition-all",
-                  activeImageIdx === idx ? "w-6 bg-accent shadow-sm" : "bg-white/60 hover:bg-white"
+                  activeImageIdx === idx ? "w-6 bg-accent shadow-sm" : "bg-white/60 hover:bg-white",
                 )}
                 aria-label={`View photo ${idx + 1}`}
               />
@@ -189,7 +197,9 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5">
         <div className="space-y-2">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="text-xl font-black tracking-tight text-foreground">{pick(item, "name")}</h2>
+            <h2 className="text-xl font-black tracking-tight text-foreground">
+              {pick(item, "name")}
+            </h2>
             <div className="flex flex-col items-end shrink-0">
               <span className="num text-lg font-black text-accent">
                 {formatPrice(unitPrice, lang)}
@@ -203,14 +213,19 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
           </div>
 
           {pick(item, "description") ? (
-            <p className="text-sm leading-relaxed text-muted-foreground">{pick(item, "description")}</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {pick(item, "description")}
+            </p>
           ) : null}
 
           {/* Dietary Tags */}
           {item.dietary_tags && item.dietary_tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5 pt-1">
               {item.dietary_tags.map((tag) => (
-                <span key={tag} className="rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-[10px] font-black text-accent uppercase">
+                <span
+                  key={tag}
+                  className="rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-[10px] font-black text-accent uppercase"
+                >
                   {tag.replace("_", " ")}
                 </span>
               ))}
@@ -218,23 +233,39 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
           )}
 
           {/* Nutrition Macros Pills */}
-          {(item.calories || item.protein_g || item.carbs_g || item.fat_g) ? (
+          {item.calories || item.protein_g || item.carbs_g || item.fat_g ? (
             <div className="grid grid-cols-4 gap-2 rounded-2xl border border-border/60 glass-1 p-2.5 text-center mt-2">
               <div>
-                <span className="block text-[9px] uppercase font-bold text-muted-foreground">{lang === "ar" ? "سعرات" : "Calories"}</span>
-                <span className="num text-xs font-black text-foreground">{item.calories ?? "—"}</span>
+                <span className="block text-[9px] uppercase font-bold text-muted-foreground">
+                  {lang === "ar" ? "سعرات" : "Calories"}
+                </span>
+                <span className="num text-xs font-black text-foreground">
+                  {item.calories ?? "—"}
+                </span>
               </div>
               <div>
-                <span className="block text-[9px] uppercase font-bold text-muted-foreground">{lang === "ar" ? "بروتين" : "Protein"}</span>
-                <span className="num text-xs font-black text-foreground">{item.protein_g ? `${item.protein_g}g` : "—"}</span>
+                <span className="block text-[9px] uppercase font-bold text-muted-foreground">
+                  {lang === "ar" ? "بروتين" : "Protein"}
+                </span>
+                <span className="num text-xs font-black text-foreground">
+                  {item.protein_g ? `${item.protein_g}g` : "—"}
+                </span>
               </div>
               <div>
-                <span className="block text-[9px] uppercase font-bold text-muted-foreground">{lang === "ar" ? "كارب" : "Carbs"}</span>
-                <span className="num text-xs font-black text-foreground">{item.carbs_g ? `${item.carbs_g}g` : "—"}</span>
+                <span className="block text-[9px] uppercase font-bold text-muted-foreground">
+                  {lang === "ar" ? "كارب" : "Carbs"}
+                </span>
+                <span className="num text-xs font-black text-foreground">
+                  {item.carbs_g ? `${item.carbs_g}g` : "—"}
+                </span>
               </div>
               <div>
-                <span className="block text-[9px] uppercase font-bold text-muted-foreground">{lang === "ar" ? "دهون" : "Fat"}</span>
-                <span className="num text-xs font-black text-foreground">{item.fat_g ? `${item.fat_g}g` : "—"}</span>
+                <span className="block text-[9px] uppercase font-bold text-muted-foreground">
+                  {lang === "ar" ? "دهون" : "Fat"}
+                </span>
+                <span className="num text-xs font-black text-foreground">
+                  {item.fat_g ? `${item.fat_g}g` : "—"}
+                </span>
               </div>
             </div>
           ) : null}
@@ -242,7 +273,9 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
           {/* Allergens Warning Alert */}
           {item.allergens && item.allergens.length > 0 && (
             <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-500 font-medium">
-              <span className="font-bold me-1.5">{lang === "ar" ? "⚠️ مسببات حساسية:" : "⚠️ Contains Allergens:"}</span>
+              <span className="font-bold me-1.5">
+                {lang === "ar" ? "⚠️ مسببات حساسية:" : "⚠️ Contains Allergens:"}
+              </span>
               <span>{item.allergens.join(", ")}</span>
             </div>
           )}
@@ -274,7 +307,12 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
                   >
                     <span>{pick(v, "name")}</span>
                     {v.price_delta ? (
-                      <span className={cn("num text-xs font-extrabold", active ? "text-accent-foreground" : "text-accent")}>
+                      <span
+                        className={cn(
+                          "num text-xs font-extrabold",
+                          active ? "text-accent-foreground" : "text-accent",
+                        )}
+                      >
                         +{formatPrice(v.price_delta, lang)}
                       </span>
                     ) : null}
@@ -290,10 +328,14 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
           <fieldset key={group.id} className="space-y-2.5">
             <legend className="text-sm font-extrabold flex items-center justify-between text-foreground">
               <span>{pick(group, "name")}</span>
-              <span className={cn(
-                "text-xs px-2 py-0.5 rounded-full font-bold",
-                group.is_required ? "bg-accent/10 text-accent font-black" : "bg-muted text-muted-foreground"
-              )}>
+              <span
+                className={cn(
+                  "text-xs px-2 py-0.5 rounded-full font-bold",
+                  group.is_required
+                    ? "bg-accent/10 text-accent font-black"
+                    : "bg-muted text-muted-foreground",
+                )}
+              >
                 {group.is_required
                   ? t("required")
                   : group.max_select > 1
@@ -316,7 +358,7 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
                         o.id,
                         group.max_select || 1,
                         Boolean(group.is_required),
-                        ids
+                        ids,
                       )
                     }
                     className={cn(
@@ -333,7 +375,7 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
                           isRadio ? "rounded-full" : "rounded-md",
                           active
                             ? "border-accent bg-accent text-accent-foreground"
-                            : "border-border bg-background/50"
+                            : "border-border bg-background/50",
                         )}
                       >
                         {active ? (
@@ -405,10 +447,12 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
             {!item.is_available
               ? t("unavailable")
               : missingRequired
-              ? (lang === "ar" ? "يرجى تحديد الخيارات المطلوبة" : "Please select required options")
-              : editing
-              ? t("updateItem")
-              : t("addToCart")}
+                ? lang === "ar"
+                  ? "يرجى تحديد الخيارات المطلوبة"
+                  : "Please select required options"
+                : editing
+                  ? t("updateItem")
+                  : t("addToCart")}
           </span>
           <span className="num text-sm font-black">{formatPrice(unitPrice * quantity, lang)}</span>
         </button>

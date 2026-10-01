@@ -46,7 +46,9 @@ export async function getAuthenticatedStaffUser(): Promise<{ userId: string; rol
     const { getRequest } = await import("@tanstack/react-start/server");
     const req = getRequest();
     authHeader = req?.headers?.get?.("authorization") || null;
-  } catch {}
+  } catch {
+    // Request context is unavailable (e.g. direct invocation); treat as unauthenticated.
+  }
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     throw new Error("Unauthorized: Staff authentication required");

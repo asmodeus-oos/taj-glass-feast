@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Banknote,
   Bike,
@@ -9,16 +9,13 @@ import {
   CheckCircle2,
   ChefHat,
   Clock,
-  ExternalLink,
   MapPin,
   MessageCircle,
   PackageCheck,
-  Receipt,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
 
 import { useI18n } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
@@ -40,8 +37,6 @@ export const Route = createFileRoute("/$branchSlug/order/$orderId")({
   }),
   component: OrderTrackingPage,
 });
-
-type OrderStatus = "received" | "confirmed" | "preparing" | "out_for_delivery" | "delivered" | "cancelled";
 
 const TIMELINE_STEPS = [
   { key: "received", icon: ShoppingBag, label_ar: "تم الاستلام", label_en: "Received" },
@@ -72,7 +67,7 @@ function getStepIndex(status: string): number {
 
 function OrderTrackingPage() {
   const { branchSlug, orderId } = Route.useParams();
-  const { t, pick, lang, dir } = useI18n();
+  const { t, pick, lang } = useI18n();
   const queryClient = useQueryClient();
   const fetchOrder = useServerFn(getOrder);
 
@@ -102,7 +97,7 @@ function OrderTrackingPage() {
         },
         () => {
           queryClient.invalidateQueries({ queryKey: ["order", orderId] });
-        }
+        },
       )
       .on(
         "postgres_changes",
@@ -114,7 +109,7 @@ function OrderTrackingPage() {
         },
         () => {
           queryClient.invalidateQueries({ queryKey: ["order", orderId] });
-        }
+        },
       )
       .subscribe();
 
@@ -150,7 +145,6 @@ function OrderTrackingPage() {
   }
 
   const currentStep = getStepIndex(o.status || "received");
-  const isCancelled = o.status === "cancelled";
 
   // Formatted Payment Method Label
   const paymentLabels: Record<string, string> = {
@@ -219,9 +213,7 @@ function OrderTrackingPage() {
           ) : o.payment_status === "paid" ? (
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
               <ShieldCheck className="size-4" />
-              <span>
-                {lang === "ar" ? "تم التحقق من الدفع بنجاح" : "Payment Verified & Paid"}
-              </span>
+              <span>{lang === "ar" ? "تم التحقق من الدفع بنجاح" : "Payment Verified & Paid"}</span>
             </div>
           ) : (
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background/80 px-4 py-1.5 text-xs font-bold text-muted-foreground">
@@ -267,8 +259,8 @@ function OrderTrackingPage() {
                     isCurrent
                       ? "border-accent bg-accent text-accent-foreground ring-4 ring-accent/20 scale-110 shadow-md"
                       : isCompleted
-                      ? "border-accent bg-accent/20 text-accent"
-                      : "border-border bg-background text-muted-foreground"
+                        ? "border-accent bg-accent/20 text-accent"
+                        : "border-border bg-background text-muted-foreground",
                   )}
                 >
                   <Icon className="size-4" />
@@ -279,8 +271,8 @@ function OrderTrackingPage() {
                     isCurrent
                       ? "text-accent font-black"
                       : isCompleted
-                      ? "text-foreground"
-                      : "text-muted-foreground"
+                        ? "text-foreground"
+                        : "text-muted-foreground",
                   )}
                 >
                   {lang === "ar" ? step.label_ar : step.label_en}
@@ -350,7 +342,8 @@ function OrderTrackingPage() {
               <div className="flex items-center gap-1.5 text-muted-foreground">
                 <MapPin className="size-3.5 text-accent" />
                 <span className="font-semibold text-foreground truncate max-w-xs">
-                  {o.area ? `${o.area} — ` : ""}{o.address || "New Damietta"}
+                  {o.area ? `${o.area} — ` : ""}
+                  {o.address || "New Damietta"}
                 </span>
               </div>
             </div>
@@ -413,7 +406,7 @@ function OrderTrackingPage() {
       <div className="flex flex-col sm:flex-row gap-3 pt-2">
         <a
           href={`https://wa.me/201023456789?text=${encodeURIComponent(
-            `مرحباً مطعم تاج محل، استفسار بخصوص الطلب رقم #${o.order_number}`
+            `مرحباً مطعم تاج محل، استفسار بخصوص الطلب رقم #${o.order_number}`,
           )}`}
           target="_blank"
           rel="noopener noreferrer"

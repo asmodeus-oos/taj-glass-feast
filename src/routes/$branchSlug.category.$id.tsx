@@ -73,7 +73,9 @@ function CategoryPage() {
       ) : category ? (
         <>
           <div className="flex flex-col gap-1 border-b border-border/50 pb-4">
-            <h1 className="text-2xl sm:text-3xl font-black text-foreground">{pick(category, "name")}</h1>
+            <h1 className="text-2xl sm:text-3xl font-black text-foreground">
+              {pick(category, "name")}
+            </h1>
             <p className="text-sm text-muted-foreground font-medium">
               {lang === "ar"
                 ? `تصفح أشهى أطباق ومأكولات قسم ${pick(category, "name")} في مطعم تاج محل`

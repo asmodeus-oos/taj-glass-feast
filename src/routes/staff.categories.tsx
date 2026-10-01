@@ -1,14 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  ArrowDown,
-  ArrowUp,
-  Edit2,
-  FolderTree,
-  Image as ImageIcon,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, Edit2, FolderTree, Plus, Trash2, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -20,9 +11,7 @@ import {
   getStaffCategories,
   reorderStaffCategories,
   updateStaffCategory,
-  uploadStaffProductImage,
 } from "@/lib/staff-products.functions";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/staff/categories")({
   head: () => ({
@@ -35,7 +24,7 @@ export const Route = createFileRoute("/staff/categories")({
 });
 
 function StaffCategoriesPage() {
-  const { lang, dir } = useI18n();
+  const { lang } = useI18n();
   const { staffUser } = useStaffAuth();
   const p = staffUser?.permissions;
 
@@ -127,7 +116,7 @@ function StaffCategoriesPage() {
     const confirmed = window.confirm(
       lang === "ar"
         ? `هل أنت متأكد من حذف قسم "${name}"؟`
-        : `Are you sure you want to delete category "${name}"?`
+        : `Are you sure you want to delete category "${name}"?`,
     );
     if (!confirmed) return;
 
@@ -220,9 +209,15 @@ function StaffCategoriesPage() {
             <thead className="border-b border-border/60 bg-muted/20 text-muted-foreground">
               <tr>
                 <th className="p-4 text-start font-bold">#</th>
-                <th className="p-4 text-start font-bold">{lang === "ar" ? "الاسم بالعربية" : "Arabic Name"}</th>
-                <th className="p-4 text-start font-bold">{lang === "ar" ? "الاسم بالإنجليزية" : "English Name"}</th>
-                <th className="p-4 text-center font-bold">{lang === "ar" ? "الترتيب" : "Reorder"}</th>
+                <th className="p-4 text-start font-bold">
+                  {lang === "ar" ? "الاسم بالعربية" : "Arabic Name"}
+                </th>
+                <th className="p-4 text-start font-bold">
+                  {lang === "ar" ? "الاسم بالإنجليزية" : "English Name"}
+                </th>
+                <th className="p-4 text-center font-bold">
+                  {lang === "ar" ? "الترتيب" : "Reorder"}
+                </th>
                 <th className="p-4 text-end font-bold">{lang === "ar" ? "إجراءات" : "Actions"}</th>
               </tr>
             </thead>
@@ -294,8 +289,12 @@ function StaffCategoriesPage() {
             <div className="flex items-center justify-between border-b border-border/60 pb-3">
               <h3 className="text-sm font-black text-foreground">
                 {editingCategory
-                  ? lang === "ar" ? "تعديل القسم" : "Edit Category"
-                  : lang === "ar" ? "إضافة قسم جديد" : "New Category"}
+                  ? lang === "ar"
+                    ? "تعديل القسم"
+                    : "Edit Category"
+                  : lang === "ar"
+                    ? "إضافة قسم جديد"
+                    : "New Category"}
               </h3>
               <button
                 type="button"
@@ -336,7 +335,9 @@ function StaffCategoriesPage() {
 
               <div className="space-y-1">
                 <label className="text-xs font-bold text-foreground">
-                  {lang === "ar" ? "رابط أيقونة أو صورة القسم (اختياري)" : "Image/Icon URL (Optional)"}
+                  {lang === "ar"
+                    ? "رابط أيقونة أو صورة القسم (اختياري)"
+                    : "Image/Icon URL (Optional)"}
                 </label>
                 <input
                   type="url"

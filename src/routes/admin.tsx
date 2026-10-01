@@ -1,33 +1,19 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import {
-  AlertTriangle,
   ArrowLeft,
-  Banknote,
-  Bike,
-  Check,
-  CheckCircle2,
-  ChefHat,
   Clock,
   CreditCard,
-  ExternalLink,
   Eye,
   Filter,
-  Image as ImageIcon,
   LogOut,
   MapPin,
   Package,
-  PackageCheck,
   Phone,
   RefreshCw,
-  Search,
-  Settings,
-  ShieldAlert,
-  ShieldCheck,
   ShoppingBag,
-  Store,
   UtensilsCrossed,
   X,
 } from "lucide-react";
@@ -141,20 +127,12 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
   useEffect(() => {
     const channel = supabase
       .channel("admin-orders-live")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "orders" },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "payments" },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
-        }
-      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => {
+        queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "payments" }, () => {
+        queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+      })
       .subscribe();
 
     return () => {
@@ -177,7 +155,7 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
 
   const orders = ordersQuery.data || [];
   const pendingReviewCount = orders.filter(
-    (o: any) => o.payment_status === "pending_verification"
+    (o: any) => o.payment_status === "pending_verification",
   ).length;
 
   const handleAdvanceStatus = async (orderId: string, nextStatus: any) => {
@@ -195,8 +173,12 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
       await verifyPaymentFn({ data: { orderId, verified } });
       toast.success(
         verified
-          ? (lang === "ar" ? "تم التحقق واعتماد الدفع بنجاح!" : "Payment verified and approved!")
-          : (lang === "ar" ? "تم رفض الإشعار" : "Payment rejected")
+          ? lang === "ar"
+            ? "تم التحقق واعتماد الدفع بنجاح!"
+            : "Payment verified and approved!"
+          : lang === "ar"
+            ? "تم رفض الإشعار"
+            : "Payment rejected",
       );
       queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
     } catch {
@@ -272,7 +254,8 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
               <div className="hidden sm:flex items-center gap-1.5 rounded-full bg-amber-500/20 border border-amber-500/40 px-3 py-1 text-xs font-black text-amber-600 dark:text-amber-400">
                 <Clock className="size-3.5 animate-spin" />
                 <span>
-                  {pendingReviewCount} {lang === "ar" ? "إشعارات قيد المراجعة" : "receipts to verify"}
+                  {pendingReviewCount}{" "}
+                  {lang === "ar" ? "إشعارات قيد المراجعة" : "receipts to verify"}
                 </span>
               </div>
             )}
@@ -283,7 +266,9 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
               title="Staff Products Portal"
             >
               <Package className="size-3.5 text-accent" />
-              <span className="hidden md:inline">{lang === "ar" ? "كتالوج المنتجات" : "Products"}</span>
+              <span className="hidden md:inline">
+                {lang === "ar" ? "كتالوج المنتجات" : "Products"}
+              </span>
             </Link>
 
             <button
@@ -292,7 +277,9 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
               className="tap flex size-9 items-center justify-center rounded-xl border border-border bg-background/60 hover:bg-background"
               title="Refresh"
             >
-              <RefreshCw className={cn("size-4", ordersQuery.isFetching && "animate-spin text-accent")} />
+              <RefreshCw
+                className={cn("size-4", ordersQuery.isFetching && "animate-spin text-accent")}
+              />
             </button>
 
             <button
@@ -339,7 +326,7 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
               "tap flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-black transition-all",
               activeTab === "orders"
                 ? "bg-accent text-accent-foreground shadow-md"
-                : "border border-border/80 bg-background/50 text-muted-foreground hover:bg-background"
+                : "border border-border/80 bg-background/50 text-muted-foreground hover:bg-background",
             )}
           >
             <ShoppingBag className="size-4" />
@@ -356,7 +343,7 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
               "tap flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-black transition-all",
               activeTab === "payments"
                 ? "bg-accent text-accent-foreground shadow-md"
-                : "border border-border/80 bg-background/50 text-muted-foreground hover:bg-background"
+                : "border border-border/80 bg-background/50 text-muted-foreground hover:bg-background",
             )}
           >
             <CreditCard className="size-4" />
@@ -370,7 +357,7 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
               "tap flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-black transition-all",
               activeTab === "zones"
                 ? "bg-accent text-accent-foreground shadow-md"
-                : "border border-border/80 bg-background/50 text-muted-foreground hover:bg-background"
+                : "border border-border/80 bg-background/50 text-muted-foreground hover:bg-background",
             )}
           >
             <MapPin className="size-4" />
@@ -384,7 +371,7 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
               "tap flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-black transition-all",
               activeTab === "menu"
                 ? "bg-accent text-accent-foreground shadow-md"
-                : "border border-border/80 bg-background/50 text-muted-foreground hover:bg-background"
+                : "border border-border/80 bg-background/50 text-muted-foreground hover:bg-background",
             )}
           >
             <UtensilsCrossed className="size-4" />
@@ -412,12 +399,12 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
                         "tap rounded-xl px-3 py-1 text-xs font-bold transition-all",
                         statusFilter === st
                           ? "bg-accent text-accent-foreground shadow-xs"
-                          : "bg-background/60 text-muted-foreground hover:text-foreground"
+                          : "bg-background/60 text-muted-foreground hover:text-foreground",
                       )}
                     >
                       {st}
                     </button>
-                  )
+                  ),
                 )}
               </div>
 
@@ -442,7 +429,9 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
             {orders.length === 0 ? (
               <div className="glass-card rounded-3xl p-12 text-center text-muted-foreground">
                 <ShoppingBag className="mx-auto size-12 text-accent/50 mb-3" />
-                <p className="text-base font-bold">{lang === "ar" ? "لا توجد طلبات مطابقة" : "No orders found"}</p>
+                <p className="text-base font-bold">
+                  {lang === "ar" ? "لا توجد طلبات مطابقة" : "No orders found"}
+                </p>
               </div>
             ) : (
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -458,16 +447,21 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
                         "glass-card flex flex-col justify-between rounded-3xl p-5 shadow-sm transition-all border",
                         o.payment_status === "pending_verification"
                           ? "border-amber-500/50 bg-amber-500/5"
-                          : "border-border/70"
+                          : "border-border/70",
                       )}
                     >
                       <div className="space-y-3">
                         {/* Top row */}
                         <div className="flex items-start justify-between gap-2 border-b border-border/50 pb-3">
                           <div>
-                            <span className="num text-lg font-black text-accent">#{o.order_number}</span>
+                            <span className="num text-lg font-black text-accent">
+                              #{o.order_number}
+                            </span>
                             <p className="text-[11px] text-muted-foreground">
-                              {new Date(o.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                              {new Date(o.created_at).toLocaleTimeString([], {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
                             </p>
                           </div>
                           <div className="text-end">
@@ -477,8 +471,8 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
                                 o.status === "delivered"
                                   ? "bg-emerald-500/20 text-emerald-600"
                                   : o.status === "cancelled"
-                                  ? "bg-destructive/20 text-destructive"
-                                  : "bg-accent/20 text-accent"
+                                    ? "bg-destructive/20 text-destructive"
+                                    : "bg-accent/20 text-accent",
                               )}
                             >
                               {o.status}
@@ -497,12 +491,16 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
                             className="flex items-center gap-1.5 text-accent font-bold hover:underline"
                           >
                             <Phone className="size-3" />
-                            <span className="num" dir="ltr">{o.phone}</span>
+                            <span className="num" dir="ltr">
+                              {o.phone}
+                            </span>
                           </a>
                           {o.order_type === "delivery" ? (
                             <p className="text-muted-foreground flex items-start gap-1">
                               <MapPin className="size-3 text-accent mt-0.5 shrink-0" />
-                              <span>{o.area} — {o.address}</span>
+                              <span>
+                                {o.area} — {o.address}
+                              </span>
                             </p>
                           ) : (
                             <span className="inline-block rounded-md bg-muted px-2 py-0.5 text-[10px] font-bold">
@@ -522,7 +520,9 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
                             {o.order_items?.map((item: any) => (
                               <li key={item.id} className="flex justify-between gap-2">
                                 <span className="truncate">
-                                  <span className="num font-bold text-accent">{item.quantity}×</span>{" "}
+                                  <span className="num font-bold text-accent">
+                                    {item.quantity}×
+                                  </span>{" "}
                                   {lang === "ar" ? item.name_ar : item.name_en}
                                 </span>
                                 <span className="num shrink-0 text-muted-foreground">
@@ -545,8 +545,8 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
                                 o.payment_status === "paid"
                                   ? "bg-emerald-500/20 text-emerald-600"
                                   : o.payment_status === "pending_verification"
-                                  ? "bg-amber-500/20 text-amber-600 animate-pulse"
-                                  : "bg-muted text-muted-foreground"
+                                    ? "bg-amber-500/20 text-amber-600 animate-pulse"
+                                    : "bg-muted text-muted-foreground",
                               )}
                             >
                               {o.payment_status}
@@ -555,7 +555,10 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
 
                           {sender && (
                             <p className="text-[11px] text-muted-foreground">
-                              Sender: <span className="num font-bold text-foreground" dir="ltr">{sender}</span>
+                              Sender:{" "}
+                              <span className="num font-bold text-foreground" dir="ltr">
+                                {sender}
+                              </span>
                               {ref ? ` · Ref: ${ref}` : ""}
                             </p>
                           )}
@@ -569,7 +572,9 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
                                 className="tap flex items-center gap-1.5 text-accent font-bold hover:underline"
                               >
                                 <Eye className="size-3.5" />
-                                <span>{lang === "ar" ? "معاينة إشعار التحويل" : "View receipt"}</span>
+                                <span>
+                                  {lang === "ar" ? "معاينة إشعار التحويل" : "View receipt"}
+                                </span>
                               </button>
 
                               {o.payment_status === "pending_verification" && (
@@ -605,7 +610,7 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
                               "tap rounded-lg p-1.5 text-center transition-all",
                               o.status === "confirmed"
                                 ? "bg-accent text-accent-foreground font-black"
-                                : "bg-background/60 hover:bg-background"
+                                : "bg-background/60 hover:bg-background",
                             )}
                           >
                             Confirm
@@ -617,7 +622,7 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
                               "tap rounded-lg p-1.5 text-center transition-all",
                               o.status === "preparing"
                                 ? "bg-accent text-accent-foreground font-black"
-                                : "bg-background/60 hover:bg-background"
+                                : "bg-background/60 hover:bg-background",
                             )}
                           >
                             Kitchen
@@ -629,7 +634,7 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
                               "tap rounded-lg p-1.5 text-center transition-all",
                               o.status === "out_for_delivery"
                                 ? "bg-accent text-accent-foreground font-black"
-                                : "bg-background/60 hover:bg-background"
+                                : "bg-background/60 hover:bg-background",
                             )}
                           >
                             Driver
@@ -641,7 +646,7 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
                               "tap rounded-lg p-1.5 text-center transition-all",
                               o.status === "delivered"
                                 ? "bg-emerald-600 text-white font-black"
-                                : "bg-background/60 hover:bg-background"
+                                : "bg-background/60 hover:bg-background",
                             )}
                           >
                             Done
@@ -660,7 +665,9 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
         {activeTab === "payments" && (
           <div className="glass-card max-w-2xl rounded-3xl p-6 shadow-sm">
             <h2 className="text-base font-black text-foreground mb-4">
-              {lang === "ar" ? "إعدادات وسائل الدفع والمحافظ المصرية" : "Payment Methods & Wallet Configuration"}
+              {lang === "ar"
+                ? "إعدادات وسائل الدفع والمحافظ المصرية"
+                : "Payment Methods & Wallet Configuration"}
             </h2>
 
             <form onSubmit={handleSaveSettings} className="space-y-5">
@@ -740,7 +747,9 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
         {activeTab === "zones" && (
           <div className="glass-card max-w-3xl rounded-3xl p-6 shadow-sm">
             <h2 className="text-base font-black text-foreground mb-4">
-              {lang === "ar" ? "مناطق ورسوم التوصيل بدمياط الجديدة" : "New Damietta Delivery Zones & Fees"}
+              {lang === "ar"
+                ? "مناطق ورسوم التوصيل بدمياط الجديدة"
+                : "New Damietta Delivery Zones & Fees"}
             </h2>
 
             <div className="space-y-3">
@@ -750,8 +759,12 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
                   className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-background/50 p-3 text-xs"
                 >
                   <div>
-                    <p className="font-extrabold text-foreground">{zone.name_ar} · {zone.name_en}</p>
-                    <p className="text-[11px] text-muted-foreground">Order priority: #{zone.sort_order}</p>
+                    <p className="font-extrabold text-foreground">
+                      {zone.name_ar} · {zone.name_en}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Order priority: #{zone.sort_order}
+                    </p>
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -788,8 +801,12 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
                   className="flex items-center justify-between gap-2 rounded-2xl border border-border bg-background/50 p-3 text-xs"
                 >
                   <div className="min-w-0">
-                    <p className="font-bold text-foreground truncate">{lang === "ar" ? item.name_ar : item.name_en}</p>
-                    <p className="num text-[11px] text-accent font-extrabold">{formatPrice(item.base_price, lang)}</p>
+                    <p className="font-bold text-foreground truncate">
+                      {lang === "ar" ? item.name_ar : item.name_en}
+                    </p>
+                    <p className="num text-[11px] text-accent font-extrabold">
+                      {formatPrice(item.base_price, lang)}
+                    </p>
                   </div>
                   <button
                     type="button"
@@ -798,7 +815,7 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
                       "tap rounded-xl px-3 py-1 text-[11px] font-black transition-all",
                       item.is_available
                         ? "bg-emerald-500/20 text-emerald-600 border border-emerald-500/40"
-                        : "bg-destructive/20 text-destructive border border-destructive/40"
+                        : "bg-destructive/20 text-destructive border border-destructive/40",
                     )}
                   >
                     {item.is_available ? "Available" : "Sold Out"}

@@ -36,7 +36,7 @@ const productInputSchema = z.object({
         alt_ar: z.string().optional().nullable(),
         is_primary: z.boolean().default(false),
         sort_order: z.number().int().default(0),
-      })
+      }),
     )
     .default([]),
   option_groups: z
@@ -54,9 +54,9 @@ const productInputSchema = z.object({
             name_ar: z.string().min(1),
             price_delta: z.number().int().default(0),
             is_default: z.boolean().default(false),
-          })
+          }),
         ),
-      })
+      }),
     )
     .default([]),
 });
@@ -74,7 +74,7 @@ export const getStaffProducts = createServerFn({ method: "GET" })
         page: z.number().int().min(1).default(1),
         pageSize: z.number().int().min(5).max(100).default(20),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -83,7 +83,7 @@ export const getStaffProducts = createServerFn({ method: "GET" })
       .from("products" as any)
       .select(
         "id, slug, sku, name_en, name_ar, description_en, description_ar, category_id, base_price, compare_at_price, cost_price, kcal, allergens, dietary_tags, spice_level, prep_time_min, badges, is_available, is_published, initial_rating, initial_rating_count, sort_order, deleted_at, updated_at, categories(id, name_en, name_ar), product_images(id, url, is_primary, sort_order)",
-        { count: "exact" }
+        { count: "exact" },
       );
 
     if (data.isTrash) {
@@ -95,7 +95,7 @@ export const getStaffProducts = createServerFn({ method: "GET" })
     if (data.search && data.search.trim()) {
       const s = data.search.trim();
       query = query.or(
-        `name_en.ilike.%${s}%,name_ar.ilike.%${s}%,slug.ilike.%${s}%,sku.ilike.%${s}%`
+        `name_en.ilike.%${s}%,name_ar.ilike.%${s}%,slug.ilike.%${s}%,sku.ilike.%${s}%`,
       );
     }
 
@@ -120,7 +120,9 @@ export const getStaffProducts = createServerFn({ method: "GET" })
     }
 
     // Sort order
-    query = query.order("sort_order", { ascending: true }).order("created_at", { ascending: false });
+    query = query
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false });
 
     // Pagination
     const from = (data.page - 1) * data.pageSize;
@@ -161,7 +163,7 @@ export const createStaffCategory = createServerFn({ method: "POST" })
         name_ar: z.string().min(2),
         branchSlug: z.string().default("new-damietta"),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -228,7 +230,10 @@ export const saveStaffProduct = createServerFn({ method: "POST" })
       category_id: data.category_id || null,
       base_price: data.base_price,
       compare_at_price: data.compare_at_price || null,
-      cost_price: roles.includes("owner") || roles.includes("admin") ? data.cost_price || null : beforeState?.cost_price || null,
+      cost_price:
+        roles.includes("owner") || roles.includes("admin")
+          ? data.cost_price || null
+          : beforeState?.cost_price || null,
       kcal: data.kcal || null,
       protein_g: data.protein_g || null,
       carbs_g: data.carbs_g || null,
@@ -281,7 +286,10 @@ export const saveStaffProduct = createServerFn({ method: "POST" })
 
     // 3. Save Product Images
     if (data.images && data.images.length > 0) {
-      await supabaseAdmin.from("product_images" as any).delete().eq("product_id", productId);
+      await supabaseAdmin
+        .from("product_images" as any)
+        .delete()
+        .eq("product_id", productId);
       await supabaseAdmin.from("product_images" as any).insert(
         data.images.map((img, idx) => ({
           product_id: productId,
@@ -290,7 +298,7 @@ export const saveStaffProduct = createServerFn({ method: "POST" })
           alt_ar: img.alt_ar || data.name_ar,
           is_primary: img.is_primary ?? idx === 0,
           sort_order: img.sort_order ?? idx,
-        }))
+        })),
       );
     }
 
@@ -322,7 +330,7 @@ export const saveStaffProduct = createServerFn({ method: "POST" })
               name_ar: opt.name_ar,
               price_delta: opt.price_delta,
               sort_order: oIdx,
-            }))
+            })),
           );
         }
       }
@@ -331,7 +339,11 @@ export const saveStaffProduct = createServerFn({ method: "POST" })
     // 5. Also synchronize with items table so existing storefront doesn't break
     let catIdToSync = data.category_id;
     if (!catIdToSync) {
-      const { data: defaultCat } = await supabaseAdmin.from("categories").select("id").limit(1).maybeSingle();
+      const { data: defaultCat } = await supabaseAdmin
+        .from("categories")
+        .select("id")
+        .limit(1)
+        .maybeSingle();
       catIdToSync = defaultCat?.id || null;
     }
     if (catIdToSync) {
@@ -372,7 +384,7 @@ export const toggleProductAvailability = createServerFn({ method: "POST" })
         productId: z.string().uuid(),
         isAvailable: z.boolean(),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -390,8 +402,10 @@ export const toggleProductAvailability = createServerFn({ method: "POST" })
     ]);
 
     // Check if both updates failed
-    const prodErr = prodResult.status === "rejected" ? prodResult.reason : (prodResult.value as any)?.error;
-    const itemErr = itemResult.status === "rejected" ? itemResult.reason : (itemResult.value as any)?.error;
+    const prodErr =
+      prodResult.status === "rejected" ? prodResult.reason : (prodResult.value as any)?.error;
+    const itemErr =
+      itemResult.status === "rejected" ? itemResult.reason : (itemResult.value as any)?.error;
 
     if (prodErr && itemErr) {
       console.error("[Toggle Availability Error]", prodErr, itemErr);
@@ -422,7 +436,7 @@ export const softDeleteProduct = createServerFn({ method: "POST" })
         userId: z.string().uuid(),
         productId: z.string().uuid(),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -464,7 +478,7 @@ export const restoreProduct = createServerFn({ method: "POST" })
         userId: z.string().uuid(),
         productId: z.string().uuid(),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -495,7 +509,7 @@ export const permanentDeleteProduct = createServerFn({ method: "POST" })
         userId: z.string().uuid(),
         productId: z.string().uuid(),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -511,7 +525,10 @@ export const permanentDeleteProduct = createServerFn({ method: "POST" })
       throw new Error("Forbidden: Only owners and admins can permanently delete products.");
     }
 
-    await supabaseAdmin.from("products" as any).delete().eq("id", data.productId);
+    await supabaseAdmin
+      .from("products" as any)
+      .delete()
+      .eq("id", data.productId);
     await supabaseAdmin.from("items").delete().eq("id", data.productId);
 
     await supabaseAdmin.from("audit_logs" as any).insert({
@@ -531,16 +548,9 @@ export const bulkUpdateProducts = createServerFn({ method: "POST" })
       .object({
         userId: z.string().uuid(),
         productIds: z.array(z.string().uuid()).min(1),
-        action: z.enum([
-          "publish",
-          "unpublish",
-          "available",
-          "sold_out",
-          "archive",
-          "restore",
-        ]),
+        action: z.enum(["publish", "unpublish", "available", "sold_out", "archive", "restore"]),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -553,7 +563,10 @@ export const bulkUpdateProducts = createServerFn({ method: "POST" })
     if (data.action === "archive") patch.deleted_at = new Date().toISOString();
     if (data.action === "restore") patch.deleted_at = null;
 
-    await supabaseAdmin.from("products" as any).update(patch).in("id", data.productIds);
+    await supabaseAdmin
+      .from("products" as any)
+      .update(patch)
+      .in("id", data.productIds);
 
     await supabaseAdmin.from("audit_logs" as any).insert({
       user_id: data.userId,
@@ -567,15 +580,15 @@ export const bulkUpdateProducts = createServerFn({ method: "POST" })
   });
 
 export const getStaffProductDetails = createServerFn({ method: "GET" })
-  .inputValidator((data: unknown) =>
-    z.object({ productId: z.string().uuid() }).parse(data)
-  )
+  .inputValidator((data: unknown) => z.object({ productId: z.string().uuid() }).parse(data))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data: product, error } = await supabaseAdmin
       .from("products" as any)
-      .select("*, categories(id, name_en, name_ar), product_images(id, url, alt_en, alt_ar, is_primary, sort_order)")
+      .select(
+        "*, categories(id, name_en, name_ar), product_images(id, url, alt_en, alt_ar, is_primary, sort_order)",
+      )
       .eq("id", data.productId)
       .single();
 
@@ -585,7 +598,9 @@ export const getStaffProductDetails = createServerFn({ method: "GET" })
 
     const { data: optionGroups } = await supabaseAdmin
       .from("option_groups")
-      .select("id, name_en, name_ar, is_required, min_select, max_select, sort_order, options(id, name_en, name_ar, price_delta, sort_order)")
+      .select(
+        "id, name_en, name_ar, is_required, min_select, max_select, sort_order, options(id, name_en, name_ar, price_delta, sort_order)",
+      )
       .eq("item_id", data.productId)
       .order("sort_order", { ascending: true });
 
@@ -604,7 +619,7 @@ export const uploadStaffProductImage = createServerFn({ method: "POST" })
         fileBase64: z.string(),
         contentType: z.enum(["image/jpeg", "image/png", "image/webp"]),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -662,7 +677,7 @@ export const updateStaffCategory = createServerFn({ method: "POST" })
         sort_order: z.number().int().default(0),
         image_url: z.string().optional().nullable(),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -711,7 +726,7 @@ export const deleteStaffCategory = createServerFn({ method: "POST" })
         userId: z.string().uuid(),
         categoryId: z.string().uuid(),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -752,10 +767,10 @@ export const reorderStaffCategories = createServerFn({ method: "POST" })
           z.object({
             id: z.string().uuid(),
             sort_order: z.number().int(),
-          })
+          }),
         ),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
