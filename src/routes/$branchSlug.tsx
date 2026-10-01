@@ -37,7 +37,7 @@ function BranchLayout() {
     <StaffAuthProvider>
       <StorefrontProvider branchSlug={branchSlug}>
         <Ambient />
-        <div className="min-h-screen pb-28 lg:pb-0">
+        <div className="min-h-dvh pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-0">
           <Header showBack={!isRoot} />
           <Outlet />
           <Footer branch={branch.data} branchSlug={branchSlug} />

@@ -21,6 +21,7 @@ import { ProductWizard } from "@/components/staff/ProductWizard";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { useStaffAuth } from "@/lib/staff-auth";
+import { formatPrice } from "@/lib/format";
 import {
   bulkUpdateProducts,
   getStaffCategories,
@@ -624,255 +625,408 @@ function StaffProductsPage() {
         </div>
       ) : viewMode === "table" ? (
         /* TABLE VIEW */
-        <div className="overflow-hidden rounded-3xl border border-border/70 glass-card">
-          <div className="overflow-x-auto">
-            <table className="w-full text-start text-xs">
-              <thead className="border-b border-border/60 bg-muted/20 text-muted-foreground">
-                <tr>
-                  <th className="p-4 text-start">
-                    <input
-                      type="checkbox"
-                      checked={products.length > 0 && selectedIds.length === products.length}
-                      onChange={handleSelectAll}
-                      className="size-4 rounded-md border-border"
-                    />
-                  </th>
-                  <th className="p-4 text-start font-bold">
-                    {lang === "ar" ? "المنتج" : "Product"}
-                  </th>
-                  <th className="p-4 text-start font-bold">
-                    {lang === "ar" ? "القسم" : "Category"}
-                  </th>
-                  <th className="p-4 text-start font-bold">{lang === "ar" ? "السعر" : "Price"}</th>
-                  <th className="p-4 text-start font-bold">
-                    {lang === "ar" ? "القيم والحرارة" : "Calories & Spice"}
-                  </th>
-                  <th className="p-4 text-start font-bold">{lang === "ar" ? "النشر" : "Status"}</th>
-                  <th className="p-4 text-start font-bold">
-                    {lang === "ar" ? "التوفر" : "Available"}
-                  </th>
-                  <th className="p-4 text-end font-bold">
-                    {lang === "ar" ? "إجراءات" : "Actions"}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/40">
-                {products.map((item) => {
-                  const isSelected = selectedIds.includes(item.id);
-                  const primaryImg = item.product_images?.[0]?.url;
-                  const catName =
-                    lang === "ar" ? item.categories?.name_ar : item.categories?.name_en;
+        <div className="space-y-3">
+          {/* Mobile card view — the desktop table is unusable below md */}
+          <div className="space-y-2.5 md:hidden">
+            {products.map((item) => {
+              const isSelected = selectedIds.includes(item.id);
+              const primaryImg = item.product_images?.[0]?.url;
+              const catName = lang === "ar" ? item.categories?.name_ar : item.categories?.name_en;
+              return (
+                <div
+                  key={item.id}
+                  className={cn(
+                    "glass-card flex items-center gap-3 rounded-2xl border border-border/70 p-3",
+                    isSelected && "ring-2 ring-accent",
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => handleSelectOne(item.id)}
+                    aria-label={lang === "ar" ? "تحديد المنتج" : "Select product"}
+                    className="size-5 shrink-0 rounded-md border-border"
+                  />
 
-                  return (
-                    <tr
-                      key={item.id}
+                  <div className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-border bg-black/10">
+                    {primaryImg ? (
+                      <img
+                        src={primaryImg}
+                        alt={item.name_en}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-muted-foreground/40">
+                        <Utensils className="size-5" />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-black text-foreground">
+                      {lang === "ar" ? item.name_ar : item.name_en}
+                    </p>
+                    {catName ? (
+                      <p className="truncate text-[11px] text-muted-foreground">{catName}</p>
+                    ) : null}
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <span className="num text-xs font-black text-accent">
+                        {formatPrice(item.base_price, lang)}
+                      </span>
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-[9px] font-black",
+                          item.is_published
+                            ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                            : "bg-muted text-muted-foreground",
+                        )}
+                      >
+                        {item.is_published
+                          ? lang === "ar"
+                            ? "منشور"
+                            : "Published"
+                          : lang === "ar"
+                            ? "مسودة"
+                            : "Draft"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 flex-col items-end gap-2">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={item.is_available}
+                      aria-label={lang === "ar" ? "حالة التوفر" : "Availability"}
+                      onClick={() => handleToggleAvailability(item.id, item.is_available)}
                       className={cn(
-                        "transition-colors hover:bg-accent/5",
-                        isSelected && "bg-accent/10",
+                        "tap relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out",
+                        item.is_available ? "bg-emerald-500" : "bg-neutral-600",
                       )}
                     >
-                      {/* Checkbox */}
-                      <td className="p-4">
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => handleSelectOne(item.id)}
-                          className="size-4 rounded-md border-border"
-                        />
-                      </td>
-
-                      {/* Product Thumbnail & Names */}
-                      <td className="p-4">
-                        <div className="flex items-center gap-3">
-                          <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-border bg-black/10">
-                            {primaryImg ? (
-                              <img
-                                src={primaryImg}
-                                alt={item.name_en}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center text-muted-foreground/40">
-                                <Utensils className="size-5" />
-                              </div>
-                            )}
-                            {!primaryImg && (
-                              <span
-                                title="Missing image"
-                                className="absolute bottom-0.5 end-0.5 size-2 rounded-full bg-amber-500"
-                              />
-                            )}
-                          </div>
-                          <div>
-                            <p className="font-black text-foreground">
-                              {lang === "ar" ? item.name_ar : item.name_en}
-                            </p>
-                            <p className="text-[11px] text-muted-foreground">
-                              {lang === "ar" ? item.name_en : item.name_ar}
-                            </p>
-                            <span className="font-mono text-[10px] text-muted-foreground">
-                              {item.slug}
-                            </span>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Category */}
-                      <td className="p-4">
-                        <span className="rounded-lg border border-border bg-background/50 px-2 py-1 text-[11px] font-bold">
-                          {catName || "Uncategorized"}
-                        </span>
-                      </td>
-
-                      {/* Price */}
-                      <td className="p-4">
-                        <div>
-                          <span className="font-black text-accent">{item.base_price} EGP</span>
-                          {item.compare_at_price && item.compare_at_price > item.base_price && (
-                            <span className="ms-1.5 text-[10px] text-muted-foreground line-through">
-                              {item.compare_at_price}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* Nutrition & Spice */}
-                      <td className="p-4">
-                        <div className="flex items-center gap-2">
-                          {item.kcal ? (
-                            <span className="rounded-md bg-muted/40 px-1.5 py-0.5 text-[10px] font-bold">
-                              {item.kcal} kcal
-                            </span>
-                          ) : null}
-                          {item.spice_level > 0 ? (
-                            <span
-                              className="text-rose-500 text-xs"
-                              title={`Spice level: ${item.spice_level}`}
-                            >
-                              {"🌶️".repeat(item.spice_level)}
-                            </span>
-                          ) : null}
-                        </div>
-                      </td>
-
-                      {/* Published Status */}
-                      <td className="p-4">
-                        {item.is_published ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-black text-emerald-500">
-                            <span className="size-1.5 rounded-full bg-emerald-500" />
-                            {lang === "ar" ? "منشور" : "Published"}
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-bold text-muted-foreground">
-                            {lang === "ar" ? "مسودة" : "Draft"}
-                          </span>
+                      <span
+                        className={cn(
+                          "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
+                          item.is_available
+                            ? "ltr:translate-x-5 rtl:-translate-x-5"
+                            : "translate-x-0",
                         )}
-                      </td>
+                      />
+                    </button>
 
-                      {/* Availability Switch (any staff user) */}
-                      <td className="p-4">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleAvailability(item.id, item.is_available)}
-                          title={
-                            item.is_available
-                              ? lang === "ar"
-                                ? "متاح (اضغط لتغيير الحالة إلى غير متاح)"
-                                : "Available (Click to mark sold out)"
-                              : lang === "ar"
-                                ? "نفذت الكمية (اضغط للتعيين كمتاح)"
-                                : "Sold Out (Click to mark available)"
-                          }
-                          className={cn(
-                            "tap relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
-                            item.is_available
-                              ? "bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.45)]"
-                              : "bg-neutral-600 hover:bg-neutral-500",
+                    <div className="flex items-center gap-1.5">
+                      {!isTrashView ? (
+                        <>
+                          {p?.canManageProducts && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEdit(item.id)}
+                              aria-label={lang === "ar" ? "تعديل" : "Edit"}
+                              className="tap flex size-8 items-center justify-center rounded-lg border border-border bg-background/60"
+                            >
+                              <Edit3 className="size-3.5" />
+                            </button>
                           )}
-                        >
-                          <span
-                            className={cn(
-                              "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
-                              item.is_available
-                                ? "translate-x-5 rtl:-translate-x-5"
-                                : "translate-x-0 rtl:translate-x-0",
-                            )}
+                          {p?.canDeleteProducts && (
+                            <button
+                              type="button"
+                              onClick={() => handleArchive(item.id)}
+                              aria-label={lang === "ar" ? "أرشفة" : "Archive"}
+                              className="tap flex size-8 items-center justify-center rounded-lg bg-destructive/10 text-destructive"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </button>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          {p?.canDeleteProducts && (
+                            <button
+                              type="button"
+                              onClick={() => handleRestore(item.id)}
+                              aria-label={lang === "ar" ? "استعادة" : "Restore"}
+                              className="tap flex size-8 items-center justify-center rounded-lg bg-accent text-accent-foreground"
+                            >
+                              <RotateCcw className="size-3.5" />
+                            </button>
+                          )}
+                          {p?.canDeleteProducts && (
+                            <button
+                              type="button"
+                              onClick={() => setItemToDelete({ id: item.id, name: item.name_en })}
+                              aria-label={lang === "ar" ? "حذف نهائي" : "Delete permanently"}
+                              className="tap flex size-8 items-center justify-center rounded-lg bg-destructive/15 text-destructive"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop table */}
+          <div className="hidden overflow-hidden rounded-3xl border border-border/70 glass-card md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full text-start text-xs">
+                <thead className="border-b border-border/60 bg-muted/20 text-muted-foreground">
+                  <tr>
+                    <th className="p-4 text-start">
+                      <input
+                        type="checkbox"
+                        checked={products.length > 0 && selectedIds.length === products.length}
+                        onChange={handleSelectAll}
+                        className="size-4 rounded-md border-border"
+                      />
+                    </th>
+                    <th className="p-4 text-start font-bold">
+                      {lang === "ar" ? "المنتج" : "Product"}
+                    </th>
+                    <th className="p-4 text-start font-bold">
+                      {lang === "ar" ? "القسم" : "Category"}
+                    </th>
+                    <th className="p-4 text-start font-bold">
+                      {lang === "ar" ? "السعر" : "Price"}
+                    </th>
+                    <th className="p-4 text-start font-bold">
+                      {lang === "ar" ? "القيم والحرارة" : "Calories & Spice"}
+                    </th>
+                    <th className="p-4 text-start font-bold">
+                      {lang === "ar" ? "النشر" : "Status"}
+                    </th>
+                    <th className="p-4 text-start font-bold">
+                      {lang === "ar" ? "التوفر" : "Available"}
+                    </th>
+                    <th className="p-4 text-end font-bold">
+                      {lang === "ar" ? "إجراءات" : "Actions"}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/40">
+                  {products.map((item) => {
+                    const isSelected = selectedIds.includes(item.id);
+                    const primaryImg = item.product_images?.[0]?.url;
+                    const catName =
+                      lang === "ar" ? item.categories?.name_ar : item.categories?.name_en;
+
+                    return (
+                      <tr
+                        key={item.id}
+                        className={cn(
+                          "transition-colors hover:bg-accent/5",
+                          isSelected && "bg-accent/10",
+                        )}
+                      >
+                        {/* Checkbox */}
+                        <td className="p-4">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => handleSelectOne(item.id)}
+                            className="size-4 rounded-md border-border"
                           />
-                        </button>
-                      </td>
+                        </td>
 
-                      {/* Actions */}
-                      <td className="p-4 text-end">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {!isTrashView ? (
-                            <>
-                              {p?.canManageProducts && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenEdit(item.id)}
-                                  className="tap flex size-8 items-center justify-center rounded-xl border border-border bg-background/60 hover:bg-background text-foreground"
-                                  title="Edit"
-                                >
-                                  <Edit3 className="size-3.5" />
-                                </button>
+                        {/* Product Thumbnail & Names */}
+                        <td className="p-4">
+                          <div className="flex items-center gap-3">
+                            <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-border bg-black/10">
+                              {primaryImg ? (
+                                <img
+                                  src={primaryImg}
+                                  alt={item.name_en}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center text-muted-foreground/40">
+                                  <Utensils className="size-5" />
+                                </div>
                               )}
+                              {!primaryImg && (
+                                <span
+                                  title="Missing image"
+                                  className="absolute bottom-0.5 end-0.5 size-2 rounded-full bg-amber-500"
+                                />
+                              )}
+                            </div>
+                            <div>
+                              <p className="font-black text-foreground">
+                                {lang === "ar" ? item.name_ar : item.name_en}
+                              </p>
+                              <p className="text-[11px] text-muted-foreground">
+                                {lang === "ar" ? item.name_en : item.name_ar}
+                              </p>
+                              <span className="font-mono text-[10px] text-muted-foreground">
+                                {item.slug}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
 
-                              {p?.canManageProducts && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDuplicate(item)}
-                                  className="tap flex size-8 items-center justify-center rounded-xl border border-border bg-background/60 hover:bg-background text-muted-foreground hover:text-foreground"
-                                  title="Duplicate"
-                                >
-                                  <Copy className="size-3.5" />
-                                </button>
-                              )}
+                        {/* Category */}
+                        <td className="p-4">
+                          <span className="rounded-lg border border-border bg-background/50 px-2 py-1 text-[11px] font-bold">
+                            {catName || "Uncategorized"}
+                          </span>
+                        </td>
 
-                              {p?.canDeleteProducts && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleArchive(item.id)}
-                                  className="tap flex size-8 items-center justify-center rounded-xl bg-destructive/10 text-destructive hover:bg-destructive/20"
-                                  title="Archive to trash"
-                                >
-                                  <Trash2 className="size-3.5" />
-                                </button>
-                              )}
-                            </>
+                        {/* Price */}
+                        <td className="p-4">
+                          <div>
+                            <span className="font-black text-accent">{item.base_price} EGP</span>
+                            {item.compare_at_price && item.compare_at_price > item.base_price && (
+                              <span className="ms-1.5 text-[10px] text-muted-foreground line-through">
+                                {item.compare_at_price}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Nutrition & Spice */}
+                        <td className="p-4">
+                          <div className="flex items-center gap-2">
+                            {item.kcal ? (
+                              <span className="rounded-md bg-muted/40 px-1.5 py-0.5 text-[10px] font-bold">
+                                {item.kcal} kcal
+                              </span>
+                            ) : null}
+                            {item.spice_level > 0 ? (
+                              <span
+                                className="text-rose-500 text-xs"
+                                title={`Spice level: ${item.spice_level}`}
+                              >
+                                {"🌶️".repeat(item.spice_level)}
+                              </span>
+                            ) : null}
+                          </div>
+                        </td>
+
+                        {/* Published Status */}
+                        <td className="p-4">
+                          {item.is_published ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-black text-emerald-500">
+                              <span className="size-1.5 rounded-full bg-emerald-500" />
+                              {lang === "ar" ? "منشور" : "Published"}
+                            </span>
                           ) : (
-                            <>
-                              {p?.canDeleteProducts && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleRestore(item.id)}
-                                  className="tap flex items-center gap-1 rounded-xl bg-accent px-2.5 py-1 text-[11px] font-black text-accent-foreground"
-                                >
-                                  <RotateCcw className="size-3" />
-                                  <span>{lang === "ar" ? "استعادة" : "Restore"}</span>
-                                </button>
-                              )}
-
-                              {p?.canDeleteProducts && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setItemToDelete({ id: item.id, name: item.name_en })
-                                  }
-                                  className="tap flex size-8 items-center justify-center rounded-xl bg-destructive/15 text-destructive hover:bg-destructive/25"
-                                  title="Permanently delete"
-                                >
-                                  <Trash2 className="size-3.5" />
-                                </button>
-                              )}
-                            </>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-bold text-muted-foreground">
+                              {lang === "ar" ? "مسودة" : "Draft"}
+                            </span>
                           )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        </td>
+
+                        {/* Availability Switch (any staff user) */}
+                        <td className="p-4">
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={item.is_available}
+                            aria-label={lang === "ar" ? "حالة التوفر" : "Availability"}
+                            onClick={() => handleToggleAvailability(item.id, item.is_available)}
+                            title={
+                              item.is_available
+                                ? lang === "ar"
+                                  ? "متاح (اضغط لتغيير الحالة إلى غير متاح)"
+                                  : "Available (Click to mark sold out)"
+                                : lang === "ar"
+                                  ? "نفذت الكمية (اضغط للتعيين كمتاح)"
+                                  : "Sold Out (Click to mark available)"
+                            }
+                            className={cn(
+                              "tap relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
+                              item.is_available
+                                ? "bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.45)]"
+                                : "bg-neutral-600 hover:bg-neutral-500",
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
+                                item.is_available
+                                  ? "translate-x-5 rtl:-translate-x-5"
+                                  : "translate-x-0 rtl:translate-x-0",
+                              )}
+                            />
+                          </button>
+                        </td>
+
+                        {/* Actions */}
+                        <td className="p-4 text-end">
+                          <div className="flex items-center justify-end gap-1.5">
+                            {!isTrashView ? (
+                              <>
+                                {p?.canManageProducts && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenEdit(item.id)}
+                                    className="tap flex size-8 items-center justify-center rounded-xl border border-border bg-background/60 hover:bg-background text-foreground"
+                                    title="Edit"
+                                  >
+                                    <Edit3 className="size-3.5" />
+                                  </button>
+                                )}
+
+                                {p?.canManageProducts && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDuplicate(item)}
+                                    className="tap flex size-8 items-center justify-center rounded-xl border border-border bg-background/60 hover:bg-background text-muted-foreground hover:text-foreground"
+                                    title="Duplicate"
+                                  >
+                                    <Copy className="size-3.5" />
+                                  </button>
+                                )}
+
+                                {p?.canDeleteProducts && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleArchive(item.id)}
+                                    className="tap flex size-8 items-center justify-center rounded-xl bg-destructive/10 text-destructive hover:bg-destructive/20"
+                                    title="Archive to trash"
+                                  >
+                                    <Trash2 className="size-3.5" />
+                                  </button>
+                                )}
+                              </>
+                            ) : (
+                              <>
+                                {p?.canDeleteProducts && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRestore(item.id)}
+                                    className="tap flex items-center gap-1 rounded-xl bg-accent px-2.5 py-1 text-[11px] font-black text-accent-foreground"
+                                  >
+                                    <RotateCcw className="size-3" />
+                                    <span>{lang === "ar" ? "استعادة" : "Restore"}</span>
+                                  </button>
+                                )}
+
+                                {p?.canDeleteProducts && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setItemToDelete({ id: item.id, name: item.name_en })
+                                    }
+                                    className="tap flex size-8 items-center justify-center rounded-xl bg-destructive/15 text-destructive hover:bg-destructive/25"
+                                    title="Permanently delete"
+                                  >
+                                    <Trash2 className="size-3.5" />
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       ) : (
@@ -953,6 +1107,9 @@ function StaffProductsPage() {
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
+                        role="switch"
+                        aria-checked={item.is_available}
+                        aria-label={lang === "ar" ? "حالة التوفر" : "Availability"}
                         onClick={() => handleToggleAvailability(item.id, item.is_available)}
                         className={cn(
                           "tap relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",

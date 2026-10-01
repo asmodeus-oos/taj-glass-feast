@@ -3,12 +3,15 @@ import {
   FileText,
   FolderTree,
   Key,
+  Languages,
   LogIn,
   LogOut,
+  Moon,
   Package,
   Shield,
   ShoppingBag,
   Sparkles,
+  Sun,
   User,
   UserPlus,
   Users,
@@ -28,6 +31,7 @@ import {
 import { useI18n } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { useStaffAuth } from "@/lib/staff-auth";
+import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 interface UserAvatarMenuProps {
@@ -35,8 +39,9 @@ interface UserAvatarMenuProps {
 }
 
 export function UserAvatarMenu({ branchSlug: _branchSlug }: UserAvatarMenuProps) {
-  const { lang, dir } = useI18n();
+  const { lang, dir, toggleLang } = useI18n();
   const { staffUser, logout: staffLogout } = useStaffAuth();
+  const { choice, cycle } = useTheme();
   const [supabaseUser, setSupabaseUser] = useState<any>(null);
   const [dbRole, setDbRole] = useState<string | null>(null);
 
@@ -171,6 +176,31 @@ export function UserAvatarMenu({ branchSlug: _branchSlug }: UserAvatarMenuProps)
           collisionPadding={12}
           className="glass-3 specular-glow z-[100] w-72 max-w-[calc(100vw-1.5rem)] rounded-3xl border border-white/40 dark:border-white/15 bg-background/95 dark:bg-card/95 p-3 shadow-2xl backdrop-blur-3xl animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95"
         >
+          {/* Mobile-only preferences: these toggles live in the header on ≥sm */}
+          <div className="mb-2 flex items-center gap-2 sm:hidden">
+            <button
+              type="button"
+              onClick={cycle}
+              aria-label={lang === "ar" ? "تبديل المظهر" : "Toggle theme"}
+              className="tap flex flex-1 items-center justify-center gap-2 rounded-xl border border-border/70 bg-background/60 px-3 py-2 text-xs font-black text-foreground"
+            >
+              {choice === "dark" ? (
+                <Sun className="size-4 text-accent" />
+              ) : (
+                <Moon className="size-4 text-accent-secondary" />
+              )}
+              <span>{lang === "ar" ? "المظهر" : "Theme"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={toggleLang}
+              className="tap flex flex-1 items-center justify-center gap-2 rounded-xl border border-border/70 bg-background/60 px-3 py-2 text-xs font-black text-foreground"
+            >
+              <Languages className="size-4 text-accent" />
+              <span>{lang === "ar" ? "EN" : "عربي"}</span>
+            </button>
+          </div>
+
           {/* Header User Card */}
           {activeUser ? (
             <div className="flex items-center gap-3 rounded-2xl border border-border/50 bg-background/60 p-3 mb-2">

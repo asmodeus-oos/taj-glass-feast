@@ -165,7 +165,7 @@ function BranchHome() {
   const b = branch.data;
 
   return (
-    <main className="mx-auto max-w-6xl p-4">
+    <main className="mx-auto max-w-6xl p-4 pb-32">
       {/* Schema.org Restaurant Structured Data for Google Rich Results */}
       <script
         type="application/ld+json"
@@ -347,7 +347,7 @@ function BranchHome() {
               <h2 className="mb-3">{t("mostOrdered")}</h2>
               <ScrollRail className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-y-hidden px-4 py-1.5 md:mx-0 md:px-0">
                 {top.map((item, i) => (
-                  <div key={item.id} className="w-56 shrink-0 snap-start">
+                  <div key={item.id} className="w-[min(64vw,15rem)] shrink-0 snap-start sm:w-56">
                     <ItemCard item={item} index={i} onSelect={openItem} reveal={false} />
                   </div>
                 ))}
@@ -356,7 +356,7 @@ function BranchHome() {
           ) : null}
 
           {/* Search & Dietary Filters Container */}
-          <div className="sticky top-[72px] z-30 -mx-4 space-y-2.5 px-4 py-2.5 backdrop-blur-md">
+          <div className="top-header sticky z-30 -mx-4 space-y-2.5 px-4 pb-2.5 pt-3 backdrop-blur-md">
             {/* Embedded Search Pill */}
             <div className="relative flex items-center">
               <Search className="pointer-events-none absolute size-4 text-muted-foreground ltr:left-4 rtl:right-4" />
@@ -516,7 +516,7 @@ function BranchHome() {
                       {category.items?.length ?? 0} {lang === "ar" ? "أطباق" : "items"}
                     </span>
                   </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                     {category.items.map((item, i) => (
                       <ItemCard key={item.id} item={item} index={i} onSelect={openItem} />
                     ))}
@@ -528,7 +528,7 @@ function BranchHome() {
         </div>
 
         {/* Desktop cart panel */}
-        <aside className="sticky top-[88px] hidden w-84 shrink-0 lg:block">
+        <aside className="sticky top-header hidden w-80 shrink-0 xl:w-84 lg:block">
           <div className="glass-2 specular-glow rounded-3xl p-5 shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-base font-black tracking-tight">{t("cart")}</h2>

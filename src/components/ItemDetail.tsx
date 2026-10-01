@@ -36,7 +36,7 @@ export function ItemDetail() {
             exit={isMobile ? { y: "100%" } : { opacity: 0, scale: 0.94, y: 16 }}
             transition={{ type: "spring", stiffness: 320, damping: 30 }}
             onClick={(e) => e.stopPropagation()}
-            className="glass-3 specular-glow flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[32px] border-b-0 shadow-2xl sm:rounded-[32px] sm:border-b"
+            className="glass-3 specular-glow flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[32px] border-b-0 shadow-2xl sm:rounded-[32px] sm:border-b"
           >
             {/* Mobile Sheet Drag Handle */}
             <div className="flex justify-center pt-2.5 pb-1 sm:hidden">
@@ -417,7 +417,7 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
       </div>
 
       {/* Sticky Bottom Action Bar */}
-      <div className="glass-2 sticky bottom-0 flex shrink-0 items-center gap-3 border-x-0 border-b-0 p-4 shadow-xl backdrop-blur-xl">
+      <div className="glass-2 sticky bottom-0 flex shrink-0 items-center gap-3 border-x-0 border-b-0 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl backdrop-blur-xl">
         <div className="flex items-center gap-1.5 rounded-full border border-border bg-background/50 px-2 py-1 shadow-xs">
           <button
             type="button"

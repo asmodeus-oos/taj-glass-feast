@@ -58,12 +58,12 @@ export function Header({ title, showBack = false }: { title?: string; showBack?:
           <Search className="size-4.5 sm:size-5" />
         </button>
 
-        {/* Theme Toggle (Light / Dark) */}
+        {/* Theme Toggle (Light / Dark) — desktop; mobile uses the account menu */}
         <button
           type="button"
           onClick={cycle}
           aria-label={t("theme")}
-          className="tap flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-all duration-200 active:scale-90"
+          className="tap hidden size-9 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-all duration-200 active:scale-90 sm:flex sm:size-10"
         >
           <motion.span
             key={choice}
@@ -80,12 +80,12 @@ export function Header({ title, showBack = false }: { title?: string; showBack?:
           </motion.span>
         </button>
 
-        {/* Language Toggle */}
+        {/* Language Toggle — desktop; mobile uses the account menu */}
         <button
           type="button"
           onClick={toggleLang}
           aria-label={t("language")}
-          className="tap flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-full text-[11px] sm:text-xs font-black tracking-wider hover:bg-black/5 dark:hover:bg-white/10 transition-all duration-200 active:scale-90"
+          className="tap hidden size-9 shrink-0 items-center justify-center rounded-full text-[11px] font-black tracking-wider hover:bg-black/5 dark:hover:bg-white/10 transition-all duration-200 active:scale-90 sm:flex sm:size-10 sm:text-xs"
         >
           {lang === "ar" ? "EN" : "عربي"}
         </button>

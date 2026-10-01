@@ -23,7 +23,7 @@ export function CartBar() {
           animate={{ y: 0, opacity: 1, scale: 1 }}
           exit={{ y: 90, opacity: 0, scale: 0.95 }}
           transition={{ type: "spring", stiffness: 340, damping: 28 }}
-          className="fixed inset-x-0 bottom-4 z-40 px-4 lg:hidden"
+          className="cart-bar-safe fixed inset-x-0 z-40 px-4 lg:hidden"
         >
           <button
             type="button"
