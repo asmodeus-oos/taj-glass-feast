@@ -95,6 +95,25 @@ export const branchQuery = (slug: string) =>
     staleTime: 5 * 60_000,
   });
 
+export async function fetchBranches(): Promise<Branch[]> {
+  const { data, error } = await supabase
+    .from("branches")
+    .select(
+      "id, slug, name_ar, name_en, phone, address_ar, address_en, lat, lng, logo_url, cover_url, brand_color, working_hours, is_active",
+    )
+    .eq("is_active", true)
+    .order("name_en", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as unknown as Branch[];
+}
+
+export const branchesQuery = () =>
+  queryOptions({
+    queryKey: ["branches"],
+    queryFn: fetchBranches,
+    staleTime: 5 * 60_000,
+  });
+
 export const menuQuery = (branchId: string | undefined) =>
   queryOptions({
     queryKey: ["menu", branchId],
