@@ -42,6 +42,7 @@ import {
 } from "@/lib/admin.functions";
 import { EmptyState } from "@/components/EmptyState";
 import { formatPrice } from "@/lib/format";
+import { createInvalidateDebouncer } from "@/lib/realtime-debounce";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
@@ -137,6 +138,12 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
 
   // Supabase Realtime Subscription for incoming orders & receipts
   useEffect(() => {
+    // Realtime emits one event per changed row; debounce the refetch so a
+    // multi-row status change (plus its payment write) costs one request.
+    const { trigger, flush } = createInvalidateDebouncer(() =>
+      queryClient.invalidateQueries({ queryKey: ["admin-orders"] }),
+    );
+
     const channel = supabase
       .channel("admin-orders-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, (payload) => {
@@ -153,14 +160,15 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
             });
           }
         }
-        queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+        trigger();
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "payments" }, () => {
-        queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+        trigger();
       })
       .subscribe();
 
     return () => {
+      flush();
       supabase.removeChannel(channel);
     };
   }, [queryClient, playChime, lang]);

@@ -12,7 +12,7 @@ import {
   Star,
   Utensils,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useI18n } from "@/i18n";
@@ -24,17 +24,14 @@ import { cn } from "@/lib/utils";
 
 const BADGES = ["bestseller", "spicy", "new", "vegetarian"] as const;
 
-export function ItemCard({
-  item,
-  index = 0,
-  onSelect,
-  reveal = true,
-}: {
+type ItemCardProps = {
   item: Item;
   index?: number;
   onSelect: (item: Item) => void;
   reveal?: boolean;
-}) {
+};
+
+function ItemCardImpl({ item, index = 0, onSelect, reveal = true }: ItemCardProps) {
   const { t, pick, lang } = useI18n();
   const cart = useCart();
   const { isFavorite, toggleFavorite } = useWishlist();
@@ -461,3 +458,11 @@ export function ItemCard({
     </motion.div>
   );
 }
+
+/**
+ * Memoized so opening the item drawer (or any cart/wishlist change) does not
+ * re-render all ~80 cards on the storefront. `item` is compared by reference:
+ * menu data is immutable per query result, and the wizard/admin flows replace
+ * objects wholesale rather than mutating them.
+ */
+export const ItemCard = memo(ItemCardImpl);

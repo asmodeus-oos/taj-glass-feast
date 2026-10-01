@@ -11,10 +11,14 @@ const ITEM_SELECT = `
     options ( id, group_id, name_ar, name_en, price_delta, sort_order ) )
 `;
 
+/** Columns the storefront actually renders. Avoids `select("*")` on every branch load. */
+const BRANCH_SELECT =
+  "id, slug, name_ar, name_en, phone, address_ar, address_en, lat, lng, logo_url, cover_url, brand_color, working_hours, is_active";
+
 export async function fetchBranch(slug: string): Promise<Branch> {
   const { data, error } = await supabase
     .from("branches")
-    .select("*")
+    .select(BRANCH_SELECT)
     .eq("slug", slug)
     .maybeSingle();
   if (error) throw error;
@@ -23,31 +27,40 @@ export async function fetchBranch(slug: string): Promise<Branch> {
 }
 
 export async function fetchMenu(branchId: string): Promise<Category[]> {
-  const [catRes, prodRes] = await Promise.all([
-    supabase
-      .from("categories")
-      .select(`id, branch_id, name_ar, name_en, sort_order, image_url, items ( ${ITEM_SELECT} )`)
-      .eq("branch_id", branchId)
-      .order("sort_order", { ascending: true }),
-    supabase
-      .from("products" as any)
-      .select(
-        "id, compare_at_price, kcal, protein_g, carbs_g, fat_g, serving_size, allergens, dietary_tags, spice_level, prep_time_min, badges, initial_rating, initial_rating_count, product_images(url, is_primary, sort_order)",
-      )
-      .is("deleted_at", null)
-      .eq("is_published", true),
-  ]);
+  const catRes = await supabase
+    .from("categories")
+    .select(`id, branch_id, name_ar, name_en, sort_order, image_url, items ( ${ITEM_SELECT} )`)
+    .eq("branch_id", branchId)
+    .order("sort_order", { ascending: true });
 
   if (catRes.error) throw catRes.error;
 
+  const categories = (catRes.data ?? []) as unknown as Category[];
+
+  // Only enrich products that belong to this branch's categories. Previously
+  // this fetched every published product across all branches and then threw
+  // away everything not on this branch.
+  const categoryIds = categories.map((c) => c.id);
+  if (categoryIds.length === 0) return [];
+
+  const prodRes = await supabase
+    .from("products" as any)
+    .select(
+      "id, compare_at_price, kcal, protein_g, carbs_g, fat_g, serving_size, allergens, dietary_tags, spice_level, prep_time_min, badges, initial_rating, initial_rating_count, product_images(url, is_primary, sort_order)",
+    )
+    .is("deleted_at", null)
+    .eq("is_published", true)
+    .in("category_id", categoryIds);
+
   const productsMap = new Map<string, any>();
+  if (prodRes.error) throw prodRes.error;
   if (prodRes.data) {
     for (const p of prodRes.data as any[]) {
       productsMap.set(p.id, p);
     }
   }
 
-  return ((catRes.data ?? []) as unknown as Category[]).map((category) => ({
+  return categories.map((category) => ({
     ...category,
     items: [...(category.items ?? [])]
       .sort((a, b) => a.sort_order - b.sort_order)
@@ -98,9 +111,7 @@ export const branchQuery = (slug: string) =>
 export async function fetchBranches(): Promise<Branch[]> {
   const { data, error } = await supabase
     .from("branches")
-    .select(
-      "id, slug, name_ar, name_en, phone, address_ar, address_en, lat, lng, logo_url, cover_url, brand_color, working_hours, is_active",
-    )
+    .select(BRANCH_SELECT)
     .eq("is_active", true)
     .order("name_en", { ascending: true });
   if (error) throw error;

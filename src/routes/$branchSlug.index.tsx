@@ -269,6 +269,9 @@ function BranchHome() {
           }
           width={1600}
           height={900}
+          // The hero cover is the LCP element on every storefront page.
+          fetchPriority="high"
+          decoding="async"
           className="h-[40vh] min-h-60 w-full object-cover transition-transform duration-700 ease-out hover:scale-102"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />

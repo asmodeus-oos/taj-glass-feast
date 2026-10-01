@@ -28,6 +28,7 @@ import { useCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import { branchQuery } from "@/lib/menu";
 import { getItemsByIds, getOrder } from "@/lib/orders.functions";
+import { createInvalidateDebouncer } from "@/lib/realtime-debounce";
 import { buildReorderLines } from "@/lib/reorder";
 import type { Item } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -100,6 +101,13 @@ function OrderTrackingPage() {
   useEffect(() => {
     if (!orderId) return;
 
+    // A status change usually writes both `orders` and `payments`; debounce so
+    // the customer sees one refetch and the tracking step still advances.
+    const { trigger, flush } = createInvalidateDebouncer(
+      () => queryClient.invalidateQueries({ queryKey: ["order", orderId] }),
+      250,
+    );
+
     const channel = supabase
       .channel(`order-tracking-${orderId}`)
       .on(
@@ -111,7 +119,7 @@ function OrderTrackingPage() {
           filter: `id=eq.${orderId}`,
         },
         () => {
-          queryClient.invalidateQueries({ queryKey: ["order", orderId] });
+          trigger();
         },
       )
       .on(
@@ -123,12 +131,13 @@ function OrderTrackingPage() {
           filter: `order_id=eq.${orderId}`,
         },
         () => {
-          queryClient.invalidateQueries({ queryKey: ["order", orderId] });
+          trigger();
         },
       )
       .subscribe();
 
     return () => {
+      flush();
       supabase.removeChannel(channel);
     };
   }, [orderId, queryClient]);

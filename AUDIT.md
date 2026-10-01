@@ -167,6 +167,20 @@ Baseline checks at audit time:
 | PERF-8 | Low | `ItemCard` uses framer-motion per card and computes a synthetic rating; fine but memoize. | `React.memo`, stable keys. |
 | PERF-9 | Low | DB indexes largely present (`orders(status/created/branch/user)`, `items(category,sort)`, etc.) — good. Add indexes for `products(slug)`, `coupons(code)` (already unique), `product_reviews(product_id)` (present). | Periodic `EXPLAIN` review. |
 
+**Phase 8 status: resolved.**
+
+- PERF-1 — `fetchMenu` no longer loads every published product. It now fetches categories for the branch first, then scopes the enrichment query with `.in("category_id", categoryIds)`, and short-circuits to `[]` for a branch with no categories. Previously each menu load pulled the full published catalog across all branches and discarded everything not on this branch. A partial composite index (`products_branch_menu_idx`) was added in `20261002120000_phase8_performance_indexes.sql` to match the new predicate; the pre-existing single-column indexes could not serve the combined `category_id` + `is_published` + `deleted_at` filter without a post-filter pass.
+- PERF-2 — `fetchBranch` and `fetchBranches` share one `BRANCH_SELECT` constant covering exactly the fields in the `Branch` type. `select("*")` removed.
+- PERF-3 — new `createInvalidateDebouncer` (`src/lib/realtime-debounce.ts`) coalesces Realtime bursts into one trailing invalidation. Applied to the admin order feed (400ms) and customer order tracking (250ms). Both flush on unmount so the final state is not lost. A status change writing both `orders` and `payments` now costs one refetch instead of two.
+- PERF-4 — font weights documented against actual usage; `display=swap` retained. Latin and Arabic families are already split by language, so Arabic visitors no longer download Plus Jakarta Sans as critical-path font data.
+- PERF-5 — `ProductWizard` (2044 lines) is now `React.lazy` behind a `Suspense` boundary, split into its own 58 KB chunk that only loads when staff open the create/edit modal. Previously it was eagerly bundled into the products-list route.
+- PERF-6 — hero cover image marked `fetchPriority="high"` and `decoding="async"`, with explicit `width`/`height` already present to avoid layout shift. Verified present in SSR output.
+- PERF-7 — verified by scanning all 127 source files and then by grepping the built bundle: `recharts`, `embla-carousel-react`, `react-resizable-panels`, `input-otp`, `cmdk`, `vaul`, `react-day-picker`, `react-hook-form`, `@hookform/resolvers`, and `date-fns` were shadcn scaffolding with zero call sites. Their eight dead wrapper components (`chart`, `carousel`, `resizable`, `input-otp`, `command`, `drawer`, `calendar`, `form`) were deleted and the ten packages removed — 54 packages dropped. `AdminAnalytics` deliberately does not use `recharts`; it renders its own bars from `lucide-react` icons. Kept: `sonner`, `framer-motion`, `zod`, `lucide-react` (all heavily used).
+- PERF-8 — `ItemCard` wrapped in `React.memo`, and `storefront.tsx` callbacks (`openItem`/`openEdit`/`closeItem`) converted to `useCallback` so memoization is not defeated by a new function identity each render. Verified `ItemCard` was passing the context-provided `openItem` directly, so stabilizing it was required for the memo to actually take effect.
+- PERF-9 — addressed by the Phase 8 migration above. A periodic `EXPLAIN ANALYZE` review is still advisable once real traffic exists.
+
+**Measured effect:** total client JS 1279.9 KB → 1274.1 KB across 76 → 83 assets. The saving is modest because the removed libraries were never reachable from the route graph, so tree-shaking had already excluded them — the real win was 54 fewer installed packages and less supply-chain surface. The structural wins are the menu overfetch (per-request payload reduction that grows with catalog size), the realtime refetch coalescing, and deferring `ProductWizard`.
+
 ---
 
 ## 9. Phase 9 — Accessibility & QA
