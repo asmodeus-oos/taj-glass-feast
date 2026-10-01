@@ -55,20 +55,16 @@ serve(async (req) => {
       });
     }
 
-    // If live Paymob credentials are not yet configured, provide Sandbox / Test simulation payload
+    // Check for required Paymob credentials
     if (!paymobApiKey || !cardIntegrationId) {
-      const mockPayUrl = returnUrl || `/order/${orderId}?status=success&mock_payment=true`;
       return new Response(
         JSON.stringify({
-          success: true,
-          mode: "sandbox_simulation",
-          message: "Paymob credentials not fully configured in environment. Returned mock checkout url.",
-          checkoutUrl: mockPayUrl,
-          orderId: order.id,
-          amountCents: order.total,
+          error: "PAYMOB_NOT_CONFIGURED",
+          message:
+            "Paymob payment gateway credentials (PAYMOB_API_KEY and PAYMOB_INTEGRATION_ID_CARD) are not configured in environment.",
         }),
         {
-          status: 200,
+          status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         }
       );

@@ -1718,7 +1718,7 @@ export function ProductWizard({
                         <p className="text-[10px] text-muted-foreground">
                           {lang === "ar"
                             ? "طريقة ظهور المنتج للعملاء في قائمة الطعام"
-                            : "Simulated customer presentation with current theme & language"}
+                            : "Real customer presentation with current theme & language"}
                         </p>
                       </div>
 

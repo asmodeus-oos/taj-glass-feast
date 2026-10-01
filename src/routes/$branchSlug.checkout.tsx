@@ -34,16 +34,25 @@ import {
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/$branchSlug/checkout")({
-  head: () => ({
-    meta: [
-      { title: "Checkout — Taj Mahal New Damietta" },
-      { name: "description", content: "Enter your delivery details and place your Taj Mahal order." },
-      { property: "og:title", content: "Checkout — Taj Mahal New Damietta" },
-      { property: "og:description", content: "Enter your delivery details and place your Taj Mahal order." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: ({ params }) => {
+    const isRasElBar = params.branchSlug === "ras-el-bar";
+    const branchName = isRasElBar ? "Ras El Bar" : "New Damietta";
+    const branchNameAr = isRasElBar ? "رأس البر" : "دمياط الجديدة";
+    const title = `Checkout — Taj Mahal ${branchName} | إتمام الطلب — مطعم تاج محل ${branchNameAr}`;
+    const description = `Enter your delivery address and contact information to place your order with Taj Mahal ${branchName}. Fast delivery across Damietta.`;
+
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: `https://taj-damietta.lovable.app/${params.branchSlug}/checkout` },
+        { name: "twitter:card", content: "summary" },
+      ],
+    };
+  },
   component: CheckoutPage,
 });
 

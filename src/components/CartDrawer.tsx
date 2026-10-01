@@ -230,7 +230,7 @@ export function CartDrawer({ menu }: { menu?: Category[] | undefined }) {
                         {line.image_url ? (
                           <img
                             src={line.image_url}
-                            alt=""
+                            alt={pick(line, "name")}
                             className="size-16 shrink-0 rounded-xl object-cover ring-1 ring-border"
                           />
                         ) : null}
@@ -340,10 +340,10 @@ export function CartDrawer({ menu }: { menu?: Category[] | undefined }) {
                 {upsellItems.length > 0 && (
                   <div className="rounded-2xl border border-accent/20 bg-accent/5 p-3">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="flex items-center gap-1 text-xs font-black text-foreground">
+                      <h3 className="flex items-center gap-1 text-xs font-black text-foreground">
                         <Sparkles className="size-3.5 text-accent" />
                         {lang === "ar" ? "أكمل وجبتك" : "Complete your meal"}
-                      </span>
+                      </h3>
                     </div>
                     <div className="grid grid-cols-3 gap-2">
                       {upsellItems.map((item) => (
@@ -354,7 +354,7 @@ export function CartDrawer({ menu }: { menu?: Category[] | undefined }) {
                           {item.image_url ? (
                             <img
                               src={item.image_url}
-                              alt=""
+                              alt={pick(item, "name")}
                               className="size-12 mx-auto rounded-lg object-cover ring-1 ring-border/50"
                             />
                           ) : null}

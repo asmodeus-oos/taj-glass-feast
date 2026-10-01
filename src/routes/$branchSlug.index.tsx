@@ -15,21 +15,28 @@ import { bestsellers, branchQuery, menuQuery } from "@/lib/menu";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/$branchSlug/")({
-  head: () => ({
-    meta: [
-      { title: "Taj Mahal New Damietta — Order Grills, Pizza & Fateer" },
-      {
-        name: "description",
-        content:
-          "Order from Taj Mahal New Damietta: grills, shawarma, pizza, fateer, juices and desserts. Delivery, pickup or dine-in.",
-      },
-      { property: "og:title", content: "Taj Mahal New Damietta — Order online" },
-      {
-        property: "og:description",
-        content: "Grills, shawarma, pizza, fateer and fresh juices delivered from Taj Mahal New Damietta.",
-      },
-    ],
-  }),
+  head: ({ params }) => {
+    const isRasElBar = params.branchSlug === "ras-el-bar";
+    const branchName = isRasElBar ? "Ras El Bar" : "New Damietta";
+    const branchNameAr = isRasElBar ? "رأس البر" : "دمياط الجديدة";
+
+    const title = `Taj Mahal ${branchName} — Grills, Shawarma & Pizza | مطعم تاج محل ${branchNameAr}`;
+    const description = `Order online from Taj Mahal ${branchName}. Charcoal grills, tender shawarma, handcrafted Italian pizza, and savory fateer delivered fast in Damietta.`;
+
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "restaurant.restaurant" },
+        { property: "og:url", content: `https://taj-damietta.lovable.app/${params.branchSlug}` },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+      ],
+    };
+  },
   component: BranchHome,
 });
 
@@ -130,11 +137,76 @@ function BranchHome() {
 
   return (
     <main className="mx-auto max-w-6xl p-4">
+      {/* Schema.org Restaurant Structured Data for Google Rich Results */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Restaurant",
+            "@id": `https://taj-damietta.lovable.app/${branchSlug}#restaurant`,
+            name: b ? `${b.name_en} / ${b.name_ar}` : "Taj Mahal Restaurant",
+            description:
+              lang === "ar"
+                ? "مطعم تاج محل — أشهى المشويات على الفحم، الشاورما، الفطائر والبيتزا الإيطالية الطازجة في دمياط الجديدة"
+                : "Taj Mahal Restaurant — Authentic charcoal grills, shawarma, handcrafted pizza, and fresh fateer in New Damietta.",
+            image: [b?.cover_url || "/food/cover.jpg", b?.logo_url || "/food/logo.png"].filter(Boolean),
+            url: `https://taj-damietta.lovable.app/${branchSlug}`,
+            telephone: b?.phone || "+201000000000",
+            priceRange: "$$",
+            servesCuisine: [
+              "Egyptian",
+              "Middle Eastern",
+              "Charcoal Grills",
+              "Shawarma",
+              "Pizza",
+              "Fateer",
+              "Halal"
+            ],
+            address: {
+              "@type": "PostalAddress",
+              streetAddress: b?.address_en || "Central Area, New Damietta",
+              addressLocality: "New Damietta",
+              addressRegion: "Damietta Governorate",
+              addressCountry: "EG"
+            },
+            geo: {
+              "@type": "GeoCoordinates",
+              latitude: b?.lat || 31.4395,
+              longitude: b?.lng || 31.6744
+            },
+            openingHoursSpecification: [
+              {
+                "@type": "OpeningHoursSpecification",
+                dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+                opens: "11:00",
+                closes: "02:00"
+              }
+            ],
+            menu: `https://taj-damietta.lovable.app/${branchSlug}`,
+            acceptsReservations: "True",
+            potentialAction: {
+              "@type": "OrderAction",
+              target: {
+                "@type": "EntryPoint",
+                urlTemplate: `https://taj-damietta.lovable.app/${branchSlug}`,
+                inLanguage: ["ar", "en"],
+                actionPlatform: [
+                  "http://schema.org/DesktopWebPlatform",
+                  "http://schema.org/MobileWebPlatform"
+                ]
+              },
+              deliveryMethod: ["http://purl.org/goodrelations/v1#DeliveryModeOwnFleet"]
+            }
+          })
+        }}
+      />
+
       {/* Hero Section with Liquid Glass Specular Overlays */}
       <section className="relative overflow-hidden rounded-3xl border border-white/20 shadow-2xl dark:border-white/10">
         <img
           src={b?.cover_url ?? "/food/cover.jpg"}
-          alt={b ? pick(b, "name") : ""}
+          alt={b ? `${pick(b, "name")} - Restaurant Front & Ambience` : "Taj Mahal Restaurant Front"}
           width={1600}
           height={900}
           className="h-[40vh] min-h-60 w-full object-cover transition-transform duration-700 ease-out hover:scale-102"
@@ -142,11 +214,24 @@ function BranchHome() {
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end gap-3.5 p-5 md:p-6">
           <div className="glass-2 flex size-18 items-center justify-center rounded-2xl p-2.5 shadow-lg ring-1 ring-white/30 backdrop-blur-xl">
-            <img src={b?.logo_url ?? "/food/logo.png"} alt="" width={64} height={64} className="object-contain drop-shadow" />
+            <img
+              src={b?.logo_url ?? "/food/logo.png"}
+              alt={b ? `${pick(b, "name")} Logo` : "Taj Mahal Logo"}
+              width={64}
+              height={64}
+              className="object-contain drop-shadow"
+            />
           </div>
           <div className="min-w-0 flex-1 text-white">
-            <h1 className="text-2xl font-black text-white md:text-3xl lg:text-4xl">{b ? pick(b, "name") : ""}</h1>
-            <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-white/90">
+            <h1 className="text-2xl font-black text-white md:text-3xl lg:text-4xl">
+              <span className="block">{b ? pick(b, "name") : "Taj Mahal"}</span>
+              <span className="mt-1 block text-sm font-semibold tracking-normal text-white/90 md:text-base">
+                {lang === "ar"
+                  ? "أشهى المشويات، الشاورما، الفطائر والبيتزا الإيطالية الطازجة"
+                  : "Authentic Charcoal Grills, Shawarma, Handcrafted Pizza & Fresh Fateer"}
+              </span>
+            </h1>
+            <p className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-white/90">
               <MapPin className="size-4 shrink-0 text-accent" />
               <span className="truncate">{b ? pick(b, "address") : ""}</span>
             </p>

@@ -25,14 +25,25 @@ import { validateCoupon } from "@/lib/orders.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/$branchSlug/cart")({
-  head: () => ({
-    meta: [
-      { title: "Your cart — Taj Mahal New Damietta" },
-      { name: "description", content: "Review your order, apply a promo code and check out." },
-      { property: "og:title", content: "Your cart — Taj Mahal New Damietta" },
-      { property: "og:description", content: "Review your order, apply a promo code and check out." },
-    ],
-  }),
+  head: ({ params }) => {
+    const isRasElBar = params.branchSlug === "ras-el-bar";
+    const branchName = isRasElBar ? "Ras El Bar" : "New Damietta";
+    const branchNameAr = isRasElBar ? "رأس البر" : "دمياط الجديدة";
+    const title = `Your Cart — Taj Mahal ${branchName} | سلة طلبات تاج محل ${branchNameAr}`;
+    const description = `Review dishes, apply promo codes, and proceed to checkout at Taj Mahal ${branchName}. Fresh charcoal grills, pizza and shawarma.`;
+
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: `https://taj-damietta.lovable.app/${params.branchSlug}/cart` },
+        { name: "twitter:card", content: "summary" },
+      ],
+    };
+  },
   component: CartPage,
 });
 
@@ -189,19 +200,23 @@ function CartPage() {
       </AnimatePresence>
 
       {/* Items List */}
-      <ul className="space-y-3.5">
-        {cart.lines.map((line) => (
-          <li key={line.lineId} className="glass-card flex gap-3.5 overflow-hidden rounded-2xl p-4 shadow-sm">
-            {line.image_url ? (
-              <img
-                src={line.image_url}
-                alt=""
-                width={96}
-                height={96}
-                loading="lazy"
-                className="size-20 shrink-0 rounded-xl object-cover ring-1 ring-border"
-              />
-            ) : null}
+      <div>
+        <h2 className="text-xs font-black uppercase tracking-wider text-muted-foreground mb-3">
+          {lang === "ar" ? "الوجبات المحددة" : "Selected dishes"}
+        </h2>
+        <ul className="space-y-3.5">
+          {cart.lines.map((line) => (
+            <li key={line.lineId} className="glass-card flex gap-3.5 overflow-hidden rounded-2xl p-4 shadow-sm">
+              {line.image_url ? (
+                <img
+                  src={line.image_url}
+                  alt={pick(line, "name")}
+                  width={96}
+                  height={96}
+                  loading="lazy"
+                  className="size-20 shrink-0 rounded-xl object-cover ring-1 ring-border"
+                />
+              ) : null}
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">
                 <h3 className="font-bold text-base leading-tight">{pick(line, "name")}</h3>
@@ -303,15 +318,16 @@ function CartPage() {
           </li>
         ))}
       </ul>
+      </div>
 
       {/* Upsell Carousel */}
       {upsellItems.length > 0 && (
-        <div className="rounded-3xl border border-accent/20 bg-accent/5 p-4">
+        <section className="rounded-3xl border border-accent/20 bg-accent/5 p-4" aria-labelledby="upsell-heading">
           <div className="flex items-center gap-1.5 mb-3">
             <Sparkles className="size-4 text-accent" />
-            <h3 className="text-sm font-black text-foreground">
+            <h2 id="upsell-heading" className="text-sm font-black text-foreground">
               {lang === "ar" ? "أكمل وجبتك بأشهى الإضافات" : "Complete your meal with tasty extras"}
-            </h3>
+            </h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {upsellItems.map((item) => (
@@ -322,12 +338,12 @@ function CartPage() {
                 {item.image_url ? (
                   <img
                     src={item.image_url}
-                    alt=""
+                    alt={pick(item, "name")}
                     className="size-14 sm:size-20 mx-auto rounded-xl object-cover ring-1 ring-border/50"
                   />
                 ) : null}
                 <div className="flex-1 sm:flex-none text-start sm:text-center">
-                  <h4 className="truncate text-xs font-bold">{pick(item, "name")}</h4>
+                  <h3 className="truncate text-xs font-bold">{pick(item, "name")}</h3>
                   <p className="num text-xs font-extrabold text-accent mt-0.5">
                     {formatPrice(item.base_price, lang)}
                   </p>
@@ -342,7 +358,7 @@ function CartPage() {
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
       {/* Promo */}
