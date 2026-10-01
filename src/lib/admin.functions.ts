@@ -1,6 +1,35 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+type SupabaseAdmin = typeof import("@/integrations/supabase/client.server").supabaseAdmin;
+
+/** Best-effort audit logging; never blocks the sensitive action itself. */
+async function logAudit(
+  supabaseAdmin: SupabaseAdmin,
+  entry: {
+    userId: string;
+    action: string;
+    entityType: string;
+    entityId?: string;
+    before?: unknown;
+    after?: unknown;
+  },
+) {
+  try {
+    await supabaseAdmin.from("audit_logs" as any).insert({
+      user_id: entry.userId,
+      action: entry.action,
+      entity_type: entry.entityType,
+      entity_id: entry.entityId ?? null,
+      before_state: entry.before ?? null,
+      after_state: entry.after ?? null,
+      created_at: new Date().toISOString(),
+    });
+  } catch {
+    /* non-critical */
+  }
+}
+
 export const getAdminOrders = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) =>
     z
@@ -59,9 +88,15 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
-    await getAuthenticatedStaffUser();
+    const { userId } = await getAuthenticatedStaffUser();
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: before } = await supabaseAdmin
+      .from("orders")
+      .select("status")
+      .eq("id", data.orderId)
+      .maybeSingle();
 
     const { error } = await supabaseAdmin
       .from("orders")
@@ -72,6 +107,15 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
       console.error("[Admin] Error updating order status:", error);
       throw new Error("Failed to update order status");
     }
+
+    await logAudit(supabaseAdmin, {
+      userId,
+      action: "update_order_status",
+      entityType: "order",
+      entityId: data.orderId,
+      before,
+      after: { status: data.status },
+    });
 
     return { success: true };
   });
@@ -88,7 +132,7 @@ export const verifyOrderPayment = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
-    await getAuthenticatedStaffUser();
+    const { userId } = await getAuthenticatedStaffUser();
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -122,6 +166,19 @@ export const verifyOrderPayment = createServerFn({ method: "POST" })
         notes: data.notes || null,
       })
       .eq("order_id", data.orderId);
+
+    await logAudit(supabaseAdmin, {
+      userId,
+      action: "verify_payment",
+      entityType: "order",
+      entityId: data.orderId,
+      before: { paymentStatus: null },
+      after: {
+        paymentStatus: newPaymentStatus,
+        verified: data.verified,
+        notes: data.notes || null,
+      },
+    });
 
     return { success: true, paymentStatus: newPaymentStatus };
   });
@@ -176,7 +233,7 @@ export const updatePaymentConfig = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
-    await getAuthenticatedStaffUser();
+    const { userId } = await getAuthenticatedStaffUser();
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -201,6 +258,17 @@ export const updatePaymentConfig = createServerFn({ method: "POST" })
       }),
     ]);
 
+    await logAudit(supabaseAdmin, {
+      userId,
+      action: "update_payment_config",
+      entityType: "settings",
+      after: {
+        paymentMethods: data.paymentMethods,
+        vodafoneCashNumber: data.vodafoneCashNumber,
+        instapayHandle: data.instapayHandle,
+      },
+    });
+
     return { success: true };
   });
 
@@ -215,7 +283,7 @@ export const updateZoneFee = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
-    await getAuthenticatedStaffUser();
+    const { userId } = await getAuthenticatedStaffUser();
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -225,6 +293,15 @@ export const updateZoneFee = createServerFn({ method: "POST" })
       .eq("id", data.zoneId);
 
     if (error) throw new Error("Failed to update delivery fee");
+
+    await logAudit(supabaseAdmin, {
+      userId,
+      action: "update_zone_fee",
+      entityType: "delivery_zone",
+      entityId: data.zoneId,
+      after: { deliveryFee: data.deliveryFee },
+    });
+
     return { success: true };
   });
 
@@ -239,7 +316,7 @@ export const toggleItemAvailability = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
-    await getAuthenticatedStaffUser();
+    const { userId } = await getAuthenticatedStaffUser();
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -249,5 +326,128 @@ export const toggleItemAvailability = createServerFn({ method: "POST" })
       .eq("id", data.itemId);
 
     if (error) throw new Error("Failed to toggle item availability");
+
+    await logAudit(supabaseAdmin, {
+      userId,
+      action: "toggle_item_availability",
+      entityType: "item",
+      entityId: data.itemId,
+      after: { isAvailable: data.isAvailable },
+    });
+
     return { success: true };
+  });
+
+// --- Opening hours -----------------------------------------------------------
+export const updateBranchHours = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        branchId: z.string().uuid(),
+        workingHours: z.record(z.string(), z.tuple([z.string(), z.string()])),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
+    const { userId } = await getAuthenticatedStaffUser();
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { error } = await supabaseAdmin
+      .from("branches")
+      .update({ working_hours: data.workingHours, updated_at: new Date().toISOString() } as any)
+      .eq("id", data.branchId);
+
+    if (error) throw new Error("Failed to update opening hours");
+
+    await logAudit(supabaseAdmin, {
+      userId,
+      action: "update_branch_hours",
+      entityType: "branch",
+      entityId: data.branchId,
+      after: { workingHours: data.workingHours },
+    });
+
+    return { success: true };
+  });
+
+export const getBranchesForAdmin = createServerFn({ method: "GET" }).handler(async () => {
+  const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
+  await getAuthenticatedStaffUser();
+
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await supabaseAdmin
+    .from("branches")
+    .select("id, slug, name_ar, name_en, phone, address_ar, address_en, working_hours, is_active")
+    .order("name_en");
+
+  return data || [];
+});
+
+// --- Analytics ---------------------------------------------------------------
+export const getAdminAnalytics = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) =>
+    z.object({ days: z.number().int().min(1).max(90).default(14) }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
+    await getAuthenticatedStaffUser();
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const since = new Date();
+    since.setDate(since.getDate() - (data.days - 1));
+    since.setHours(0, 0, 0, 0);
+
+    const { data: orders, error } = await supabaseAdmin
+      .from("orders")
+      .select("id, total, status, created_at, order_items(name_ar, name_en, quantity, unit_price)")
+      .gte("created_at", since.toISOString())
+      .neq("status", "cancelled");
+
+    if (error) {
+      console.error("[Admin] Analytics query failed:", error);
+      throw new Error("Could not load analytics");
+    }
+
+    const list = (orders ?? []) as any[];
+
+    // Daily buckets (last N days, including empty days).
+    const byDay: { date: string; revenue: number; orders: number }[] = [];
+    const dayIndex = new Map<string, number>();
+    for (let i = data.days - 1; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = d.toISOString().slice(0, 10);
+      dayIndex.set(key, byDay.length);
+      byDay.push({ date: key, revenue: 0, orders: 0 });
+    }
+
+    // Top items accumulator.
+    const topMap = new Map<string, { name: string; qty: number; revenue: number }>();
+
+    let revenue = 0;
+    for (const o of list) {
+      revenue += o.total || 0;
+      const key = new Date(o.created_at).toISOString().slice(0, 10);
+      const idx = dayIndex.get(key);
+      if (idx !== undefined) {
+        byDay[idx]!.revenue += o.total || 0;
+        byDay[idx]!.orders += 1;
+      }
+      for (const li of o.order_items ?? []) {
+        const name = li.name_en || li.name_ar || "Item";
+        const entry = topMap.get(name) ?? { name, qty: 0, revenue: 0 };
+        entry.qty += li.quantity || 0;
+        entry.revenue += (li.quantity || 0) * (li.unit_price || 0);
+        topMap.set(name, entry);
+      }
+    }
+
+    const orderCount = list.length;
+    const avgOrderValue = orderCount > 0 ? Math.round(revenue / orderCount) : 0;
+    const topItems = [...topMap.values()].sort((a, b) => b.qty - a.qty).slice(0, 8);
+
+    return { byDay, orderCount, revenue, avgOrderValue, topItems };
   });
