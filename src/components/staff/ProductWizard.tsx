@@ -1921,19 +1921,19 @@ export function ProductWizard({
                         </div>
 
                         {/* Bottom Section: Price & Interactive Stepper / Add Action */}
-                        <div className="px-4 pb-4 pt-1">
-                          <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-3">
+                        <div className="px-3.5 pb-3.5 sm:px-4 sm:pb-4 pt-1 mt-auto">
+                          <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-2.5">
                             {/* Price Container */}
-                            <div className="flex flex-col">
-                              <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+                            <div className="flex flex-col min-w-0 shrink">
+                              <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground truncate">
                                 {previewLang === "ar" ? "السعر" : "Price"}
                               </span>
-                              <div className="flex items-baseline gap-1.5 mt-0.5">
-                                <span className="text-lg font-black text-accent tracking-tight">
+                              <div className="flex items-baseline gap-1 mt-0.5 flex-wrap">
+                                <span className="num text-base sm:text-lg font-black text-accent tracking-tight whitespace-nowrap">
                                   {formData.base_price || 0} {previewLang === "ar" ? "ج.م" : "EGP"}
                                 </span>
                                 {formData.compare_at_price && formData.compare_at_price > formData.base_price && (
-                                  <span className="text-xs text-muted-foreground line-through">
+                                  <span className="num text-[11px] text-muted-foreground line-through whitespace-nowrap">
                                     {formData.compare_at_price} {previewLang === "ar" ? "ج.م" : "EGP"}
                                   </span>
                                 )}
@@ -1942,22 +1942,23 @@ export function ProductWizard({
 
                             {/* Fast Action CTA - Fully Interactive Preview Buttons */}
                             {formData.is_available ? (
-                              formData.variants && formData.variants.length > 0 ? (
+                              ((formData.variants && formData.variants.length > 1) ||
+                              (formData.option_groups && formData.option_groups.length > 0)) ? (
                                 <button
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     toast.info(previewLang === "ar" ? "فتح خيارات تخصيص المنتج" : "Opening customization drawer");
                                   }}
-                                  className="tap flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/15 px-3.5 py-2 text-xs font-black text-accent hover:bg-accent hover:text-accent-foreground dark:bg-accent/20 dark:hover:bg-accent transition-all duration-200 active:scale-95 shadow-xs cursor-pointer"
+                                  className="tap flex shrink-0 items-center gap-1.5 rounded-full border border-accent/35 bg-accent/15 px-3 py-1.5 text-xs font-black text-accent hover:bg-accent hover:text-accent-foreground dark:bg-accent/20 dark:hover:bg-accent transition-all duration-200 active:scale-95 shadow-xs cursor-pointer whitespace-nowrap"
                                 >
-                                  <SlidersHorizontal className="size-3.5" />
+                                  <SlidersHorizontal className="size-3.5 shrink-0" />
                                   <span>{previewLang === "ar" ? "تخصيص" : "Customize"}</span>
                                 </button>
                               ) : previewCartQty > 0 ? (
                                 <div
                                   onClick={(e) => e.stopPropagation()}
-                                  className="flex items-center gap-1 rounded-full border border-accent/40 bg-accent/15 px-1 py-0.5 shadow-sm backdrop-blur-md"
+                                  className="flex shrink-0 items-center gap-1 rounded-full border border-accent/40 bg-accent/15 px-1 py-0.5 shadow-sm backdrop-blur-md"
                                 >
                                   <button
                                     type="button"
@@ -1967,7 +1968,7 @@ export function ProductWizard({
                                   >
                                     <Minus className="size-3.5" />
                                   </button>
-                                  <span className="w-6 text-center text-xs font-black text-foreground">
+                                  <span className="num w-6 text-center text-xs font-black text-foreground">
                                     {previewCartQty}
                                   </span>
                                   <button
@@ -1987,14 +1988,14 @@ export function ProductWizard({
                                     setPreviewCartQty(1);
                                     toast.success(previewLang === "ar" ? "تمت إضافة الوجبة للسلة! 🛒" : "Added dish to cart! 🛒");
                                   }}
-                                  className="tap flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-black text-accent-foreground shadow-md hover:scale-105 hover:shadow-[0_4px_16px_rgba(232,89,42,0.35)] active:scale-95 transition-all duration-200 cursor-pointer"
+                                  className="tap flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-black text-accent-foreground shadow-md hover:scale-105 hover:shadow-[0_4px_16px_rgba(232,89,42,0.35)] active:scale-95 transition-all duration-200 cursor-pointer whitespace-nowrap"
                                 >
-                                  <Plus className="size-3.5" />
+                                  <Plus className="size-3.5 shrink-0" />
                                   <span>{previewLang === "ar" ? "أضف للطلب" : "Add"}</span>
                                 </button>
                               )
                             ) : (
-                              <span className="text-xs font-bold text-muted-foreground">
+                              <span className="text-xs font-bold text-muted-foreground whitespace-nowrap">
                                 {previewLang === "ar" ? "غير متوفر" : "Unavailable"}
                               </span>
                             )}

@@ -51,9 +51,13 @@ export function ItemCard({
 
   const badge = BADGES.find((b) => item.tags?.includes(b));
   const isAvailable = item.is_available;
-  const hasVariantsOrOptions =
-    (item.item_variants && item.item_variants.length > 0) ||
-    (item.option_groups && item.option_groups.length > 0);
+  const hasManyOptions =
+    Boolean(item.item_variants && item.item_variants.length > 1) ||
+    Boolean(
+      item.option_groups &&
+        item.option_groups.length > 0 &&
+        item.option_groups.some((g) => g.options && g.options.length > 0),
+    );
 
   // Compute discount percentage if compare_at_price exists
   const discountPercent = useMemo(() => {
@@ -208,7 +212,7 @@ export function ItemCard({
           <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent pointer-events-none opacity-80 group-hover:opacity-70 transition-opacity" />
 
           {/* Floating Badges: Top-Start */}
-          <div className="absolute top-3 flex flex-wrap items-center gap-1.5 start-3 z-10 pointer-events-none">
+          <div className="absolute top-3 flex flex-wrap items-center gap-1.5 start-3 z-10 pointer-events-none max-w-[calc(100%-48px)]">
             {discountPercent ? (
               <span className="flex items-center gap-0.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-2.5 py-1 text-[11px] font-black text-white shadow-[0_4px_14px_rgba(5,150,105,0.6)] border border-white/60 ring-1 ring-black/20 tracking-wider">
                 <span>-{discountPercent}%</span>
@@ -346,30 +350,30 @@ export function ItemCard({
       </div>
 
       {/* Bottom Section: Price & Interactive Stepper / Add Action */}
-      <div className="px-4 pb-4 pt-1">
-        <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-3">
+      <div className="px-3.5 pb-3.5 sm:px-4 sm:pb-4 pt-1 mt-auto">
+        <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-2.5">
           {/* Price Container */}
-          <div className="flex flex-col">
-            <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+          <div className="flex flex-col min-w-0 shrink">
+            <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground truncate">
               {lang === "ar" ? "السعر" : "Price"}
             </span>
-            <div className="flex items-baseline gap-1.5 mt-0.5">
-              <span className="num text-lg font-black text-accent tracking-tight">
+            <div className="flex items-baseline gap-1 mt-0.5 flex-wrap">
+              <span className="num text-base sm:text-lg font-black text-accent tracking-tight whitespace-nowrap">
                 {itemPriceLabel(item, lang)}
               </span>
               {item.compare_at_price && item.compare_at_price > item.base_price ? (
-                <span className="num text-xs text-muted-foreground line-through">
+                <span className="num text-[11px] text-muted-foreground line-through whitespace-nowrap">
                   {formatPrice(item.compare_at_price, lang)}
                 </span>
               ) : null}
             </div>
           </div>
 
-          {/* Fast Action CTA */}
+          {/* Fast Action CTA - Strictly One Mutually Exclusive Action */}
           {isAvailable ? (
-            <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+            <div className="flex shrink-0 items-center" onClick={(e) => e.stopPropagation()}>
               {totalInCart > 0 ? (
-                /* Stepper when in cart */
+                /* Stepper when item is in cart */
                 <div className="flex items-center gap-1 rounded-full border border-accent/40 bg-accent/15 px-1 py-0.5 shadow-sm backdrop-blur-md">
                   <button
                     type="button"
@@ -391,20 +395,8 @@ export function ItemCard({
                     <Plus className="size-3.5" />
                   </button>
                 </div>
-              ) : (
-                /* + Add Button */
-                <button
-                  type="button"
-                  onClick={handleDirectAdd}
-                  className="tap flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-2 text-xs font-black text-accent-foreground shadow-md hover:scale-105 hover:shadow-[0_4px_16px_rgba(232,89,42,0.35)] active:scale-95 transition-all duration-200"
-                >
-                  <Plus className="size-3.5" />
-                  <span>{t("add")}</span>
-                </button>
-              )}
-
-              {/* Customize Button (Available for items with variants or options) */}
-              {hasVariantsOrOptions && (
+              ) : hasManyOptions ? (
+                /* Customize Button (ONLY button shown when product has multiple options or variants) */
                 <button
                   type="button"
                   onClick={(e) => {
@@ -413,18 +405,27 @@ export function ItemCard({
                   }}
                   title={t("customize")}
                   aria-label={t("customize")}
-                  className={cn(
-                    "tap flex items-center gap-1 rounded-full border border-accent/30 bg-accent/10 px-2.5 py-2 text-xs font-bold text-accent hover:bg-accent hover:text-accent-foreground dark:bg-accent/15 dark:hover:bg-accent transition-all duration-200 active:scale-95 shadow-xs",
-                    totalInCart > 0 && "size-8 p-0 justify-center"
-                  )}
+                  className="tap flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent/15 px-3 py-1.5 text-xs font-black text-accent hover:bg-accent hover:text-accent-foreground dark:bg-accent/20 dark:hover:bg-accent transition-all duration-200 active:scale-95 shadow-xs whitespace-nowrap"
                 >
-                  <SlidersHorizontal className="size-3.5" />
-                  {totalInCart === 0 && <span className="hidden sm:inline">{t("customize")}</span>}
+                  <SlidersHorizontal className="size-3.5 shrink-0" />
+                  <span>{t("customize")}</span>
+                </button>
+              ) : (
+                /* Add Button (ONLY button shown when product has single option) */
+                <button
+                  type="button"
+                  onClick={handleDirectAdd}
+                  title={t("add")}
+                  aria-label={t("add")}
+                  className="tap flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-black text-accent-foreground shadow-md hover:scale-105 hover:shadow-[0_4px_16px_rgba(232,89,42,0.35)] active:scale-95 transition-all duration-200 whitespace-nowrap"
+                >
+                  <Plus className="size-3.5 shrink-0" />
+                  <span>{t("add")}</span>
                 </button>
               )}
             </div>
           ) : (
-            <span className="text-xs font-bold text-muted-foreground">
+            <span className="text-xs font-bold text-muted-foreground whitespace-nowrap">
               {t("unavailable")}
             </span>
           )}

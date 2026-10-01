@@ -65,6 +65,12 @@ function applyCachingHeaders(request: Request, headers: Headers, status: number)
     if (status === 200) {
       const ct = headers.get("content-type") ?? "";
       if (ct.includes("text/html")) {
+        const existingVary = headers.get("Vary");
+        if (!existingVary) {
+          headers.set("Vary", "Cookie");
+        } else if (!existingVary.includes("Cookie")) {
+          headers.set("Vary", `${existingVary}, Cookie`);
+        }
         headers.set("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=300");
       }
     }

@@ -11,7 +11,7 @@ import {
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 import { Toaster } from "../components/ui/sonner";
-import { I18nProvider, getLangSnapshot, getServerLangSnapshot, subscribeLang } from "../i18n";
+import { I18nProvider, getLangSnapshot, getServerLangSnapshot, langBootstrapScript, subscribeLang } from "../i18n";
 import { CartProvider } from "../lib/cart";
 import { ThemeProvider, themeBootstrapScript } from "../lib/theme";
 import appCss from "../styles.css?url";
@@ -130,6 +130,7 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang={lang} dir={dir} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
+        <script dangerouslySetInnerHTML={{ __html: langBootstrapScript }} />
         <HeadContent />
       </head>
       <body dir={dir}>

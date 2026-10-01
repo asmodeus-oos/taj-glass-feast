@@ -12,6 +12,12 @@ const DICTS: Record<Lang, Dict> = { ar, en };
 export const STORAGE_KEY = "taj.lang";
 export const COOKIE_KEY = "taj_lang";
 
+/**
+ * Runs synchronously before paint (inlined in document <head>) so direction and lang never flash.
+ * Also synchronizes the cookie if only localStorage had it, ensuring SSR immediately picks it up.
+ */
+export const langBootstrapScript = `(function(){try{var k='${STORAGE_KEY}';var ck='${COOKIE_KEY}';var l=localStorage.getItem(k);if(!l){var m=document.cookie.match(/(?:^|;\\s*)${COOKIE_KEY}=(ar|en)/);if(m)l=m[1];}if(l==='ar'||l==='en'){var d=l==='ar'?'rtl':'ltr';var el=document.documentElement;el.setAttribute('lang',l);el.setAttribute('dir',d);if(document.body){document.body.setAttribute('dir',d);}try{document.cookie=ck+'='+l+'; path=/; max-age=31536000; SameSite=Lax';}catch(e){}}}catch(e){}})();`;
+
 let currentLang: Lang = "ar";
 const listeners = new Set<() => void>();
 
@@ -42,6 +48,32 @@ export function getLangSnapshot(): Lang {
 }
 
 export function getServerLangSnapshot(): Lang {
+  try {
+    // 1. Try tanstack-start:start-storage-context
+    const startStorageKey = Symbol.for("tanstack-start:start-storage-context");
+    const startStorage = (globalThis as any)[startStorageKey];
+    const startCtx = startStorage?.getStore?.();
+    const req = startCtx?.request;
+    const cookie1 = req?.headers?.get?.("cookie");
+    if (cookie1) {
+      const m1 = cookie1.match(/(?:^|;\s*)taj_lang=(ar|en)/);
+      if (m1 && (m1[1] === "ar" || m1[1] === "en")) return m1[1] as Lang;
+    }
+
+    // 2. Try tanstack-start:event-storage (H3 Event)
+    const eventStorageKey = Symbol.for("tanstack-start:event-storage");
+    const eventStorage = (globalThis as any)[eventStorageKey];
+    const eventCtx = eventStorage?.getStore?.();
+    const h3Req = eventCtx?.h3Event?.req;
+    const cookie2 =
+      (typeof h3Req?.headers?.get === "function" ? h3Req.headers.get("cookie") : null) ||
+      h3Req?.headers?.cookie ||
+      "";
+    if (cookie2) {
+      const m2 = cookie2.match(/(?:^|;\s*)taj_lang=(ar|en)/);
+      if (m2 && (m2[1] === "ar" || m2[1] === "en")) return m2[1] as Lang;
+    }
+  } catch {}
   return "ar";
 }
 
