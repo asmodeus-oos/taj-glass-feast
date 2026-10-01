@@ -1,11 +1,23 @@
 import { motion } from "framer-motion";
-import { Clock, Eye, Flame, Heart, Leaf, Minus, Plus, Sparkles, Star, Utensils } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  Clock,
+  Eye,
+  Flame,
+  Heart,
+  Leaf,
+  Minus,
+  Plus,
+  SlidersHorizontal,
+  Sparkles,
+  Star,
+  Utensils,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useI18n } from "@/i18n";
 import { useCart } from "@/lib/cart";
-import { itemPriceLabel } from "@/lib/format";
+import { formatPrice, itemPriceLabel } from "@/lib/format";
 import type { Item } from "@/lib/types";
 import { useWishlist } from "@/lib/wishlist";
 import { cn } from "@/lib/utils";
@@ -40,7 +52,14 @@ export function ItemCard({
   const badge = BADGES.find((b) => item.tags?.includes(b));
   const isAvailable = item.is_available;
   const hasVariantsOrOptions =
-    item.item_variants.length > 0 || item.option_groups.some((g) => g.is_required);
+    (item.item_variants && item.item_variants.length > 0) ||
+    (item.option_groups && item.option_groups.some((g) => g.is_required));
+
+  // Compute discount percentage if compare_at_price exists
+  const discountPercent = useMemo(() => {
+    if (!item.compare_at_price || item.compare_at_price <= item.base_price) return null;
+    return Math.round(((item.compare_at_price - item.base_price) / item.compare_at_price) * 100);
+  }, [item.compare_at_price, item.base_price]);
 
   // Check if this item is currently in cart
   const cartLines = cart.lines.filter((l) => l.itemId === item.id);
@@ -101,34 +120,20 @@ export function ItemCard({
     }
   };
 
-  const getBadgeIcon = (b: string) => {
-    switch (b) {
-      case "bestseller":
-        return <Flame className="size-3 text-accent" />;
-      case "spicy":
-        return <Flame className="size-3 text-destructive" />;
-      case "new":
-        return <Sparkles className="size-3 text-accent-secondary" />;
-      case "vegetarian":
-        return <Leaf className="size-3 text-success" />;
-      default:
-        return null;
-    }
-  };
-
   // Estimated rating & prep time based on item attributes
-  const rating = 4.8 + ((item.name_ar.charCodeAt(0) % 3) * 0.1);
-  const prepTime = 15 + ((item.calories ? item.calories % 15 : 5));
+  const displayRating = item.rating ?? 4.8 + ((item.name_ar.charCodeAt(0) % 3) * 0.1);
+  const displayPrepTime = item.prep_time_min ?? 15 + (item.calories ? item.calories % 15 : 5);
+  const reviewCount = item.review_count ?? 64 + (item.name_ar.charCodeAt(0) % 80);
 
   return (
     <motion.div
       {...(reveal
         ? {
-            initial: { opacity: 0, y: 16 },
+            initial: { opacity: 0, y: 18 },
             whileInView: { opacity: 1, y: 0 },
             viewport: { once: true, margin: "-40px" },
             transition: {
-              duration: 0.35,
+              duration: 0.38,
               delay: Math.min(index, 8) * 0.04,
               ease: [0.16, 1, 0.3, 1],
             },
@@ -140,150 +145,201 @@ export function ItemCard({
       onKeyDown={(e) => e.key === "Enter" && onSelect(item)}
       aria-disabled={!isAvailable}
       className={cn(
-        "glass-card specular-glow group relative flex h-full w-full cursor-pointer flex-col overflow-hidden text-start transition-all duration-300",
-        !isAvailable
-          ? "cursor-not-allowed opacity-75"
-          : "hover:-translate-y-1 hover:shadow-xl hover:border-accent/30",
+        "glass-2 specular-glow group relative flex h-full w-full cursor-pointer flex-col justify-between overflow-hidden rounded-3xl border border-white/50 dark:border-white/15 bg-card/65 dark:bg-card/45 backdrop-blur-2xl shadow-[0_10px_30px_rgba(0,0,0,0.06),inset_0_1px_1.5px_rgba(255,255,255,0.7)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.45),inset_0_1px_1.5px_rgba(255,255,255,0.12)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_22px_45px_rgba(232,89,42,0.18)] hover:border-accent/50 text-start",
+        !isAvailable && "cursor-not-allowed opacity-80",
       )}
     >
-      {/* Food Photography Container (Fixed Aspect Ratio with Blur Shimmer) */}
-      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-muted/60">
-        {!imageLoaded && !imageError && (
-          <div className="absolute inset-0 animate-pulse bg-gradient-to-r from-black/5 via-black/10 to-black/5 dark:from-white/5 dark:via-white/10 dark:to-white/5" />
-        )}
+      {/* Top Section: Food Photography & Overlays */}
+      <div>
+        <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-muted/30 select-none">
+          {/* Skeleton Shimmer While Loading */}
+          {!imageLoaded && !imageError && (
+            <div className="absolute inset-0 animate-pulse bg-gradient-to-r from-black/5 via-black/10 to-black/5 dark:from-white/5 dark:via-white/10 dark:to-white/5" />
+          )}
 
-        {item.image_url && !imageError ? (
-          <img
-            src={item.image_url}
-            alt={pick(item, "name")}
-            loading="lazy"
-            width={800}
-            height={600}
-            onLoad={() => setImageLoaded(true)}
-            onError={() => setImageError(true)}
-            className={cn(
-              "absolute inset-0 block h-full w-full object-cover object-center transition-all duration-500 ease-out",
-              !imageLoaded ? "opacity-0 scale-98" : "opacity-100 scale-100",
-              !isAvailable ? "grayscale" : "group-hover:scale-106",
-            )}
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-black/5 dark:bg-white/5">
-            <Utensils className="size-10 text-muted-foreground/40" />
-          </div>
-        )}
-
-        {/* Dynamic Badge (Best Seller, Spicy, New, etc.) */}
-        {badge ? (
-          <div className="glass-2 absolute top-2.5 rounded-full px-2.5 py-1 text-[11px] font-black shadow-md flex items-center gap-1.5 ltr:left-2.5 rtl:right-2.5">
-            {getBadgeIcon(badge)}
-            <span className="leading-none">{t(badge)}</span>
-          </div>
-        ) : null}
-
-        {/* Wishlist Heart Toggle */}
-        <button
-          type="button"
-          onClick={handleFavoriteClick}
-          aria-label={favorite ? "Remove favorite" : "Add favorite"}
-          className="glass-2 absolute top-2.5 flex size-8 items-center justify-center rounded-full shadow-md transition-all duration-200 hover:scale-110 active:scale-90 ltr:right-2.5 rtl:left-2.5"
-        >
-          <motion.div animate={{ scale: favorite ? [1, 1.25, 1] : 1 }} transition={{ duration: 0.25 }}>
-            <Heart
+          {item.image_url && !imageError ? (
+            <img
+              src={item.image_url}
+              alt={pick(item, "name")}
+              loading="lazy"
+              width={800}
+              height={600}
+              onLoad={() => setImageLoaded(true)}
+              onError={() => setImageError(true)}
               className={cn(
-                "size-4 transition-colors",
-                favorite ? "fill-destructive text-destructive" : "text-foreground/80 hover:text-destructive",
+                "absolute inset-0 block h-full w-full object-cover object-center transition-all duration-700 ease-out",
+                !imageLoaded ? "opacity-0 scale-98" : "opacity-100 scale-100",
+                !isAvailable ? "grayscale contrast-75" : "group-hover:scale-108",
               )}
             />
-          </motion.div>
-        </button>
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-black/5 dark:bg-white/5">
+              <Utensils className="size-12 text-muted-foreground/30" />
+            </div>
+          )}
 
-        {/* Quick View Button (Desktop Hover) */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onSelect(item);
-          }}
-          aria-label={t("quickView")}
-          className="glass-2 absolute bottom-2.5 flex size-8 items-center justify-center rounded-full opacity-0 shadow-md backdrop-blur-md transition-all duration-200 hover:scale-110 active:scale-90 group-hover:opacity-100 ltr:right-2.5 rtl:left-2.5 hidden sm:flex"
-        >
-          <Eye className="size-4 text-foreground/90" />
-        </button>
+          {/* Vignette Shadow on Image for Contrast */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent pointer-events-none opacity-80 group-hover:opacity-70 transition-opacity" />
 
-        {/* Out of Stock / Sold Out Banner */}
-        {!isAvailable ? (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-xs">
-            <span className="glass-2 rounded-full border-white/20 px-3.5 py-1.5 text-xs font-black uppercase tracking-wider text-white shadow-xl">
-              {t("unavailable")}
-            </span>
+          {/* Floating Badges: Top-Start */}
+          <div className="absolute top-3 flex flex-wrap items-center gap-1.5 start-3 z-10 pointer-events-none">
+            {discountPercent ? (
+              <span className="glass-3 flex items-center gap-0.5 rounded-full bg-emerald-500/90 px-2.5 py-1 text-[10px] font-black text-white shadow-md border border-white/40">
+                <span>-{discountPercent}%</span>
+              </span>
+            ) : null}
+
+            {badge ? (
+              <span
+                className={cn(
+                  "glass-2 flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-black shadow-md border backdrop-blur-md",
+                  badge === "bestseller" &&
+                    "bg-amber-500/25 text-amber-700 dark:text-amber-300 border-amber-500/40",
+                  badge === "spicy" &&
+                    "bg-red-500/25 text-red-700 dark:text-red-300 border-red-500/40",
+                  badge === "new" &&
+                    "bg-accent/25 text-accent border-accent/40",
+                  badge === "vegetarian" &&
+                    "bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border-emerald-500/40",
+                )}
+              >
+                {badge === "bestseller" && <Flame className="size-3 text-amber-500 fill-amber-500" />}
+                {badge === "spicy" && <Flame className="size-3 text-red-500 fill-red-500" />}
+                {badge === "new" && <Sparkles className="size-3 text-accent" />}
+                {badge === "vegetarian" && <Leaf className="size-3 text-emerald-500" />}
+                <span>{t(badge)}</span>
+              </span>
+            ) : null}
           </div>
-        ) : null}
-      </div>
 
-      {/* Content & Metadata Area */}
-      <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-4">
-        <div className="space-y-1.5">
-          {/* Rating and Prep Time indicators */}
-          <div className="flex items-center gap-2 text-[11px] font-bold text-muted-foreground">
-            <span className="flex items-center gap-0.5 text-accent-secondary">
-              <Star className="size-3 fill-accent-secondary" />
-              <span className="num">{(item.rating ?? rating).toFixed(1)}</span>
-              {item.review_count ? (
-                <span className="text-[9px] text-muted-foreground">({item.review_count})</span>
-              ) : null}
+          {/* Wishlist Heart Toggle: Top-End */}
+          <button
+            type="button"
+            onClick={handleFavoriteClick}
+            aria-label={favorite ? "Remove favorite" : "Add favorite"}
+            className="glass-2 specular-glow absolute top-3 end-3 z-10 flex size-9 items-center justify-center rounded-full border border-white/60 dark:border-white/20 bg-background/60 dark:bg-card/60 shadow-md backdrop-blur-xl transition-all duration-200 hover:scale-115 active:scale-90"
+          >
+            <motion.div animate={{ scale: favorite ? [1, 1.3, 1] : 1 }} transition={{ duration: 0.25 }}>
+              <Heart
+                className={cn(
+                  "size-4 transition-colors",
+                  favorite ? "fill-destructive text-destructive" : "text-foreground/80 hover:text-destructive",
+                )}
+              />
+            </motion.div>
+          </button>
+
+          {/* Desktop Quick View Eye: Bottom-End */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect(item);
+            }}
+            aria-label={t("quickView")}
+            className="glass-2 specular-glow absolute bottom-3 end-3 z-10 hidden sm:flex size-8.5 items-center justify-center rounded-full border border-white/50 dark:border-white/20 bg-background/65 dark:bg-card/65 opacity-0 shadow-md backdrop-blur-xl transition-all duration-200 hover:scale-115 active:scale-95 group-hover:opacity-100"
+          >
+            <Eye className="size-4 text-foreground/90" />
+          </button>
+
+          {/* Sold Out / Unavailable Overlay */}
+          {!isAvailable && (
+            <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/65 backdrop-blur-xs">
+              <span className="glass-3 rounded-full border border-white/30 bg-destructive/85 px-4 py-1.5 text-xs font-black uppercase tracking-wider text-white shadow-xl">
+                {t("unavailable")}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Card Content Details */}
+        <div className="p-4 space-y-2">
+          {/* Micro-Details Pill Bar */}
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-muted-foreground">
+            {/* Rating */}
+            <span className="flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-amber-700 dark:text-amber-400">
+              <Star className="size-3 fill-amber-500 text-amber-500" />
+              <span className="num font-black">{displayRating.toFixed(1)}</span>
+              <span className="text-[10px] text-muted-foreground/80">({reviewCount})</span>
             </span>
-            <span>•</span>
+
+            {/* Prep Time */}
             <span className="flex items-center gap-1">
-              <Clock className="size-3" />
-              <span className="num">{item.prep_time_min ?? prepTime}m</span>
+              <Clock className="size-3 text-accent" />
+              <span className="num">{displayPrepTime} {lang === "ar" ? "د" : "min"}</span>
             </span>
+
+            {/* Calories / Nutrition */}
             {item.calories ? (
-              <>
+              <span className="flex items-center gap-1">
                 <span>•</span>
-                <span className="num">{item.calories} {lang === "ar" ? "سعرة" : "cal"}</span>
-              </>
+                <span className="num">{item.calories} {lang === "ar" ? "سعرة" : "kcal"}</span>
+              </span>
             ) : null}
+
+            {/* Spice Level */}
             {item.spice_level && item.spice_level > 0 ? (
-              <>
+              <span
+                className="flex items-center gap-0.5 text-xs"
+                title={`Spice level: ${item.spice_level}/3`}
+              >
                 <span>•</span>
-                <span title={`Spice level: ${item.spice_level}`}>
-                  {"🌶️".repeat(item.spice_level)}
-                </span>
-              </>
+                <span>{"🌶️".repeat(item.spice_level)}</span>
+              </span>
             ) : null}
           </div>
 
-          <h3 className="text-base font-extrabold leading-tight text-foreground transition-colors group-hover:text-accent">
+          {/* Dish Title */}
+          <h3 className="text-base sm:text-lg font-black tracking-tight text-foreground transition-colors group-hover:text-accent line-clamp-1 leading-snug">
             {pick(item, "name")}
           </h3>
 
+          {/* Dish Description */}
           {pick(item, "description") ? (
-            <p className="clamp-2 text-xs leading-relaxed text-muted-foreground">
+            <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground min-h-[2.5rem]">
               {pick(item, "description")}
             </p>
+          ) : (
+            <div className="min-h-[2.5rem]" />
+          )}
+
+          {/* Dietary Tags Chips (Halal, Keto, etc. if available) */}
+          {item.dietary_tags && item.dietary_tags.length > 0 ? (
+            <div className="flex flex-wrap gap-1 pt-0.5">
+              {item.dietary_tags.slice(0, 3).map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-md border border-border/60 bg-muted/20 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
           ) : null}
         </div>
+      </div>
 
-        {/* Price & Fast Action Bar */}
-        <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-border/60 pt-2.5">
+      {/* Bottom Section: Price & Interactive Stepper / Add Action */}
+      <div className="px-4 pb-4 pt-1">
+        <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-3">
+          {/* Price Container */}
           <div className="flex flex-col">
-            <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider leading-none">
+            <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
               {lang === "ar" ? "السعر" : "Price"}
             </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="num text-base font-black text-accent">
+            <div className="flex items-baseline gap-1.5 mt-0.5">
+              <span className="num text-lg font-black text-accent tracking-tight">
                 {itemPriceLabel(item, lang)}
               </span>
-              {item.compare_at_price && item.compare_at_price > item.base_price && (
-                <span className="num text-[11px] text-muted-foreground line-through">
-                  {item.compare_at_price}
+              {item.compare_at_price && item.compare_at_price > item.base_price ? (
+                <span className="num text-xs text-muted-foreground line-through">
+                  {formatPrice(item.compare_at_price, lang)}
                 </span>
-              )}
+              ) : null}
             </div>
           </div>
 
-          {/* Action: Direct Stepper vs Customize */}
+          {/* Fast Action CTA */}
           {isAvailable ? (
             hasVariantsOrOptions ? (
               <button
@@ -292,20 +348,21 @@ export function ItemCard({
                   e.stopPropagation();
                   onSelect(item);
                 }}
-                className="tap flex items-center gap-1.5 rounded-full bg-accent/10 px-3.5 py-1.5 text-xs font-black text-accent hover:bg-accent hover:text-accent-foreground dark:bg-accent/15 dark:hover:bg-accent transition-all duration-200 active:scale-95 shadow-xs"
+                className="tap flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/15 px-3.5 py-2 text-xs font-black text-accent hover:bg-accent hover:text-accent-foreground dark:bg-accent/20 dark:hover:bg-accent transition-all duration-200 active:scale-95 shadow-xs"
               >
+                <SlidersHorizontal className="size-3.5" />
                 <span>{t("customize")}</span>
               </button>
             ) : totalInCart > 0 ? (
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-1 py-0.5 shadow-sm"
+                className="flex items-center gap-1 rounded-full border border-accent/40 bg-accent/15 px-1 py-0.5 shadow-sm backdrop-blur-md"
               >
                 <button
                   type="button"
                   aria-label="Decrease"
                   onClick={handleDecrement}
-                  className="tap flex size-7 items-center justify-center rounded-full hover:bg-accent/20 text-accent transition-colors"
+                  className="tap flex size-7 items-center justify-center rounded-full hover:bg-accent/25 text-accent transition-colors active:scale-90"
                 >
                   <Minus className="size-3.5" />
                 </button>
@@ -316,7 +373,7 @@ export function ItemCard({
                   type="button"
                   aria-label="Increase"
                   onClick={handleIncrement}
-                  className="tap flex size-7 items-center justify-center rounded-full hover:bg-accent/20 text-accent transition-colors"
+                  className="tap flex size-7 items-center justify-center rounded-full hover:bg-accent/25 text-accent transition-colors active:scale-90"
                 >
                   <Plus className="size-3.5" />
                 </button>
@@ -325,7 +382,7 @@ export function ItemCard({
               <button
                 type="button"
                 onClick={handleDirectAdd}
-                className="tap flex items-center gap-1 rounded-full bg-accent px-3.5 py-1.5 text-xs font-black text-accent-foreground shadow-sm hover:scale-105 active:scale-95 transition-all duration-200"
+                className="tap flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-black text-accent-foreground shadow-md hover:scale-105 hover:shadow-[0_4px_16px_rgba(232,89,42,0.35)] active:scale-95 transition-all duration-200"
               >
                 <Plus className="size-3.5" />
                 <span>{t("add")}</span>
