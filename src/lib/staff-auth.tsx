@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
+import { supabase } from "@/integrations/supabase/client";
 
 import {
   type StaffPermissions,
@@ -88,7 +89,18 @@ export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = async (email: string, pass: string): Promise<boolean> => {
     try {
-      const res = await loginFn({ data: { email, password: pass } });
+      // 1. Sync client-side Supabase auth session
+      try {
+        await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password: pass,
+        });
+      } catch (authErr) {
+        console.warn("[Client Auth Sync Notice]", authErr);
+      }
+
+      // 2. Validate staff permissions with backend
+      const res = await loginFn({ data: { email: email.trim(), password: pass } });
       if (res.success && res.user) {
         const userObj: StaffUser = {
           id: res.user.id,
@@ -110,6 +122,7 @@ export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
   const logout = () => {
     localStorage.removeItem(STORAGE_KEY);
     setStaffUser(null);
+    supabase.auth.signOut().catch(() => {});
   };
 
   return (

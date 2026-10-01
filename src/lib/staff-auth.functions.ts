@@ -32,6 +32,14 @@ export interface StaffPermissions {
   canViewCostPrice: boolean;
 }
 
+export function resolveStaffRole(roles: string[]): StaffRole | undefined {
+  if (roles.includes("owner")) return "owner";
+  if (roles.includes("admin")) return "admin";
+  if (roles.includes("manager")) return "manager";
+  if (roles.includes("staff")) return "staff";
+  return undefined;
+}
+
 export function computePermissions(role: StaffRole): StaffPermissions {
   const isOwnerOrAdmin = role === "owner" || role === "admin";
   const isManagerOrHigher = isOwnerOrAdmin || role === "manager";
@@ -67,35 +75,62 @@ export const staffLogin = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // 2. Authenticate user with Supabase Auth
-    const { data: authData, error: authError } = await supabaseAdmin.auth.signInWithPassword({
-      email: data.email,
-      password: data.password,
-    });
+    let authData: any = null;
+    let authError: any = null;
+    try {
+      const res = await supabaseAdmin.auth.signInWithPassword({
+        email: data.email,
+        password: data.password,
+      });
+      authData = res.data;
+      authError = res.error;
+    } catch {
+      const { supabase } = await import("@/integrations/supabase/client");
+      const res = await supabase.auth.signInWithPassword({
+        email: data.email,
+        password: data.password,
+      });
+      authData = res.data;
+      authError = res.error;
+    }
 
-    if (authError || !authData.user) {
-      // Generic error message to prevent account enumeration
-      throw new Error("Invalid credentials or unauthorized access.");
+    if (authError || !authData?.user) {
+      // Return accurate message
+      throw new Error(authError?.message || "Invalid credentials or unauthorized access.");
     }
 
     const userId = authData.user.id;
 
-    // 3. Check Role in user_roles table
-    const { data: roleData, error: roleError } = await supabaseAdmin
-      .from("user_roles" as any)
-      .select("role")
-      .eq("user_id", userId)
-      .maybeSingle();
+    // 3. Check Role in user_roles table (select ALL rows to avoid PGRST116 error)
+    let roleRows: any[] = [];
+    try {
+      const { data: rows } = await supabaseAdmin
+        .from("user_roles" as any)
+        .select("role")
+        .eq("user_id", userId);
+      roleRows = rows || [];
+    } catch {
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { data: rows } = await (supabase as any)
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", userId);
+      roleRows = rows || [];
+    }
 
-    const role = (roleData as any)?.role as string | undefined;
+    const roleList = roleRows.map((r: any) => r.role as string);
+    const staffRole = resolveStaffRole(roleList);
 
     // Customers and non-staff are strictly forbidden
-    if (roleError || !role || !["owner", "admin", "manager", "staff"].includes(role)) {
-      // Immediately sign out customer
-      await supabaseAdmin.auth.admin.signOut(userId);
+    if (!staffRole) {
+      try {
+        await supabaseAdmin.auth.admin.signOut(userId);
+      } catch {
+        // Ignore
+      }
       throw new Error("Invalid credentials or unauthorized access.");
     }
 
-    const staffRole = role as StaffRole;
     const permissions = computePermissions(staffRole);
 
     // 4. Record Audit Log for successful login
@@ -136,18 +171,17 @@ export const getStaffSession = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    const { data: roleData } = await supabaseAdmin
+    const { data: roleRows } = await supabaseAdmin
       .from("user_roles" as any)
       .select("role")
-      .eq("user_id", data.userId)
-      .maybeSingle();
+      .eq("user_id", data.userId);
 
-    const role = (roleData as any)?.role as string | undefined;
-    if (!role || !["owner", "admin", "manager", "staff"].includes(role)) {
+    const roleList = (roleRows || []).map((r: any) => r.role as string);
+    const staffRole = resolveStaffRole(roleList);
+    if (!staffRole) {
       return null;
     }
 
-    const staffRole = role as StaffRole;
     return {
       role: staffRole,
       permissions: computePermissions(staffRole),
@@ -168,14 +202,13 @@ export const inviteStaffMember = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // Verify caller is admin or owner
-    const { data: callerRole } = await supabaseAdmin
+    const { data: callerRoles } = await supabaseAdmin
       .from("user_roles" as any)
       .select("role")
-      .eq("user_id", data.invitedByUserId)
-      .maybeSingle();
+      .eq("user_id", data.invitedByUserId);
 
-    const callerRoleName = (callerRole as any)?.role;
-    if (callerRoleName !== "owner" && callerRoleName !== "admin") {
+    const callerRoleList = (callerRoles || []).map((r: any) => r.role as string);
+    if (!callerRoleList.includes("owner") && !callerRoleList.includes("admin")) {
       throw new Error("Forbidden: Only owners and admins can invite staff members.");
     }
 
@@ -229,14 +262,13 @@ export const getAuditLogs = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // Verify caller is owner or admin
-    const { data: callerRole } = await supabaseAdmin
+    const { data: callerRoles } = await supabaseAdmin
       .from("user_roles" as any)
       .select("role")
-      .eq("user_id", data.userId)
-      .maybeSingle();
+      .eq("user_id", data.userId);
 
-    const role = (callerRole as any)?.role;
-    if (role !== "owner" && role !== "admin") {
+    const callerRoleList = (callerRoles || []).map((r: any) => r.role as string);
+    if (!callerRoleList.includes("owner") && !callerRoleList.includes("admin")) {
       throw new Error("Forbidden: Only owners and admins can inspect audit logs.");
     }
 
@@ -269,14 +301,13 @@ export const resetStaffPassword = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // 1. Verify caller is owner or admin
-    const { data: callerRole } = await supabaseAdmin
+    const { data: callerRoles } = await supabaseAdmin
       .from("user_roles" as any)
       .select("role")
-      .eq("user_id", data.callerUserId)
-      .maybeSingle();
+      .eq("user_id", data.callerUserId);
 
-    const role = (callerRole as any)?.role;
-    if (role !== "owner" && role !== "admin") {
+    const callerRoleList = (callerRoles || []).map((r: any) => r.role as string);
+    if (!callerRoleList.includes("owner") && !callerRoleList.includes("admin")) {
       throw new Error("Forbidden: Only owners and admins can reset staff credentials.");
     }
 

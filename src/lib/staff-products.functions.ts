@@ -195,14 +195,13 @@ export const saveStaffProduct = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // 1. Check permissions (manager, admin, owner only)
-    const { data: roleRow } = await supabaseAdmin
+    const { data: roleRows } = await supabaseAdmin
       .from("user_roles" as any)
       .select("role")
-      .eq("user_id", data.userId)
-      .maybeSingle();
+      .eq("user_id", data.userId);
 
-    const role = (roleRow as any)?.role;
-    if (!role || !["owner", "admin", "manager"].includes(role)) {
+    const roles = (roleRows || []).map((r: any) => r.role as string);
+    if (!roles.some((r) => ["owner", "admin", "manager"].includes(r))) {
       throw new Error("Forbidden: You do not have permissions to edit products.");
     }
 
@@ -415,14 +414,13 @@ export const softDeleteProduct = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // Only owner and admin can delete products
-    const { data: roleRow } = await supabaseAdmin
+    const { data: roleRows } = await supabaseAdmin
       .from("user_roles" as any)
       .select("role")
-      .eq("user_id", data.userId)
-      .maybeSingle();
+      .eq("user_id", data.userId);
 
-    const role = (roleRow as any)?.role;
-    if (role !== "owner" && role !== "admin") {
+    const roles = (roleRows || []).map((r: any) => r.role as string);
+    if (!roles.includes("owner") && !roles.includes("admin")) {
       throw new Error("Forbidden: Only owners and admins can delete products.");
     }
 
@@ -489,14 +487,13 @@ export const permanentDeleteProduct = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // Only owner and admin can permanently delete
-    const { data: roleRow } = await supabaseAdmin
+    const { data: roleRows } = await supabaseAdmin
       .from("user_roles" as any)
       .select("role")
-      .eq("user_id", data.userId)
-      .maybeSingle();
+      .eq("user_id", data.userId);
 
-    const role = (roleRow as any)?.role;
-    if (role !== "owner" && role !== "admin") {
+    const roles = (roleRows || []).map((r: any) => r.role as string);
+    if (!roles.includes("owner") && !roles.includes("admin")) {
       throw new Error("Forbidden: Only owners and admins can permanently delete products.");
     }
 
@@ -599,14 +596,13 @@ export const uploadStaffProductImage = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // Verify staff role
-    const { data: roleRow } = await supabaseAdmin
+    const { data: roleRows } = await supabaseAdmin
       .from("user_roles" as any)
       .select("role")
-      .eq("user_id", data.userId)
-      .maybeSingle();
+      .eq("user_id", data.userId);
 
-    const role = (roleRow as any)?.role;
-    if (!role || !["owner", "admin", "manager"].includes(role)) {
+    const roles = (roleRows || []).map((r: any) => r.role as string);
+    if (!roles.some((r) => ["owner", "admin", "manager"].includes(r))) {
       throw new Error("Forbidden: You do not have permission to upload images.");
     }
 
@@ -657,14 +653,13 @@ export const updateStaffCategory = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    const { data: roleRow } = await supabaseAdmin
+    const { data: roleRows } = await supabaseAdmin
       .from("user_roles" as any)
       .select("role")
-      .eq("user_id", data.userId)
-      .maybeSingle();
+      .eq("user_id", data.userId);
 
-    const role = (roleRow as any)?.role;
-    if (!role || !["owner", "admin", "manager"].includes(role)) {
+    const roles = (roleRows || []).map((r: any) => r.role as string);
+    if (!roles.some((r) => ["owner", "admin", "manager"].includes(r))) {
       throw new Error("Forbidden: You do not have permission to edit categories.");
     }
 
@@ -707,14 +702,13 @@ export const deleteStaffCategory = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    const { data: roleRow } = await supabaseAdmin
+    const { data: roleRows } = await supabaseAdmin
       .from("user_roles" as any)
       .select("role")
-      .eq("user_id", data.userId)
-      .maybeSingle();
+      .eq("user_id", data.userId);
 
-    const role = (roleRow as any)?.role;
-    if (role !== "owner" && role !== "admin") {
+    const roles = (roleRows || []).map((r: any) => r.role as string);
+    if (!roles.includes("owner") && !roles.includes("admin")) {
       throw new Error("Forbidden: Only owners and admins can delete categories.");
     }
 
