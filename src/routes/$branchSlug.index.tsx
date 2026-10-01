@@ -166,10 +166,10 @@ function BranchHome() {
           {top.length > 0 ? (
             <section className="mb-6">
               <h2 className="mb-3">{t("mostOrdered")}</h2>
-              <ScrollRail className="-mx-4 flex snap-x snap-mandatory gap-4 px-4 pb-1 md:mx-0 md:px-0">
+              <ScrollRail className="-mx-4 flex snap-x snap-mandatory items-stretch gap-4 px-4 py-2 md:mx-0 md:px-0">
                 {top.map((item, i) => (
                   <div key={item.id} className="w-56 shrink-0 snap-start">
-                    <ItemCard item={item} index={i} onSelect={openItem} />
+                    <ItemCard item={item} index={i} onSelect={openItem} reveal={false} />
                   </div>
                 ))}
               </ScrollRail>
