@@ -94,8 +94,8 @@ function CartPage() {
     try {
       const res = await validatePromoFn({ data: { code: trimmed, subtotal: cart.subtotal } });
       if (res.valid) {
-        cart.applyPromo(trimmed);
-        toast.success(t("promoApplied", { code: trimmed }));
+        cart.applyPromo(res.code || trimmed, res.discount);
+        toast.success(t("promoApplied", { code: res.code || trimmed }));
         setCode("");
       } else {
         setPromoError(res.message || t("promoInvalid"));

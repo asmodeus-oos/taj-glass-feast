@@ -12,6 +12,9 @@ export const getAdminOrders = createServerFn({ method: "GET" })
       .parse(data)
   )
   .handler(async ({ data }) => {
+    const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
+    await getAuthenticatedStaffUser();
+
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     let query = supabaseAdmin
@@ -55,6 +58,9 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
       .parse(data)
   )
   .handler(async ({ data }) => {
+    const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
+    await getAuthenticatedStaffUser();
+
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { error } = await supabaseAdmin
@@ -81,6 +87,9 @@ export const verifyOrderPayment = createServerFn({ method: "POST" })
       .parse(data)
   )
   .handler(async ({ data }) => {
+    const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
+    await getAuthenticatedStaffUser();
+
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const newPaymentStatus = data.verified ? "paid" : "failed";
@@ -118,6 +127,9 @@ export const verifyOrderPayment = createServerFn({ method: "POST" })
   });
 
 export const getAdminSettings = createServerFn({ method: "GET" }).handler(async () => {
+  const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
+  await getAuthenticatedStaffUser();
+
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   const [settingsRes, zonesRes, itemsRes] = await Promise.all([
@@ -157,6 +169,9 @@ export const updatePaymentConfig = createServerFn({ method: "POST" })
       .parse(data)
   )
   .handler(async ({ data }) => {
+    const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
+    await getAuthenticatedStaffUser();
+
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     await Promise.all([
@@ -193,6 +208,9 @@ export const updateZoneFee = createServerFn({ method: "POST" })
       .parse(data)
   )
   .handler(async ({ data }) => {
+    const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
+    await getAuthenticatedStaffUser();
+
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { error } = await supabaseAdmin
@@ -214,6 +232,9 @@ export const toggleItemAvailability = createServerFn({ method: "POST" })
       .parse(data)
   )
   .handler(async ({ data }) => {
+    const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
+    await getAuthenticatedStaffUser();
+
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { error } = await supabaseAdmin

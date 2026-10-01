@@ -1942,8 +1942,7 @@ export function ProductWizard({
 
                             {/* Fast Action CTA - Fully Interactive Preview Buttons */}
                             {formData.is_available ? (
-                              ((formData.variants && formData.variants.length > 1) ||
-                              (formData.option_groups && formData.option_groups.length > 0)) ? (
+                              (formData.option_groups && formData.option_groups.length > 0) ? (
                                 <button
                                   type="button"
                                   onClick={(e) => {

@@ -29,6 +29,7 @@ import { toast } from "sonner";
 
 import { ProductWizard } from "@/components/staff/ProductWizard";
 import { useI18n } from "@/i18n";
+import { supabase } from "@/integrations/supabase/client";
 import { useStaffAuth } from "@/lib/staff-auth";
 import {
   bulkUpdateProducts,
