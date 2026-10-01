@@ -240,10 +240,10 @@ export function UserAvatarMenu({ branchSlug }: UserAvatarMenuProps) {
                   setCustomerAuthTab("signup");
                   setCustomerAuthOpen(true);
                 }}
-                className="tap flex w-full items-center justify-between rounded-xl border border-border bg-background/60 px-3 py-2 text-xs font-bold text-foreground hover:bg-background hover:border-accent/40 transition-all cursor-pointer"
+                className="tap group flex w-full items-center justify-between rounded-xl border border-border/80 bg-background/60 px-3 py-2 text-xs font-bold text-foreground hover:bg-accent/15 hover:text-accent hover:border-accent/30 transition-all cursor-pointer"
               >
                 <div className="flex items-center gap-2">
-                  <UserPlus className="size-4 text-accent" />
+                  <UserPlus className="size-4 text-accent transition-transform duration-150 group-hover:scale-110" />
                   <span>{lang === "ar" ? "إنشاء حساب عميل جديد" : "Create Account"}</span>
                 </div>
               </button>
@@ -261,13 +261,13 @@ export function UserAvatarMenu({ branchSlug }: UserAvatarMenuProps) {
               <DropdownMenuItem asChild>
                 <Link
                   to="/admin"
-                  className="tap flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-foreground hover:bg-accent/15 hover:text-accent transition-colors cursor-pointer"
+                  className="tap group flex w-full items-center justify-between rounded-xl border border-transparent px-3 py-2 text-xs font-bold text-foreground outline-none transition-all duration-150 hover:bg-accent/15 hover:text-accent hover:border-accent/25 focus:bg-accent/15 focus:text-accent focus:border-accent/25 data-[highlighted]:bg-accent/15 data-[highlighted]:text-accent data-[highlighted]:border-accent/25 cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5">
-                    <ShoppingBag className="size-4 text-accent" />
+                    <ShoppingBag className="size-4 text-accent transition-transform duration-150 group-hover:scale-110 group-focus:scale-110 group-data-[highlighted]:scale-110" />
                     <span>{lang === "ar" ? "الطلبات الحية والمطبخ" : "Live Orders & Kitchen"}</span>
                   </div>
-                  <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[10px] font-black text-accent">
+                  <span className="rounded-full border border-accent/30 bg-accent/20 px-2 py-0.5 text-[10px] font-black text-accent shadow-2xs">
                     Admin
                   </span>
                 </Link>
@@ -276,9 +276,9 @@ export function UserAvatarMenu({ branchSlug }: UserAvatarMenuProps) {
               <DropdownMenuItem asChild>
                 <Link
                   to="/staff/products"
-                  className="tap flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-foreground hover:bg-accent/15 hover:text-accent transition-colors cursor-pointer"
+                  className="tap group flex w-full items-center gap-2.5 rounded-xl border border-transparent px-3 py-2 text-xs font-bold text-foreground outline-none transition-all duration-150 hover:bg-accent/15 hover:text-accent hover:border-accent/25 focus:bg-accent/15 focus:text-accent focus:border-accent/25 data-[highlighted]:bg-accent/15 data-[highlighted]:text-accent data-[highlighted]:border-accent/25 cursor-pointer"
                 >
-                  <Package className="size-4 text-accent" />
+                  <Package className="size-4 text-accent transition-transform duration-150 group-hover:scale-110 group-focus:scale-110 group-data-[highlighted]:scale-110" />
                   <span>{lang === "ar" ? "إدارة المنتجات والمنيو" : "Products Catalog"}</span>
                 </Link>
               </DropdownMenuItem>
@@ -286,9 +286,9 @@ export function UserAvatarMenu({ branchSlug }: UserAvatarMenuProps) {
               <DropdownMenuItem asChild>
                 <Link
                   to="/staff/categories"
-                  className="tap flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-foreground hover:bg-accent/15 hover:text-accent transition-colors cursor-pointer"
+                  className="tap group flex w-full items-center gap-2.5 rounded-xl border border-transparent px-3 py-2 text-xs font-bold text-foreground outline-none transition-all duration-150 hover:bg-accent/15 hover:text-accent hover:border-accent/25 focus:bg-accent/15 focus:text-accent focus:border-accent/25 data-[highlighted]:bg-accent/15 data-[highlighted]:text-accent data-[highlighted]:border-accent/25 cursor-pointer"
                 >
-                  <FolderTree className="size-4 text-accent" />
+                  <FolderTree className="size-4 text-accent transition-transform duration-150 group-hover:scale-110 group-focus:scale-110 group-data-[highlighted]:scale-110" />
                   <span>{lang === "ar" ? "أقسام وقوائم الطعام" : "Categories"}</span>
                 </Link>
               </DropdownMenuItem>
@@ -298,9 +298,9 @@ export function UserAvatarMenu({ branchSlug }: UserAvatarMenuProps) {
                   <DropdownMenuItem asChild>
                     <Link
                       to="/staff/team"
-                      className="tap flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-foreground hover:bg-accent/15 hover:text-accent transition-colors cursor-pointer"
+                      className="tap group flex w-full items-center gap-2.5 rounded-xl border border-transparent px-3 py-2 text-xs font-bold text-foreground outline-none transition-all duration-150 hover:bg-accent/15 hover:text-accent hover:border-accent/25 focus:bg-accent/15 focus:text-accent focus:border-accent/25 data-[highlighted]:bg-accent/15 data-[highlighted]:text-accent data-[highlighted]:border-accent/25 cursor-pointer"
                     >
-                      <Users className="size-4 text-accent" />
+                      <Users className="size-4 text-accent transition-transform duration-150 group-hover:scale-110 group-focus:scale-110 group-data-[highlighted]:scale-110" />
                       <span>{lang === "ar" ? "طاقم العمل والدعوات" : "Staff Team"}</span>
                     </Link>
                   </DropdownMenuItem>
@@ -308,9 +308,9 @@ export function UserAvatarMenu({ branchSlug }: UserAvatarMenuProps) {
                   <DropdownMenuItem asChild>
                     <Link
                       to="/staff/audit"
-                      className="tap flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-foreground hover:bg-accent/15 hover:text-accent transition-colors cursor-pointer"
+                      className="tap group flex w-full items-center gap-2.5 rounded-xl border border-transparent px-3 py-2 text-xs font-bold text-foreground outline-none transition-all duration-150 hover:bg-accent/15 hover:text-accent hover:border-accent/25 focus:bg-accent/15 focus:text-accent focus:border-accent/25 data-[highlighted]:bg-accent/15 data-[highlighted]:text-accent data-[highlighted]:border-accent/25 cursor-pointer"
                     >
-                      <FileText className="size-4 text-accent" />
+                      <FileText className="size-4 text-accent transition-transform duration-150 group-hover:scale-110 group-focus:scale-110 group-data-[highlighted]:scale-110" />
                       <span>{lang === "ar" ? "سجل العمليات (Audit)" : "Audit Logs"}</span>
                     </Link>
                   </DropdownMenuItem>
@@ -323,18 +323,52 @@ export function UserAvatarMenu({ branchSlug }: UserAvatarMenuProps) {
 
           {/* STOREFRONT & CUSTOMER LINKS */}
           <div className="space-y-1">
+            {/* Customer storefront quick navigation when logged in as customer */}
+            {!isStaff && activeUser && (
+              <>
+                <DropdownMenuItem asChild>
+                  <a
+                    href="/new-damietta"
+                    className="tap group flex w-full items-center justify-between rounded-xl border border-transparent px-3 py-2 text-xs font-bold text-foreground outline-none transition-all duration-150 hover:bg-accent/15 hover:text-accent hover:border-accent/25 focus:bg-accent/15 focus:text-accent focus:border-accent/25 data-[highlighted]:bg-accent/15 data-[highlighted]:text-accent data-[highlighted]:border-accent/25 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <UtensilsCrossed className="size-4 text-accent transition-transform duration-150 group-hover:scale-110 group-focus:scale-110 group-data-[highlighted]:scale-110" />
+                      <span>{lang === "ar" ? "قائمة طعام المطعم" : "Restaurant Menu"}</span>
+                    </div>
+                    <span className="rounded-full border border-accent/30 bg-accent/20 px-2 py-0.5 text-[10px] font-black text-accent shadow-2xs">
+                      Menu
+                    </span>
+                  </a>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem asChild>
+                  <a
+                    href="/new-damietta/cart"
+                    className="tap group flex w-full items-center justify-between rounded-xl border border-transparent px-3 py-2 text-xs font-bold text-foreground outline-none transition-all duration-150 hover:bg-accent/15 hover:text-accent hover:border-accent/25 focus:bg-accent/15 focus:text-accent focus:border-accent/25 data-[highlighted]:bg-accent/15 data-[highlighted]:text-accent data-[highlighted]:border-accent/25 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <ShoppingBag className="size-4 text-accent transition-transform duration-150 group-hover:scale-110 group-focus:scale-110 group-data-[highlighted]:scale-110" />
+                      <span>{lang === "ar" ? "سلة المشتريات" : "My Cart"}</span>
+                    </div>
+                  </a>
+                </DropdownMenuItem>
+
+                <DropdownMenuSeparator className="my-1.5 opacity-60" />
+              </>
+            )}
+
             {/* Staff Portal Link for non-staff */}
             {!isStaff && (
               <DropdownMenuItem asChild>
                 <a
                   href="/staff/login"
-                  className="tap flex items-center justify-between rounded-xl border border-border/70 bg-muted/30 px-3 py-2 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all cursor-pointer mt-1"
+                  className="tap group flex w-full items-center justify-between rounded-xl border border-border/70 bg-muted/30 px-3 py-2 text-xs font-bold text-foreground outline-none transition-all duration-150 hover:bg-accent/15 hover:text-accent hover:border-accent/30 focus:bg-accent/15 focus:text-accent focus:border-accent/30 data-[highlighted]:bg-accent/15 data-[highlighted]:text-accent data-[highlighted]:border-accent/30 cursor-pointer mt-1"
                 >
                   <div className="flex items-center gap-2.5">
-                    <Shield className="size-3.5 text-accent" />
+                    <Shield className="size-3.5 text-accent transition-transform duration-150 group-hover:scale-110 group-focus:scale-110 group-data-[highlighted]:scale-110" />
                     <span>{lang === "ar" ? "بوابة طاقم العمل والإدارة" : "Staff & Operations Portal"}</span>
                   </div>
-                  <Key className="size-3" />
+                  <Key className="size-3 text-accent transition-transform duration-150 group-hover:scale-110 group-focus:scale-110 group-data-[highlighted]:scale-110" />
                 </a>
               </DropdownMenuItem>
             )}
@@ -343,9 +377,9 @@ export function UserAvatarMenu({ branchSlug }: UserAvatarMenuProps) {
             {activeUser && (
               <DropdownMenuItem
                 onSelect={handleLogout}
-                className="tap flex w-full items-center justify-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 py-2 text-xs font-black text-destructive hover:bg-destructive/20 transition-colors cursor-pointer mt-1"
+                className="tap group flex w-full items-center justify-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 py-2 text-xs font-black text-destructive outline-none transition-all duration-150 hover:bg-destructive/20 hover:border-destructive/50 focus:bg-destructive/20 focus:text-destructive focus:border-destructive/50 data-[highlighted]:bg-destructive/20 data-[highlighted]:text-destructive data-[highlighted]:border-destructive/50 cursor-pointer mt-1"
               >
-                <LogOut className="size-4" />
+                <LogOut className="size-4 transition-transform duration-150 group-hover:scale-110 group-focus:scale-110 group-data-[highlighted]:scale-110" />
                 <span>{lang === "ar" ? "تسجيل الخروج" : "Sign Out"}</span>
               </DropdownMenuItem>
             )}
