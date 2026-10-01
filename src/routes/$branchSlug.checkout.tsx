@@ -48,7 +48,7 @@ export const Route = createFileRoute("/$branchSlug/checkout")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
-        { property: "og:url", content: `https://taj-damietta.lovable.app/${params.branchSlug}/checkout` },
+        { property: "og:url", content: `https://taj-glass-feast.lovable.app/${params.branchSlug}/checkout` },
         { name: "twitter:card", content: "summary" },
       ],
     };
