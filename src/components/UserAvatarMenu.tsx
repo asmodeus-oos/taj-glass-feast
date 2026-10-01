@@ -355,6 +355,22 @@ export function UserAvatarMenu({ branchSlug: _branchSlug }: UserAvatarMenuProps)
             {!isStaff && activeUser && (
               <>
                 <DropdownMenuItem asChild>
+                  <Link
+                    to="/$branchSlug/account"
+                    params={{ branchSlug: "new-damietta" }}
+                    className="tap group flex w-full items-center justify-between rounded-xl border border-transparent px-3 py-2 text-xs font-bold text-foreground outline-none transition-all duration-150 hover:bg-accent/15 hover:text-accent hover:border-accent/25 focus:bg-accent/15 focus:text-accent focus:border-accent/25 data-[highlighted]:bg-accent/15 data-[highlighted]:text-accent data-[highlighted]:border-accent/25 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <User className="size-4 text-accent transition-transform duration-150 group-hover:scale-110 group-focus:scale-110 group-data-[highlighted]:scale-110" />
+                      <span>{lang === "ar" ? "حسابي وطلباتي" : "My Account & Orders"}</span>
+                    </div>
+                    <span className="rounded-full border border-accent/30 bg-accent/20 px-2 py-0.5 text-[10px] font-black text-accent shadow-2xs">
+                      {lang === "ar" ? "حسابي" : "Account"}
+                    </span>
+                  </Link>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem asChild>
                   <a
                     href="/new-damietta"
                     className="tap group flex w-full items-center justify-between rounded-xl border border-transparent px-3 py-2 text-xs font-bold text-foreground outline-none transition-all duration-150 hover:bg-accent/15 hover:text-accent hover:border-accent/25 focus:bg-accent/15 focus:text-accent focus:border-accent/25 data-[highlighted]:bg-accent/15 data-[highlighted]:text-accent data-[highlighted]:border-accent/25 cursor-pointer"

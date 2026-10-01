@@ -12,15 +12,22 @@ import {
   MapPin,
   MessageCircle,
   PackageCheck,
+  Share2,
   ShieldCheck,
   ShoppingBag,
+  UtensilsCrossed,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import { useI18n } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
+import { useCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
-import { getOrder } from "@/lib/orders.functions";
+import { branchQuery } from "@/lib/menu";
+import { getItemsByIds, getOrder } from "@/lib/orders.functions";
+import { buildReorderLines } from "@/lib/reorder";
+import type { Item } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/$branchSlug/order/$orderId")({
@@ -70,7 +77,11 @@ function OrderTrackingPage() {
   const { t, pick, lang } = useI18n();
   const queryClient = useQueryClient();
   const fetchOrder = useServerFn(getOrder);
+  const fetchItemsFn = useServerFn(getItemsByIds);
   const prefersReducedMotion = useReducedMotion();
+  const cart = useCart();
+  const [reordering, setReordering] = useState(false);
+  const branch = useQuery(branchQuery(branchSlug));
 
   const token =
     typeof window !== "undefined"
@@ -146,6 +157,54 @@ function OrderTrackingPage() {
   }
 
   const currentStep = getStepIndex(o.status || "received");
+
+  const handleReorder = async () => {
+    const orderLines = (o.order_items ?? []) as { item_id: string | null; quantity: number }[];
+    // getOrder does not select item_id; reorder by name fallback is unsafe, so we
+    // only reorder when ids are present.
+    const ids = [...new Set(orderLines.map((l) => l.item_id).filter(Boolean))] as string[];
+    if (ids.length === 0) {
+      toast.error(t("reorderEmpty"));
+      return;
+    }
+    setReordering(true);
+    try {
+      const items = (await fetchItemsFn({ data: { ids } })) as unknown as Item[];
+      const { lines, added } = buildReorderLines(items, orderLines);
+      if (added === 0) {
+        toast.error(t("reorderEmpty"));
+        return;
+      }
+      lines.forEach((line) => cart.addLine(line));
+      toast.success(t("reorderAdded", { n: added }));
+    } catch {
+      toast.error(t("orderFailed"));
+    } finally {
+      setReordering(false);
+    }
+  };
+
+  const handleShare = async () => {
+    const url =
+      typeof window !== "undefined"
+        ? `${window.location.origin}/${branchSlug}`
+        : `https://taj-glass-feast.lovable.app/${branchSlug}`;
+    const shareData = {
+      title: "Taj Mahal",
+      text: lang === "ar" ? "اطلب من مطعم تاج محل" : "Order from Taj Mahal",
+      url,
+    };
+    try {
+      if (typeof navigator !== "undefined" && navigator.share) {
+        await navigator.share(shareData);
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      toast.success(lang === "ar" ? "تم نسخ الرابط" : "Link copied");
+    } catch {
+      /* user cancelled share */
+    }
+  };
 
   // Formatted Payment Method Label
   const paymentLabels: Record<string, string> = {
@@ -408,14 +467,34 @@ function OrderTrackingPage() {
       </section>
 
       {/* Customer Support WhatsApp CTA & Menu Return */}
-      <div className="flex flex-col sm:flex-row gap-3 pt-2">
+      <div className="flex flex-col gap-3 pt-2">
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            disabled={reordering}
+            onClick={handleReorder}
+            className="tap flex items-center justify-center gap-2 rounded-full bg-accent py-3 text-xs font-black text-accent-foreground shadow-md transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
+          >
+            <UtensilsCrossed className="size-4" />
+            <span>{t("reorder")}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleShare}
+            className="tap flex items-center justify-center gap-2 rounded-full border border-border bg-background/60 py-3 text-xs font-black text-foreground shadow-xs hover:bg-background"
+          >
+            <Share2 className="size-4 text-accent" />
+            <span>{lang === "ar" ? "مشاركة" : "Share"}</span>
+          </button>
+        </div>
+
         <a
-          href={`https://wa.me/201023456789?text=${encodeURIComponent(
+          href={`https://wa.me/${(branch.data?.phone ?? "+201220001234").replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
             `مرحباً مطعم تاج محل، استفسار بخصوص الطلب رقم #${o.order_number}`,
           )}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="tap flex flex-1 items-center justify-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 py-3 text-xs font-black text-emerald-600 dark:text-emerald-400 shadow-xs hover:bg-emerald-500/20"
+          className="tap flex items-center justify-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 py-3 text-xs font-black text-emerald-600 dark:text-emerald-400 shadow-xs hover:bg-emerald-500/20"
         >
           <MessageCircle className="size-4" />
           <span>{lang === "ar" ? "متابعة الطلب عبر واتساب" : "Support on WhatsApp"}</span>
@@ -424,7 +503,7 @@ function OrderTrackingPage() {
         <Link
           to="/$branchSlug"
           params={{ branchSlug }}
-          className="tap flex flex-1 items-center justify-center rounded-full bg-accent py-3 text-xs font-black text-accent-foreground shadow-md hover:scale-[1.02] active:scale-[0.98]"
+          className="tap flex items-center justify-center rounded-full border border-border bg-background/60 py-3 text-xs font-black text-foreground shadow-xs hover:bg-background"
         >
           {t("backToMenu")}
         </Link>
