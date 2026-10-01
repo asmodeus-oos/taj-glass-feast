@@ -1,4 +1,4 @@
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Lock, LogIn, Mail, ShieldAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -104,74 +104,78 @@ function StaffLoginPage() {
           {/* Security Notice */}
           <div className="my-5 flex items-center gap-2 rounded-2xl border border-accent/20 bg-accent/5 p-3 text-xs text-muted-foreground">
             <ShieldAlert className="size-4 shrink-0 text-accent" />
-          <span>
-            {lang === "ar"
-              ? "الدخول مقتصر على طاقم العمل المصرح له فقط. جميع محاولات الدخول مسجلة."
-              : "Authorized personnel only. All access attempts are monitored and logged."}
-          </span>
-        </div>
-
-        {/* Login Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold text-foreground mb-1">
-              {lang === "ar" ? "البريد الإلكتروني للعمل" : "Staff Email Address"}
-            </label>
-            <div className="relative">
-              <input
-                type="email"
-                dir="ltr"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="staff@tajrestaurant.com"
-                className="w-full rounded-2xl border border-border bg-background/60 px-4 py-3 text-sm font-medium outline-none transition-all focus:border-accent focus:ring-2 focus:ring-accent/30 ps-10"
-              />
-              <Mail className="absolute top-1/2 -translate-y-1/2 start-3.5 size-4 text-muted-foreground pointer-events-none" />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-foreground mb-1">
-              {lang === "ar" ? "كلمة المرور" : "Password"}
-            </label>
-            <div className="relative">
-              <input
-                type="password"
-                dir="ltr"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                className="w-full rounded-2xl border border-border bg-background/60 px-4 py-3 text-sm font-medium outline-none transition-all focus:border-accent focus:ring-2 focus:ring-accent/30 ps-10"
-              />
-              <Lock className="absolute top-1/2 -translate-y-1/2 start-3.5 size-4 text-muted-foreground pointer-events-none" />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="tap mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-accent py-3.5 font-black text-accent-foreground shadow-lg transition-transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
-          >
-            <LogIn className="size-4" />
             <span>
-              {loading
-                ? (lang === "ar" ? "جاري التحقق…" : "Authenticating…")
-                : (lang === "ar" ? "تسجيل الدخول" : "Sign in to Portal")}
+              {lang === "ar"
+                ? "الدخول مقتصر على طاقم العمل المصرح له فقط. جميع محاولات الدخول مسجلة."
+                : "Authorized personnel only. All access attempts are monitored and logged."}
             </span>
-          </button>
-        </form>
+          </div>
 
-        <p className="mt-6 text-center text-[11px] text-muted-foreground">
-          {lang === "ar"
-            ? "لا تملك حساباً؟ اطلب دعوة من مالك أو مدير المطعم."
-            : "No account? Contact the restaurant owner or admin for an invite."}
-        </p>
+          {/* Login Form */}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-foreground mb-1">
+                {lang === "ar" ? "البريد الإلكتروني للعمل" : "Staff Email Address"}
+              </label>
+              <div className="relative">
+                <input
+                  type="email"
+                  dir="ltr"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="staff@tajrestaurant.com"
+                  className="w-full rounded-2xl border border-border bg-background/60 px-4 py-3 text-sm font-medium outline-none transition-all focus:border-accent focus:ring-2 focus:ring-accent/30 ps-10"
+                />
+                <Mail className="absolute top-1/2 -translate-y-1/2 start-3.5 size-4 text-muted-foreground pointer-events-none" />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-foreground mb-1">
+                {lang === "ar" ? "كلمة المرور" : "Password"}
+              </label>
+              <div className="relative">
+                <input
+                  type="password"
+                  dir="ltr"
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full rounded-2xl border border-border bg-background/60 px-4 py-3 text-sm font-medium outline-none transition-all focus:border-accent focus:ring-2 focus:ring-accent/30 ps-10"
+                />
+                <Lock className="absolute top-1/2 -translate-y-1/2 start-3.5 size-4 text-muted-foreground pointer-events-none" />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="tap mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-accent py-3.5 font-black text-accent-foreground shadow-lg transition-transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
+            >
+              <LogIn className="size-4" />
+              <span>
+                {loading
+                  ? lang === "ar"
+                    ? "جاري التحقق…"
+                    : "Authenticating…"
+                  : lang === "ar"
+                    ? "تسجيل الدخول"
+                    : "Sign in to Portal"}
+              </span>
+            </button>
+          </form>
+
+          <p className="mt-6 text-center text-[11px] text-muted-foreground">
+            {lang === "ar"
+              ? "لا تملك حساباً؟ اطلب دعوة من مالك أو مدير المطعم."
+              : "No account? Contact the restaurant owner or admin for an invite."}
+          </p>
+        </div>
       </div>
     </div>
-  </div>
   );
 }

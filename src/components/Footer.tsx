@@ -1,17 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import {
-  Banknote,
-  Clock,
-  Compass,
-  CreditCard,
-  ExternalLink,
-  Heart,
-  MapPin,
-  MessageCircle,
-  Phone,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { Clock, Heart, MapPin, MessageCircle, Phone, Sparkles } from "lucide-react";
 
 import { useI18n } from "@/i18n";
 import { isOpenNow, mapsUrl } from "@/lib/hours";
@@ -25,7 +13,7 @@ export function Footer({
   branch?: Branch | null | undefined;
   branchSlug: string;
 }) {
-  const { t, pick, lang, dir } = useI18n();
+  const { t, pick, lang } = useI18n();
   const hours = branch?.working_hours as Record<string, [string, string]> | undefined;
   const sat = hours?.["sat"];
   const open = isOpenNow(hours);
@@ -79,7 +67,7 @@ export function Footer({
                     "size-2 rounded-full",
                     open
                       ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)] animate-pulse"
-                      : "bg-amber-500"
+                      : "bg-amber-500",
                   )}
                 />
                 <span className="text-xs font-extrabold text-foreground">
@@ -181,14 +169,16 @@ export function Footer({
                     className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors group"
                   >
                     <Phone className="size-4 shrink-0 text-accent group-hover:scale-110 transition-transform" />
-                    <span className="num font-bold" dir="ltr">{branch.phone}</span>
+                    <span className="num font-bold" dir="ltr">
+                      {branch.phone}
+                    </span>
                   </a>
                 ) : null}
 
                 {/* WhatsApp Order Action */}
                 <a
                   href={`https://wa.me/201023456789?text=${encodeURIComponent(
-                    "مرحباً مطعم تاج محل، أود الاستفسار عن القائمة والطلب"
+                    "مرحباً مطعم تاج محل، أود الاستفسار عن القائمة والطلب",
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -204,9 +194,7 @@ export function Footer({
           {/* Egyptian Payment Badges Strip */}
           <div className="mt-8 pt-6 border-t border-border/60">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-              <span className="text-xs font-bold text-muted-foreground">
-                {t("footerPayments")}
-              </span>
+              <span className="text-xs font-bold text-muted-foreground">{t("footerPayments")}</span>
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <span className="rounded-lg border border-border/80 bg-background/60 px-2.5 py-1 text-[11px] font-black text-rose-500">
                   Vodafone Cash
@@ -231,7 +219,8 @@ export function Footer({
         {/* Bottom Rights & Craftsmanship Tag */}
         <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-center text-xs text-muted-foreground">
           <p>
-            © <span className="num">{new Date().getFullYear()}</span> {branch ? pick(branch, "name") : t("brand")} · {t("footerRights")}
+            © <span className="num">{new Date().getFullYear()}</span>{" "}
+            {branch ? pick(branch, "name") : t("brand")} · {t("footerRights")}
           </p>
           <p className="flex items-center gap-1.5 text-[11px]">
             <span>{t("footerMadeWith")}</span>

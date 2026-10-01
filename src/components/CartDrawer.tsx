@@ -1,9 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Check,
   ChevronRight,
   MessageSquare,
   Minus,
@@ -58,7 +56,7 @@ export function CartDrawer({ menu }: { menu?: Category[] | undefined }) {
         i.name_en.toLowerCase().includes("samosa") ||
         i.name_ar.includes("عصير") ||
         i.name_ar.includes("نان") ||
-        i.name_ar.includes("سمبوسة")
+        i.name_ar.includes("سمبوسة"),
     );
 
     return (beverageOrSides.length > 0 ? beverageOrSides : candidates).slice(0, 3);
@@ -153,10 +151,12 @@ export function CartDrawer({ menu }: { menu?: Category[] | undefined }) {
                 <span className="flex items-center gap-1.5 text-foreground">
                   <Truck className="size-3.5 text-accent" />
                   {cart.isFreeDelivery
-                    ? (lang === "ar" ? "مبروك! حصلت على توصيل مجاني" : "You unlocked Free Delivery!")
-                    : (lang === "ar"
-                        ? `أضف ${formatPrice(cart.freeDeliveryRemaining, lang)} للتوصيل المجاني`
-                        : `Add ${formatPrice(cart.freeDeliveryRemaining, lang)} for Free Delivery`)}
+                    ? lang === "ar"
+                      ? "مبروك! حصلت على توصيل مجاني"
+                      : "You unlocked Free Delivery!"
+                    : lang === "ar"
+                      ? `أضف ${formatPrice(cart.freeDeliveryRemaining, lang)} للتوصيل المجاني`
+                      : `Add ${formatPrice(cart.freeDeliveryRemaining, lang)} for Free Delivery`}
                 </span>
                 <span className="num text-accent">{cart.freeDeliveryProgress}%</span>
               </div>
@@ -169,7 +169,7 @@ export function CartDrawer({ menu }: { menu?: Category[] | undefined }) {
                     "h-full rounded-full transition-all",
                     cart.isFreeDelivery
                       ? "bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]"
-                      : "bg-linear-to-r from-accent to-accent-secondary"
+                      : "bg-linear-to-r from-accent to-accent-secondary",
                   )}
                 />
               </div>
@@ -281,7 +281,9 @@ export function CartDrawer({ menu }: { menu?: Category[] | undefined }) {
                             type="button"
                             aria-label="Increase"
                             className="tap flex size-6 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
-                            onClick={() => cart.updateLine(line.lineId, { quantity: line.quantity + 1 })}
+                            onClick={() =>
+                              cart.updateLine(line.lineId, { quantity: line.quantity + 1 })
+                            }
                           >
                             <Plus className="size-3" />
                           </button>
@@ -316,7 +318,13 @@ export function CartDrawer({ menu }: { menu?: Category[] | undefined }) {
                               className="tap flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
                             >
                               <MessageSquare className="size-3" />
-                              {line.notes ? (lang === "ar" ? "تعديل" : "Edit") : (lang === "ar" ? "ملاحظة" : "Note")}
+                              {line.notes
+                                ? lang === "ar"
+                                  ? "تعديل"
+                                  : "Edit"
+                                : lang === "ar"
+                                  ? "ملاحظة"
+                                  : "Note"}
                             </button>
                           )}
 

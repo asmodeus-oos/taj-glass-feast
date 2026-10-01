@@ -1,14 +1,12 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { KeyRound, Lock, Mail, Plus, ShieldCheck, UserCheck, UserPlus, Users } from "lucide-react";
+import { KeyRound, UserPlus, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { useI18n } from "@/i18n";
 import { useStaffAuth } from "@/lib/staff-auth";
 import { inviteStaffMember, resetStaffPassword } from "@/lib/staff-auth.functions";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/staff/team")({
   head: () => ({
@@ -21,9 +19,8 @@ export const Route = createFileRoute("/staff/team")({
 });
 
 function StaffTeamPage() {
-  const { lang, dir } = useI18n();
+  const { lang } = useI18n();
   const { staffUser } = useStaffAuth();
-  const queryClient = useQueryClient();
   const inviteFn = useServerFn(inviteStaffMember);
   const resetFn = useServerFn(resetStaffPassword);
 
@@ -56,7 +53,7 @@ function StaffTeamPage() {
         toast.success(
           lang === "ar"
             ? `تم إرسال دعوة الانضمام بنجاح إلى ${email}`
-            : `Invite successfully created for ${email}`
+            : `Invite successfully created for ${email}`,
         );
         setEmail("");
         setInviteModalOpen(false);
@@ -76,7 +73,7 @@ function StaffTeamPage() {
       toast.error(
         lang === "ar"
           ? "يجب أن تكون كلمة المرور 8 خانات على الأقل"
-          : "Password must be at least 8 characters"
+          : "Password must be at least 8 characters",
       );
       return;
     }
@@ -95,7 +92,7 @@ function StaffTeamPage() {
         toast.success(
           lang === "ar"
             ? `تم تحديث كلمة المرور بنجاح للموظف ${resetEmail}`
-            : `Password reset successfully for ${resetEmail}`
+            : `Password reset successfully for ${resetEmail}`,
         );
         setResetEmail("");
         setNewPassword("");
@@ -167,14 +164,16 @@ function StaffTeamPage() {
           <div className="rounded-2xl bg-rose-500/10 border border-rose-500/20 p-3.5 space-y-1">
             <span className="font-extrabold text-rose-600 dark:text-rose-400">Owner & Admin</span>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Full control: create, edit, delete products, manage staff accounts, inspect audit logs, and view cost prices.
+              Full control: create, edit, delete products, manage staff accounts, inspect audit
+              logs, and view cost prices.
             </p>
           </div>
 
           <div className="rounded-2xl bg-blue-500/10 border border-blue-500/20 p-3.5 space-y-1">
             <span className="font-extrabold text-blue-600 dark:text-blue-400">Manager</span>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Catalog management: create and edit products and categories, toggle availability. No permanent delete or staff control.
+              Catalog management: create and edit products and categories, toggle availability. No
+              permanent delete or staff control.
             </p>
           </div>
 
@@ -190,7 +189,10 @@ function StaffTeamPage() {
       {/* Invite Modal */}
       {inviteModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-xs" onClick={() => setInviteModalOpen(false)} />
+          <div
+            className="fixed inset-0 bg-black/70 backdrop-blur-xs"
+            onClick={() => setInviteModalOpen(false)}
+          />
           <div className="relative z-10 w-full max-w-md rounded-3xl bg-background p-6 shadow-2xl border border-border space-y-4">
             <h3 className="text-base font-black text-foreground">
               {lang === "ar" ? "دعوة عضو جديد لفريق العمل" : "Send Staff Invitation"}
@@ -246,7 +248,10 @@ function StaffTeamPage() {
       {/* Reset Staff Credentials Modal */}
       {resetModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-xs" onClick={() => setResetModalOpen(false)} />
+          <div
+            className="fixed inset-0 bg-black/70 backdrop-blur-xs"
+            onClick={() => setResetModalOpen(false)}
+          />
           <div className="relative z-10 w-full max-w-md rounded-3xl bg-background p-6 shadow-2xl border border-border space-y-4">
             <div className="flex items-center gap-2.5 pb-2 border-b border-border/60">
               <div className="flex size-9 items-center justify-center rounded-xl bg-accent/15 text-accent">
@@ -281,7 +286,9 @@ function StaffTeamPage() {
 
               <div>
                 <label className="block text-xs font-bold mb-1">
-                  {lang === "ar" ? "كلمة المرور الجديدة (8 خانات على الأقل)" : "New Password (min 8 characters)"}
+                  {lang === "ar"
+                    ? "كلمة المرور الجديدة (8 خانات على الأقل)"
+                    : "New Password (min 8 characters)"}
                 </label>
                 <input
                   type="password"
@@ -307,7 +314,13 @@ function StaffTeamPage() {
                   disabled={resetLoading}
                   className="tap flex-1 rounded-full bg-accent py-2.5 text-xs font-black text-accent-foreground shadow-sm disabled:opacity-50"
                 >
-                  {resetLoading ? (lang === "ar" ? "جاري التحديث…" : "Updating…") : (lang === "ar" ? "تحديث كلمة المرور" : "Update Password")}
+                  {resetLoading
+                    ? lang === "ar"
+                      ? "جاري التحديث…"
+                      : "Updating…"
+                    : lang === "ar"
+                      ? "تحديث كلمة المرور"
+                      : "Update Password"}
                 </button>
               </div>
             </form>

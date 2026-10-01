@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Eye, EyeOff, Lock, LogIn, Mail, Phone, Shield, Sparkles, User, UserPlus } from "lucide-react";
+import { Eye, EyeOff, Lock, LogIn, Mail, Phone, Shield, User, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -40,7 +40,9 @@ export function CustomerAuthDialog({
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password) {
-      toast.error(lang === "ar" ? "يرجى ملء جميع الحقول المطلوبة" : "Please fill in all required fields");
+      toast.error(
+        lang === "ar" ? "يرجى ملء جميع الحقول المطلوبة" : "Please fill in all required fields",
+      );
       return;
     }
 
@@ -55,7 +57,7 @@ export function CustomerAuthDialog({
         toast.error(
           lang === "ar"
             ? "البريد الإلكتروني أو كلمة المرور غير صحيحة"
-            : error.message || "Invalid email or password"
+            : error.message || "Invalid email or password",
         );
         return;
       }
@@ -64,7 +66,7 @@ export function CustomerAuthDialog({
         toast.success(
           lang === "ar"
             ? `مرحباً بك مجدداً يا ${data.user.user_metadata?.["full_name"] || "عميلنا العزيز"}!`
-            : `Welcome back, ${data.user.user_metadata?.["full_name"] || "valued customer"}!`
+            : `Welcome back, ${data.user.user_metadata?.["full_name"] || "valued customer"}!`,
         );
         onOpenChange(false);
         onSuccess?.();
@@ -82,7 +84,7 @@ export function CustomerAuthDialog({
       toast.error(
         lang === "ar"
           ? "يرجى إدخال الاسم، البريد الإلكتروني، وكلمة المرور"
-          : "Please enter your name, email, and password"
+          : "Please enter your name, email, and password",
       );
       return;
     }
@@ -91,7 +93,7 @@ export function CustomerAuthDialog({
       toast.error(
         lang === "ar"
           ? "يجب أن تكون كلمة المرور 6 أحرف على الأقل"
-          : "Password must be at least 6 characters"
+          : "Password must be at least 6 characters",
       );
       return;
     }
@@ -127,7 +129,7 @@ export function CustomerAuthDialog({
               full_name: cleanName,
               phone: cleanPhone,
             },
-            { onConflict: "user_id" }
+            { onConflict: "user_id" },
           );
 
           // Assign default customer role
@@ -136,7 +138,7 @@ export function CustomerAuthDialog({
               user_id: data.user.id,
               role: "customer",
             },
-            { onConflict: "user_id,role" }
+            { onConflict: "user_id,role" },
           );
         } catch (profileErr) {
           console.warn("Could not backfill profile row automatically", profileErr);
@@ -145,7 +147,7 @@ export function CustomerAuthDialog({
         toast.success(
           lang === "ar"
             ? "تم إنشاء حسابك بنجاح! تم تسجيل دخولك تلقائياً."
-            : "Account created successfully! You are now logged in."
+            : "Account created successfully! You are now logged in.",
         );
         onOpenChange(false);
         onSuccess?.();
@@ -196,7 +198,7 @@ export function CustomerAuthDialog({
               "tap flex items-center justify-center gap-2 rounded-xl py-2 text-xs font-black transition-all",
               tab === "signin"
                 ? "bg-background text-foreground shadow-sm ring-1 ring-border/50"
-                : "text-muted-foreground hover:text-foreground"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             <LogIn className="size-3.5" />
@@ -209,7 +211,7 @@ export function CustomerAuthDialog({
               "tap flex items-center justify-center gap-2 rounded-xl py-2 text-xs font-black transition-all",
               tab === "signup"
                 ? "bg-background text-foreground shadow-sm ring-1 ring-border/50"
-                : "text-muted-foreground hover:text-foreground"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             <UserPlus className="size-3.5" />
@@ -376,7 +378,9 @@ export function CustomerAuthDialog({
         {/* Staff Portal Link footer */}
         <div className="mt-4 pt-3.5 border-t border-border/60 text-center">
           <p className="text-[11px] text-muted-foreground mb-1.5">
-            {lang === "ar" ? "هل أنت من طاقم عمل أو إدارة المطعم؟" : "Are you restaurant staff or management?"}
+            {lang === "ar"
+              ? "هل أنت من طاقم عمل أو إدارة المطعم؟"
+              : "Are you restaurant staff or management?"}
           </p>
           <a
             href="/staff/login"
@@ -384,7 +388,11 @@ export function CustomerAuthDialog({
             className="tap inline-flex items-center gap-1.5 text-xs font-black text-accent hover:underline"
           >
             <Shield className="size-3.5" />
-            <span>{lang === "ar" ? "بوابة تسجيل دخول الموظفين (Staff Portal)" : "Go to Staff & Admin Portal"}</span>
+            <span>
+              {lang === "ar"
+                ? "بوابة تسجيل دخول الموظفين (Staff Portal)"
+                : "Go to Staff & Admin Portal"}
+            </span>
           </a>
         </div>
       </DialogContent>

@@ -11,7 +11,13 @@ import {
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 import { Toaster } from "../components/ui/sonner";
-import { I18nProvider, getLangSnapshot, getServerLangSnapshot, langBootstrapScript, subscribeLang } from "../i18n";
+import {
+  I18nProvider,
+  getLangSnapshot,
+  getServerLangSnapshot,
+  langBootstrapScript,
+  subscribeLang,
+} from "../i18n";
 import { CartProvider } from "../lib/cart";
 import { ThemeProvider, themeBootstrapScript } from "../lib/theme";
 import appCss from "../styles.css?url";
@@ -22,7 +28,9 @@ function NotFoundComponent() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="glass max-w-md p-8 text-center">
         <h1 className="num text-6xl font-bold text-accent">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">الصفحة غير موجودة · Page not found</h2>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">
+          الصفحة غير موجودة · Page not found
+        </h2>
         <p className="mt-2 text-sm text-muted-foreground">
           الرابط الذي فتحته غير صحيح أو تم نقل الصفحة.
         </p>

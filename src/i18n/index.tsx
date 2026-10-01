@@ -28,7 +28,9 @@ function getStoredLang(): Lang {
     if (val === "ar" || val === "en") return val;
     const m = document.cookie.match(/(?:^|;\s*)taj_lang=(ar|en)/);
     if (m) return m[1] as Lang;
-  } catch {}
+  } catch {
+    // Ignore storage/cookie read failures and fall back to Arabic.
+  }
   return "ar";
 }
 
@@ -73,7 +75,9 @@ export function getServerLangSnapshot(): Lang {
       const m2 = cookie2.match(/(?:^|;\s*)taj_lang=(ar|en)/);
       if (m2 && (m2[1] === "ar" || m2[1] === "en")) return m2[1] as Lang;
     }
-  } catch {}
+  } catch {
+    // Ignore inability to read the request cookies during SSR bootstrap.
+  }
   return "ar";
 }
 
@@ -95,7 +99,9 @@ export function setLanguage(next: Lang) {
   try {
     localStorage.setItem(STORAGE_KEY, next);
     document.cookie = `${COOKIE_KEY}=${next}; path=/; max-age=31536000; SameSite=Lax`;
-  } catch {}
+  } catch {
+    // Ignore storage/cookie write failures (private mode, SSR).
+  }
   applyDocumentLang(next);
   listeners.forEach((listener) => listener());
 }

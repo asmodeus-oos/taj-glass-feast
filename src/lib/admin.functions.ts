@@ -9,7 +9,7 @@ export const getAdminOrders = createServerFn({ method: "GET" })
         paymentStatus: z.string().optional(),
         limit: z.number().int().min(1).max(100).default(50),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
@@ -20,7 +20,7 @@ export const getAdminOrders = createServerFn({ method: "GET" })
     let query = supabaseAdmin
       .from("orders")
       .select(
-        "id, order_number, order_type, customer_name, phone, area, address, notes, subtotal, delivery_fee, discount, total, status, created_at, payment_method, payment_status, scheduled_time, receipt_url, sender_wallet, payment_reference, order_items(id, name_ar, name_en, variant_ar, variant_en, options_ar, options_en, quantity, unit_price, notes), payments(id, method, status, amount, sender_wallet, reference, proof_url, created_at)"
+        "id, order_number, order_type, customer_name, phone, area, address, notes, subtotal, delivery_fee, discount, total, status, created_at, payment_method, payment_status, scheduled_time, receipt_url, sender_wallet, payment_reference, order_items(id, name_ar, name_en, variant_ar, variant_en, options_ar, options_en, quantity, unit_price, notes), payments(id, method, status, amount, sender_wallet, reference, proof_url, created_at)",
       )
       .order("created_at", { ascending: false })
       .limit(data.limit);
@@ -55,7 +55,7 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
           "cancelled",
         ]),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
@@ -84,7 +84,7 @@ export const verifyOrderPayment = createServerFn({ method: "POST" })
         verified: z.boolean(),
         notes: z.string().max(200).optional(),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
@@ -134,8 +134,14 @@ export const getAdminSettings = createServerFn({ method: "GET" }).handler(async 
 
   const [settingsRes, zonesRes, itemsRes] = await Promise.all([
     supabaseAdmin.from("app_settings" as any).select("key, value"),
-    supabaseAdmin.from("delivery_zones" as any).select("*").order("sort_order"),
-    supabaseAdmin.from("items").select("id, name_ar, name_en, base_price, is_available").order("name_en"),
+    supabaseAdmin
+      .from("delivery_zones" as any)
+      .select("*")
+      .order("sort_order"),
+    supabaseAdmin
+      .from("items")
+      .select("id, name_ar, name_en, base_price, is_available")
+      .order("name_en"),
   ]);
 
   const map = new Map((settingsRes.data || []).map((s: any) => [s.key, s.value]));
@@ -166,7 +172,7 @@ export const updatePaymentConfig = createServerFn({ method: "POST" })
         vodafoneCashNumber: z.string().min(5).max(30),
         instapayHandle: z.string().min(3).max(60),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
@@ -205,7 +211,7 @@ export const updateZoneFee = createServerFn({ method: "POST" })
         zoneId: z.string().uuid(),
         deliveryFee: z.number().int().min(0).max(50000),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");
@@ -229,7 +235,7 @@ export const toggleItemAvailability = createServerFn({ method: "POST" })
         itemId: z.string().uuid(),
         isAvailable: z.boolean(),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { getAuthenticatedStaffUser } = await import("@/lib/admin.server");

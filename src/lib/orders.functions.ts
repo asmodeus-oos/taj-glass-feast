@@ -117,12 +117,18 @@ export const placeOrder = createServerFn({ method: "POST" })
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // 3. Idempotency Check: Prevent duplicate submissions
-    if (data.idempotencyKey) {
+    // 3. Idempotency Check: Prevent duplicate submissions. The key is scoped by
+    // normalized phone so two different customers can never collide on the same
+    // (global) unique constraint.
+    const scopedIdempotencyKey = data.idempotencyKey
+      ? `${data.phone}:${data.idempotencyKey}`
+      : undefined;
+
+    if (scopedIdempotencyKey) {
       const { data: existingOrder } = await supabaseAdmin
         .from("orders")
         .select("id, access_token")
-        .eq("idempotency_key", data.idempotencyKey)
+        .eq("idempotency_key", scopedIdempotencyKey)
         .maybeSingle();
 
       if (existingOrder) {
@@ -299,8 +305,8 @@ export const placeOrder = createServerFn({ method: "POST" })
       receipt_url: sanitizeText(data.receiptUrl, 500) || null,
     };
 
-    if (data.idempotencyKey) {
-      insertPayload.idempotency_key = data.idempotencyKey;
+    if (scopedIdempotencyKey) {
+      insertPayload.idempotency_key = scopedIdempotencyKey;
     }
 
     const { data: order, error: oErr } = await supabaseAdmin
@@ -310,6 +316,21 @@ export const placeOrder = createServerFn({ method: "POST" })
       .single();
 
     if (oErr || !order) {
+      // A concurrent duplicate submit can lose the race on the unique key; in
+      // that case return the already-created order instead of failing.
+      if (oErr && (oErr as { code?: string }).code === "23505" && scopedIdempotencyKey) {
+        const { data: existingOrder } = await supabaseAdmin
+          .from("orders")
+          .select("id, access_token")
+          .eq("idempotency_key", scopedIdempotencyKey)
+          .maybeSingle();
+        if (existingOrder) {
+          return {
+            id: existingOrder.id,
+            accessToken: (existingOrder as any).access_token,
+          };
+        }
+      }
       console.error("[Orders] Failed to insert order:", oErr);
       throw new Error("Could not place order. Please try again.");
     }
@@ -496,28 +517,27 @@ export const getDeliveryZones = createServerFn({ method: "GET" })
     return (zones as any[]) || [];
   });
 
-export const getPaymentSettings = createServerFn({ method: "GET" })
-  .handler(async () => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: settings } = await supabaseAdmin
-      .from("app_settings" as any)
-      .select("key, value")
-      .in("key", ["payment_methods", "vodafone_cash_number", "instapay_handle"]);
+export const getPaymentSettings = createServerFn({ method: "GET" }).handler(async () => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: settings } = await supabaseAdmin
+    .from("app_settings" as any)
+    .select("key, value")
+    .in("key", ["payment_methods", "vodafone_cash_number", "instapay_handle"]);
 
-    const map = new Map((settings || []).map((s: any) => [s.key, s.value]));
+  const map = new Map((settings || []).map((s: any) => [s.key, s.value]));
 
-    return {
-      paymentMethods: map.get("payment_methods") || {
-        cod: true,
-        vodafone_cash: true,
-        instapay: true,
-        orange_cash: true,
-        etisalat_cash: true,
-        we_pay: true,
-        card: true,
-        fawry: false,
-      },
-      vodafoneCashNumber: map.get("vodafone_cash_number") || "01023456789",
-      instapayHandle: map.get("instapay_handle") || "tajmahal@instapay",
-    };
-  });
+  return {
+    paymentMethods: map.get("payment_methods") || {
+      cod: true,
+      vodafone_cash: true,
+      instapay: true,
+      orange_cash: true,
+      etisalat_cash: true,
+      we_pay: true,
+      card: true,
+      fawry: false,
+    },
+    vodafoneCashNumber: map.get("vodafone_cash_number") || "01023456789",
+    instapayHandle: map.get("instapay_handle") || "tajmahal@instapay",
+  };
+});

@@ -57,7 +57,6 @@ export function SearchOverlay({ menu }: { menu: Category[] | undefined }) {
           <div className="mx-auto max-w-4xl space-y-6 p-4 pt-6">
             <div className="glass-2 specular-glow flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl">
               <Search className="size-5 shrink-0 text-accent" />
-              {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
               <input
                 autoFocus
                 value={query}

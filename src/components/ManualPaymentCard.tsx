@@ -1,4 +1,4 @@
-import { Check, Copy, FileText, Image as ImageIcon, Loader2, Upload } from "lucide-react";
+import { Check, Copy, Loader2, Upload } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -23,7 +23,7 @@ interface ManualPaymentCardProps {
 
 export function ManualPaymentCard({
   method,
-  title,
+  title: _title,
   targetIdentifier,
   identifierLabel,
   amount,
@@ -51,7 +51,11 @@ export function ManualPaymentCard({
     if (!file) return;
 
     if (file.size > 10 * 1024 * 1024) {
-      toast.error(lang === "ar" ? "حجم الصورة كبير جداً (الحد الأقصى 10 ميجا)" : "File is too large (max 10MB)");
+      toast.error(
+        lang === "ar"
+          ? "حجم الصورة كبير جداً (الحد الأقصى 10 ميجا)"
+          : "File is too large (max 10MB)",
+      );
       return;
     }
 
@@ -69,17 +73,19 @@ export function ManualPaymentCard({
       if (error) throw error;
 
       // Get public or signed URL
-      const { data: urlData } = supabase.storage
-        .from("payment-receipts")
-        .getPublicUrl(data.path);
+      const { data: urlData } = supabase.storage.from("payment-receipts").getPublicUrl(data.path);
 
       const publicUrl = urlData.publicUrl;
       setPreview(URL.createObjectURL(file));
       onReceiptUploaded(publicUrl);
-      toast.success(lang === "ar" ? "تم رفع إشعار التحويل بنجاح!" : "Receipt uploaded successfully!");
+      toast.success(
+        lang === "ar" ? "تم رفع إشعار التحويل بنجاح!" : "Receipt uploaded successfully!",
+      );
     } catch (err: any) {
       console.error("[Upload Error]", err);
-      toast.error(lang === "ar" ? "تعذر رفع الإشعار، يرجى المحاولة مرة أخرى" : "Failed to upload receipt");
+      toast.error(
+        lang === "ar" ? "تعذر رفع الإشعار، يرجى المحاولة مرة أخرى" : "Failed to upload receipt",
+      );
     } finally {
       setUploading(false);
     }
@@ -124,8 +130,12 @@ export function ManualPaymentCard({
         <div>
           <label className="block text-xs font-bold mb-1">
             {method === "instapay"
-              ? (lang === "ar" ? "حسابك على إنستاباي أو اسم المحول" : "Your InstaPay Handle / Sender Name")
-              : (lang === "ar" ? "رقم المحفظة المحول منها" : "Your Sender Wallet Number")}
+              ? lang === "ar"
+                ? "حسابك على إنستاباي أو اسم المحول"
+                : "Your InstaPay Handle / Sender Name"
+              : lang === "ar"
+                ? "رقم المحفظة المحول منها"
+                : "Your Sender Wallet Number"}
             <span className="text-accent ms-1">*</span>
           </label>
           <input
@@ -141,7 +151,9 @@ export function ManualPaymentCard({
 
         <div>
           <label className="block text-xs font-bold mb-1">
-            {lang === "ar" ? "الرقم المرجعي للعملية (اختياري)" : "Transaction Reference ID (optional)"}
+            {lang === "ar"
+              ? "الرقم المرجعي للعملية (اختياري)"
+              : "Transaction Reference ID (optional)"}
           </label>
           <input
             type="text"
@@ -188,7 +200,7 @@ export function ManualPaymentCard({
           <label
             className={cn(
               "flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border/80 bg-background/40 p-5 text-center cursor-pointer transition-colors hover:border-accent hover:bg-accent/5",
-              uploading && "opacity-60 pointer-events-none"
+              uploading && "opacity-60 pointer-events-none",
             )}
           >
             {uploading ? (
@@ -199,11 +211,17 @@ export function ManualPaymentCard({
             <div>
               <p className="text-xs font-bold text-foreground">
                 {uploading
-                  ? (lang === "ar" ? "جاري رفع الإشعار…" : "Uploading receipt…")
-                  : (lang === "ar" ? "اضغط هنا لرفع لقطة شاشة التحويل" : "Click to upload transfer screenshot")}
+                  ? lang === "ar"
+                    ? "جاري رفع الإشعار…"
+                    : "Uploading receipt…"
+                  : lang === "ar"
+                    ? "اضغط هنا لرفع لقطة شاشة التحويل"
+                    : "Click to upload transfer screenshot"}
               </p>
               <p className="text-[11px] text-muted-foreground mt-0.5">
-                {lang === "ar" ? "JPG أو PNG أو WEBP حتى 10 ميجابايت" : "JPG, PNG or WEBP up to 10MB"}
+                {lang === "ar"
+                  ? "JPG أو PNG أو WEBP حتى 10 ميجابايت"
+                  : "JPG, PNG or WEBP up to 10MB"}
               </p>
             </div>
             <input

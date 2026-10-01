@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { Clock, Flame, Leaf, MapPin, Phone, Search, Sparkles, X } from "lucide-react";
+import { Flame, Leaf, MapPin, Phone, Search, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ItemCard } from "@/components/ItemCard";
@@ -35,7 +35,9 @@ export const Route = createFileRoute("/$branchSlug/")({
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
       ],
-      links: [{ rel: "canonical", href: `https://taj-glass-feast.lovable.app/${params.branchSlug}` }],
+      links: [
+        { rel: "canonical", href: `https://taj-glass-feast.lovable.app/${params.branchSlug}` },
+      ],
       scripts: [
         {
           type: "application/ld+json",
@@ -140,7 +142,9 @@ function BranchHome() {
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
         if (visible[0]) setActiveCategory(visible[0].target.getAttribute("data-cat"));
       },
       { rootMargin: "-140px 0px -60% 0px", threshold: 0 },
@@ -175,7 +179,9 @@ function BranchHome() {
               lang === "ar"
                 ? "مطعم تاج محل — أشهى المشويات على الفحم، الشاورما، الفطائر والبيتزا الإيطالية الطازجة في دمياط الجديدة"
                 : "Taj Mahal Restaurant — Authentic charcoal grills, shawarma, handcrafted pizza, and fresh fateer in New Damietta.",
-            image: [b?.cover_url || "/food/cover.jpg", b?.logo_url || "/food/logo.png"].filter(Boolean),
+            image: [b?.cover_url || "/food/cover.jpg", b?.logo_url || "/food/logo.png"].filter(
+              Boolean,
+            ),
             url: `https://taj-glass-feast.lovable.app/${branchSlug}`,
             telephone: b?.phone || "+201000000000",
             priceRange: "$$",
@@ -186,27 +192,35 @@ function BranchHome() {
               "Shawarma",
               "Pizza",
               "Fateer",
-              "Halal"
+              "Halal",
             ],
             address: {
               "@type": "PostalAddress",
               streetAddress: b?.address_en || "Central Area, New Damietta",
               addressLocality: "New Damietta",
               addressRegion: "Damietta Governorate",
-              addressCountry: "EG"
+              addressCountry: "EG",
             },
             geo: {
               "@type": "GeoCoordinates",
               latitude: b?.lat || 31.4395,
-              longitude: b?.lng || 31.6744
+              longitude: b?.lng || 31.6744,
             },
             openingHoursSpecification: [
               {
                 "@type": "OpeningHoursSpecification",
-                dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+                dayOfWeek: [
+                  "Monday",
+                  "Tuesday",
+                  "Wednesday",
+                  "Thursday",
+                  "Friday",
+                  "Saturday",
+                  "Sunday",
+                ],
                 opens: "11:00",
-                closes: "02:00"
-              }
+                closes: "02:00",
+              },
             ],
             menu: `https://taj-glass-feast.lovable.app/${branchSlug}`,
             acceptsReservations: "True",
@@ -218,12 +232,12 @@ function BranchHome() {
                 inLanguage: ["ar", "en"],
                 actionPlatform: [
                   "http://schema.org/DesktopWebPlatform",
-                  "http://schema.org/MobileWebPlatform"
-                ]
+                  "http://schema.org/MobileWebPlatform",
+                ],
               },
-              deliveryMethod: ["http://purl.org/goodrelations/v1#DeliveryModeOwnFleet"]
-            }
-          })
+              deliveryMethod: ["http://purl.org/goodrelations/v1#DeliveryModeOwnFleet"],
+            },
+          }),
         }}
       />
 
@@ -231,7 +245,9 @@ function BranchHome() {
       <section className="relative overflow-hidden rounded-3xl border border-white/20 shadow-2xl dark:border-white/10">
         <img
           src={b?.cover_url ?? "/food/cover.jpg"}
-          alt={b ? `${pick(b, "name")} - Restaurant Front & Ambience` : "Taj Mahal Restaurant Front"}
+          alt={
+            b ? `${pick(b, "name")} - Restaurant Front & Ambience` : "Taj Mahal Restaurant Front"
+          }
           width={1600}
           height={900}
           className="h-[40vh] min-h-60 w-full object-cover transition-transform duration-700 ease-out hover:scale-102"
@@ -267,7 +283,12 @@ function BranchHome() {
               open ? "text-success border-success/30" : "text-destructive border-destructive/30",
             )}
           >
-            <span className={cn("size-2 rounded-full", open ? "bg-success animate-pulse" : "bg-destructive")} />
+            <span
+              className={cn(
+                "size-2 rounded-full",
+                open ? "bg-success animate-pulse" : "bg-destructive",
+              )}
+            />
             {open ? t("open") : t("closed")}
           </span>
         </div>
@@ -460,7 +481,9 @@ function BranchHome() {
             <div className="glass-card mt-8 rounded-3xl p-10 text-center shadow-md">
               <p className="text-base font-bold text-foreground">{t("noResults")}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {lang === "ar" ? "جرب البحث بكلمات أخرى أو مسح التصنيفات" : "Try searching other terms or clearing filters"}
+                {lang === "ar"
+                  ? "جرب البحث بكلمات أخرى أو مسح التصنيفات"
+                  : "Try searching other terms or clearing filters"}
               </p>
               <button
                 type="button"
@@ -486,7 +509,9 @@ function BranchHome() {
                   className="scroll-mt-60"
                 >
                   <div className="mb-4 flex items-center justify-between border-b border-border/50 pb-2">
-                    <h2 className="text-xl font-extrabold tracking-tight">{pick(category, "name")}</h2>
+                    <h2 className="text-xl font-extrabold tracking-tight">
+                      {pick(category, "name")}
+                    </h2>
                     <span className="text-xs font-semibold text-muted-foreground">
                       {category.items?.length ?? 0} {lang === "ar" ? "أطباق" : "items"}
                     </span>
@@ -523,7 +548,8 @@ function BranchHome() {
                   {lines.map((line) => (
                     <li key={line.lineId} className="flex justify-between gap-2.5 text-sm">
                       <span className="truncate font-medium">
-                        <span className="num font-bold text-accent">{line.quantity}×</span> {pick(line, "name")}
+                        <span className="num font-bold text-accent">{line.quantity}×</span>{" "}
+                        {pick(line, "name")}
                       </span>
                       <span className="num font-bold shrink-0">
                         {formatPrice(line.unitPrice * line.quantity, lang)}

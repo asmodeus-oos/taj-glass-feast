@@ -155,7 +155,6 @@ html[lang="en"],
   font-family: var(--font-en) !important;
 }
 
-
 @layer base {
   * {
     border-color: var(--line);

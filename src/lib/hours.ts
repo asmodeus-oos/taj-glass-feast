@@ -1,7 +1,10 @@
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
 /** Working hours may cross midnight ("10:00" -> "02:00"). */
-export function isOpenNow(hours: Record<string, [string, string]> | null | undefined, now = new Date()) {
+export function isOpenNow(
+  hours: Record<string, [string, string]> | null | undefined,
+  now = new Date(),
+) {
   if (!hours) return false;
   const minutes = now.getHours() * 60 + now.getMinutes();
 

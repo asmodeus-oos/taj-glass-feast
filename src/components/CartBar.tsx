@@ -1,4 +1,4 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { useLocation } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import { ShoppingBag } from "lucide-react";
 
@@ -37,8 +37,12 @@ export function CartBar() {
               </span>
             </div>
             <div className="flex flex-col text-start">
-              <span className="text-sm font-extrabold leading-tight text-foreground">{t("viewCart")}</span>
-              <span className="text-xs text-muted-foreground">{count} {lang === "ar" ? "أصناف" : "items"}</span>
+              <span className="text-sm font-extrabold leading-tight text-foreground">
+                {t("viewCart")}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {count} {lang === "ar" ? "أصناف" : "items"}
+              </span>
             </div>
             <div className="ms-auto flex items-center rounded-full bg-accent/10 px-3.5 py-1.5 dark:bg-accent/20">
               <span className="num text-sm font-black text-accent">{formatPrice(total, lang)}</span>

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Eye, FileText, Filter, RefreshCw, ShieldAlert, X } from "lucide-react";
+import { Eye, RefreshCw, ShieldAlert, X } from "lucide-react";
 import { useState } from "react";
 
 import { useI18n } from "@/i18n";
@@ -11,10 +11,7 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/staff/audit")({
   head: () => ({
-    meta: [
-      { title: "Audit Log — Staff Portal" },
-      { name: "robots", content: "noindex, nofollow" },
-    ],
+    meta: [{ title: "Audit Log — Staff Portal" }, { name: "robots", content: "noindex, nofollow" }],
   }),
   component: StaffAuditLogPage,
 });
@@ -87,7 +84,9 @@ function StaffAuditLogPage() {
             className="tap flex size-8 items-center justify-center rounded-xl border border-border bg-background hover:bg-muted"
             title="Refresh"
           >
-            <RefreshCw className={cn("size-3.5", logsQuery.isFetching && "animate-spin text-accent")} />
+            <RefreshCw
+              className={cn("size-3.5", logsQuery.isFetching && "animate-spin text-accent")}
+            />
           </button>
         </div>
       </div>
@@ -129,8 +128,8 @@ function StaffAuditLogPage() {
                           log.action === "delete"
                             ? "bg-destructive/20 text-destructive"
                             : log.action === "create"
-                            ? "bg-emerald-500/20 text-emerald-600"
-                            : "bg-accent/20 text-accent"
+                              ? "bg-emerald-500/20 text-emerald-600"
+                              : "bg-accent/20 text-accent",
                         )}
                       >
                         {log.action}
@@ -165,14 +164,19 @@ function StaffAuditLogPage() {
       {/* Audit Log Diff Details Modal */}
       {selectedLog && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-xs" onClick={() => setSelectedLog(null)} />
+          <div
+            className="fixed inset-0 bg-black/70 backdrop-blur-xs"
+            onClick={() => setSelectedLog(null)}
+          />
           <div className="relative z-10 w-full max-w-2xl rounded-3xl bg-background p-6 shadow-2xl border border-border space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div>
                 <h3 className="text-sm font-black text-foreground">
                   Audit Event: {selectedLog.action} ({selectedLog.entity_type})
                 </h3>
-                <p className="text-[11px] text-muted-foreground">{new Date(selectedLog.created_at).toLocaleString()}</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {new Date(selectedLog.created_at).toLocaleString()}
+                </p>
               </div>
               <button
                 type="button"
@@ -187,14 +191,18 @@ function StaffAuditLogPage() {
               <div>
                 <p className="font-bold text-muted-foreground mb-1">State Before:</p>
                 <pre className="max-h-60 overflow-auto rounded-xl bg-muted/40 p-3 font-mono text-[11px] text-foreground">
-                  {selectedLog.before_state ? JSON.stringify(selectedLog.before_state, null, 2) : "None"}
+                  {selectedLog.before_state
+                    ? JSON.stringify(selectedLog.before_state, null, 2)
+                    : "None"}
                 </pre>
               </div>
 
               <div>
                 <p className="font-bold text-muted-foreground mb-1">State After:</p>
                 <pre className="max-h-60 overflow-auto rounded-xl bg-muted/40 p-3 font-mono text-[11px] text-foreground">
-                  {selectedLog.after_state ? JSON.stringify(selectedLog.after_state, null, 2) : "None"}
+                  {selectedLog.after_state
+                    ? JSON.stringify(selectedLog.after_state, null, 2)
+                    : "None"}
                 </pre>
               </div>
             </div>

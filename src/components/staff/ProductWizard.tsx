@@ -11,15 +11,11 @@ import {
   Flame,
   Globe,
   Heart,
-  Image as ImageIcon,
   Layers,
-  Leaf,
   Minus,
   Moon,
   Plus,
-  RotateCcw,
   Save,
-  ShieldAlert,
   SlidersHorizontal,
   Sparkles,
   Star,
@@ -93,12 +89,7 @@ export interface ProductWizardProps {
   onSaved: () => void;
 }
 
-export function ProductWizard({
-  productId,
-  initialData,
-  onClose,
-  onSaved,
-}: ProductWizardProps) {
+export function ProductWizard({ productId, initialData, onClose, onSaved }: ProductWizardProps) {
   const { lang, dir } = useI18n();
   const { staffUser } = useStaffAuth();
   const canSeeCostPrice = staffUser?.role === "owner" || staffUser?.role === "admin";
@@ -109,7 +100,9 @@ export function ProductWizard({
   const [isDirty, setIsDirty] = useState(false);
 
   // Categories state
-  const [categories, setCategories] = useState<Array<{ id: string; name_en: string; name_ar: string }>>([]);
+  const [categories, setCategories] = useState<
+    Array<{ id: string; name_en: string; name_ar: string }>
+  >([]);
   const [newCatNameEn, setNewCatNameEn] = useState("");
   const [newCatNameAr, setNewCatNameAr] = useState("");
   const [showNewCatInput, setShowNewCatInput] = useState(false);
@@ -271,9 +264,11 @@ export function ProductWizard({
         if (savedDraft) {
           const parsed = JSON.parse(savedDraft);
           setFormData((prev) => ({ ...prev, ...parsed, id: undefined }));
-          toast.info(lang === "ar" ? "تم استرجاع المسودة غير المحفوظة" : "Recovered uncommitted draft");
+          toast.info(
+            lang === "ar" ? "تم استرجاع المسودة غير المحفوظة" : "Recovered uncommitted draft",
+          );
         }
-      } catch (e) {
+      } catch {
         // ignore storage error
       }
     }
@@ -284,7 +279,7 @@ export function ProductWizard({
     if (isDirty && !productId) {
       try {
         sessionStorage.setItem("taj_staff_draft_new", JSON.stringify(formData));
-      } catch (e) {
+      } catch {
         // ignore
       }
     }
@@ -434,9 +429,7 @@ export function ProductWizard({
       is_required: false,
       min_select: 0,
       max_select: 1,
-      options: [
-        { name_en: "Option 1", name_ar: "خيار 1", price_delta: 0, is_default: true },
-      ],
+      options: [{ name_en: "Option 1", name_ar: "خيار 1", price_delta: 0, is_default: true }],
     };
     updateField("option_groups", [...formData.option_groups, newGroup]);
   };
@@ -540,8 +533,12 @@ export function ProductWizard({
       sessionStorage.removeItem("taj_staff_draft_new");
       toast.success(
         payload.is_published
-          ? lang === "ar" ? "تم نشر المنتج بنجاح!" : "Product published successfully!"
-          : lang === "ar" ? "تم حفظ المنتج كمسودة" : "Product saved as draft"
+          ? lang === "ar"
+            ? "تم نشر المنتج بنجاح!"
+            : "Product published successfully!"
+          : lang === "ar"
+            ? "تم حفظ المنتج كمسودة"
+            : "Product saved as draft",
       );
       onSaved();
       onClose();
@@ -558,7 +555,7 @@ export function ProductWizard({
       const confirmed = window.confirm(
         lang === "ar"
           ? "لديك تغييرات غير محفوظة. هل أنت متأكد من الإغلاق؟"
-          : "You have unsaved changes. Are you sure you want to close?"
+          : "You have unsaved changes. Are you sure you want to close?",
       );
       if (!confirmed) return;
     }
@@ -578,9 +575,7 @@ export function ProductWizard({
 
   // Margin calculation for pricing step
   const grossProfit =
-    formData.cost_price && formData.base_price
-      ? formData.base_price - formData.cost_price
-      : null;
+    formData.cost_price && formData.base_price ? formData.base_price - formData.cost_price : null;
   const marginPercent =
     grossProfit !== null && formData.base_price > 0
       ? Math.round((grossProfit / formData.base_price) * 100)
@@ -598,8 +593,12 @@ export function ProductWizard({
             <div>
               <h2 className="text-base font-black tracking-tight text-foreground">
                 {productId
-                  ? lang === "ar" ? "تعديل المنتج" : "Edit Product"
-                  : lang === "ar" ? "إضافة منتج جديد" : "Add New Product"}
+                  ? lang === "ar"
+                    ? "تعديل المنتج"
+                    : "Edit Product"
+                  : lang === "ar"
+                    ? "إضافة منتج جديد"
+                    : "Add New Product"}
               </h2>
               <p className="text-xs text-muted-foreground">
                 {lang === "ar"
@@ -642,8 +641,8 @@ export function ProductWizard({
                     isActive
                       ? "bg-accent text-accent-foreground shadow-sm"
                       : isPast
-                      ? "bg-accent/15 text-foreground hover:bg-accent/25"
-                      : "text-muted-foreground hover:bg-background/60 hover:text-foreground"
+                        ? "bg-accent/15 text-foreground hover:bg-accent/25"
+                        : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
                   )}
                 >
                   <span
@@ -652,8 +651,8 @@ export function ProductWizard({
                       isActive
                         ? "bg-accent-foreground text-accent"
                         : isPast
-                        ? "bg-accent text-accent-foreground"
-                        : "bg-muted text-muted-foreground"
+                          ? "bg-accent text-accent-foreground"
+                          : "bg-muted text-muted-foreground",
                     )}
                   >
                     {isPast ? <Check className="size-3 stroke-[3]" /> : s.id}
@@ -729,7 +728,9 @@ export function ProductWizard({
                           className="w-full rounded-xl border border-border bg-background/60 px-3.5 py-2.5 font-mono text-xs font-bold outline-hidden focus:border-accent focus:ring-1 focus:ring-accent"
                         />
                         <p className="text-[10px] text-muted-foreground">
-                          {lang === "ar" ? "يستخدم في رابط الصفحة للمنتج" : "Unique identifier used in URL routing"}
+                          {lang === "ar"
+                            ? "يستخدم في رابط الصفحة للمنتج"
+                            : "Unique identifier used in URL routing"}
                         </p>
                       </div>
 
@@ -768,7 +769,9 @@ export function ProductWizard({
                         onChange={(e) => updateField("category_id", e.target.value)}
                         className="w-full rounded-xl border border-border bg-background/60 px-3.5 py-2.5 text-sm font-medium outline-hidden focus:border-accent focus:ring-1 focus:ring-accent"
                       >
-                        <option value="">{lang === "ar" ? "— اختر القسم —" : "— Select Category —"}</option>
+                        <option value="">
+                          {lang === "ar" ? "— اختر القسم —" : "— Select Category —"}
+                        </option>
                         {categories.map((c) => (
                           <option key={c.id} value={c.id}>
                             {lang === "ar" ? c.name_ar : c.name_en}
@@ -834,7 +837,9 @@ export function ProductWizard({
                     <div className="space-y-1.5">
                       <div className="flex justify-between items-center">
                         <label className="text-xs font-bold text-foreground">
-                          {lang === "ar" ? "الوصف بالإنجليزية (Description EN)" : "English Description"}
+                          {lang === "ar"
+                            ? "الوصف بالإنجليزية (Description EN)"
+                            : "English Description"}
                         </label>
                         <span className="text-[10px] text-muted-foreground">
                           {formData.description_en.length}/1000
@@ -887,13 +892,19 @@ export function ProductWizard({
                         <Upload className="size-6" />
                       </div>
                       <p className="mt-2 text-xs font-bold text-foreground">
-                        {lang === "ar" ? "اسحب وأفلت الصورة هنا أو اختر ملف" : "Upload high-res photography"}
+                        {lang === "ar"
+                          ? "اسحب وأفلت الصورة هنا أو اختر ملف"
+                          : "Upload high-res photography"}
                       </p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">
                         JPEG, PNG, WebP (Max 5MB)
                       </p>
                       <label className="tap mt-3 inline-flex cursor-pointer items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-black text-accent-foreground shadow-sm">
-                        {uploadingImage ? "Uploading…" : lang === "ar" ? "اختيار صورة من الجهاز" : "Select File"}
+                        {uploadingImage
+                          ? "Uploading…"
+                          : lang === "ar"
+                            ? "اختيار صورة من الجهاز"
+                            : "Select File"}
                         <input
                           type="file"
                           accept="image/jpeg,image/png,image/webp"
@@ -925,7 +936,8 @@ export function ProductWizard({
                     {/* Images Gallery */}
                     <div className="space-y-3">
                       <h4 className="text-xs font-bold text-foreground">
-                        {lang === "ar" ? "الصور المرفوعة" : "Configured Images"} ({formData.images.length})
+                        {lang === "ar" ? "الصور المرفوعة" : "Configured Images"} (
+                        {formData.images.length})
                       </h4>
 
                       {formData.images.length === 0 ? (
@@ -1025,7 +1037,9 @@ export function ProductWizard({
 
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-foreground">
-                          {lang === "ar" ? "السعر قبل الخصم (اختياري)" : "Compare-At Price (Optional)"}
+                          {lang === "ar"
+                            ? "السعر قبل الخصم (اختياري)"
+                            : "Compare-At Price (Optional)"}
                         </label>
                         <div className="relative">
                           <input
@@ -1035,7 +1049,7 @@ export function ProductWizard({
                             onChange={(e) =>
                               updateField(
                                 "compare_at_price",
-                                e.target.value ? Number(e.target.value) : null
+                                e.target.value ? Number(e.target.value) : null,
                               )
                             }
                             placeholder="e.g. 180"
@@ -1045,21 +1059,22 @@ export function ProductWizard({
                             EGP
                           </span>
                         </div>
-                        {formData.compare_at_price && formData.compare_at_price > formData.base_price && (
-                          <p className="text-[11px] font-bold text-emerald-500">
-                            {lang === "ar"
-                              ? `خصم ${Math.round(
-                                  ((formData.compare_at_price - formData.base_price) /
-                                    formData.compare_at_price) *
-                                    100
-                                )}% للعميل`
-                              : `Displays as ${Math.round(
-                                  ((formData.compare_at_price - formData.base_price) /
-                                    formData.compare_at_price) *
-                                    100
-                                )}% OFF badge in menu`}
-                          </p>
-                        )}
+                        {formData.compare_at_price &&
+                          formData.compare_at_price > formData.base_price && (
+                            <p className="text-[11px] font-bold text-emerald-500">
+                              {lang === "ar"
+                                ? `خصم ${Math.round(
+                                    ((formData.compare_at_price - formData.base_price) /
+                                      formData.compare_at_price) *
+                                      100,
+                                  )}% للعميل`
+                                : `Displays as ${Math.round(
+                                    ((formData.compare_at_price - formData.base_price) /
+                                      formData.compare_at_price) *
+                                      100,
+                                  )}% OFF badge in menu`}
+                            </p>
+                          )}
                       </div>
                     </div>
 
@@ -1090,7 +1105,7 @@ export function ProductWizard({
                               onChange={(e) =>
                                 updateField(
                                   "cost_price",
-                                  e.target.value ? Number(e.target.value) : null
+                                  e.target.value ? Number(e.target.value) : null,
                                 )
                               }
                               placeholder="e.g. 60"
@@ -1114,9 +1129,7 @@ export function ProductWizard({
                               <p className="text-[10px] text-muted-foreground">
                                 {lang === "ar" ? "هامش الربح" : "Profit Margin"}
                               </p>
-                              <p className="text-sm font-black text-accent">
-                                {marginPercent}%
-                              </p>
+                              <p className="text-sm font-black text-accent">{marginPercent}%</p>
                             </div>
                           )}
                         </div>
@@ -1137,7 +1150,9 @@ export function ProductWizard({
                 <div className="space-y-6">
                   <div className="rounded-2xl border border-border/60 glass-1 p-6 space-y-5">
                     <h3 className="text-sm font-black uppercase tracking-wider text-accent">
-                      {lang === "ar" ? "5. القيم الغذائية والحساسية" : "5. Nutrition, Allergens & Tags"}
+                      {lang === "ar"
+                        ? "5. القيم الغذائية والحساسية"
+                        : "5. Nutrition, Allergens & Tags"}
                     </h3>
 
                     {/* Macros */}
@@ -1149,7 +1164,9 @@ export function ProductWizard({
                         <input
                           type="number"
                           value={formData.kcal ?? ""}
-                          onChange={(e) => updateField("kcal", e.target.value ? Number(e.target.value) : null)}
+                          onChange={(e) =>
+                            updateField("kcal", e.target.value ? Number(e.target.value) : null)
+                          }
                           placeholder="e.g. 520"
                           className="w-full rounded-xl border border-border bg-background/60 p-2 text-xs font-bold"
                         />
@@ -1161,7 +1178,9 @@ export function ProductWizard({
                         <input
                           type="number"
                           value={formData.protein_g ?? ""}
-                          onChange={(e) => updateField("protein_g", e.target.value ? Number(e.target.value) : null)}
+                          onChange={(e) =>
+                            updateField("protein_g", e.target.value ? Number(e.target.value) : null)
+                          }
                           placeholder="38"
                           className="w-full rounded-xl border border-border bg-background/60 p-2 text-xs font-bold"
                         />
@@ -1173,7 +1192,9 @@ export function ProductWizard({
                         <input
                           type="number"
                           value={formData.carbs_g ?? ""}
-                          onChange={(e) => updateField("carbs_g", e.target.value ? Number(e.target.value) : null)}
+                          onChange={(e) =>
+                            updateField("carbs_g", e.target.value ? Number(e.target.value) : null)
+                          }
                           placeholder="18"
                           className="w-full rounded-xl border border-border bg-background/60 p-2 text-xs font-bold"
                         />
@@ -1185,7 +1206,9 @@ export function ProductWizard({
                         <input
                           type="number"
                           value={formData.fat_g ?? ""}
-                          onChange={(e) => updateField("fat_g", e.target.value ? Number(e.target.value) : null)}
+                          onChange={(e) =>
+                            updateField("fat_g", e.target.value ? Number(e.target.value) : null)
+                          }
                           placeholder="22"
                           className="w-full rounded-xl border border-border bg-background/60 p-2 text-xs font-bold"
                         />
@@ -1225,7 +1248,7 @@ export function ProductWizard({
                                 "tap rounded-xl border p-2 text-center text-xs font-bold transition-all",
                                 formData.spice_level === sp.level
                                   ? "border-accent bg-accent/20 text-accent font-black"
-                                  : "border-border bg-background/50 text-muted-foreground"
+                                  : "border-border bg-background/50 text-muted-foreground",
                               )}
                             >
                               {sp.label}
@@ -1271,7 +1294,7 @@ export function ProductWizard({
                                 "tap rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors",
                                 selected
                                   ? "border-accent bg-accent/20 text-accent"
-                                  : "border-border bg-background/50 text-muted-foreground hover:bg-background"
+                                  : "border-border bg-background/50 text-muted-foreground hover:bg-background",
                               )}
                             >
                               {lang === "ar" ? tag.label_ar : tag.label_en}
@@ -1296,7 +1319,7 @@ export function ProductWizard({
                                 "flex cursor-pointer items-center gap-2 rounded-xl border p-2.5 text-xs transition-colors",
                                 checked
                                   ? "border-rose-500/40 bg-rose-500/10 text-rose-500 font-bold"
-                                  : "border-border bg-background/50 text-muted-foreground hover:bg-background"
+                                  : "border-border bg-background/50 text-muted-foreground hover:bg-background",
                               )}
                             >
                               <input
@@ -1339,7 +1362,7 @@ export function ProductWizard({
                                 "tap rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors",
                                 selected
                                   ? "border-accent bg-accent text-accent-foreground shadow-sm"
-                                  : "border-border bg-background/50 text-muted-foreground hover:bg-background"
+                                  : "border-border bg-background/50 text-muted-foreground hover:bg-background",
                               )}
                             >
                               {lang === "ar" ? badge.label_ar : badge.label_en}
@@ -1358,7 +1381,9 @@ export function ProductWizard({
                   <div className="rounded-2xl border border-border/60 glass-1 p-6 space-y-5">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-black uppercase tracking-wider text-accent">
-                        {lang === "ar" ? "6. الخيارات والإضافات (Customizations)" : "6. Options & Customizations"}
+                        {lang === "ar"
+                          ? "6. الخيارات والإضافات (Customizations)"
+                          : "6. Options & Customizations"}
                       </h3>
                       <button
                         type="button"
@@ -1374,7 +1399,9 @@ export function ProductWizard({
                       <div className="rounded-2xl border border-dashed border-border/80 p-8 text-center">
                         <Layers className="mx-auto size-8 text-muted-foreground/40" />
                         <p className="mt-2 text-xs font-bold text-foreground">
-                          {lang === "ar" ? "لا توجد خيارات أو إضافات مخصصة" : "No option groups configured"}
+                          {lang === "ar"
+                            ? "لا توجد خيارات أو إضافات مخصصة"
+                            : "No option groups configured"}
                         </p>
                         <p className="text-[11px] text-muted-foreground mt-0.5">
                           {lang === "ar"
@@ -1454,7 +1481,9 @@ export function ProductWizard({
                               </label>
 
                               <div className="flex items-center gap-2">
-                                <span className="text-muted-foreground">{lang === "ar" ? "النوع:" : "Type:"}</span>
+                                <span className="text-muted-foreground">
+                                  {lang === "ar" ? "النوع:" : "Type:"}
+                                </span>
                                 <select
                                   value={group.type}
                                   onChange={(e) => {
@@ -1478,7 +1507,9 @@ export function ProductWizard({
                             <div className="space-y-2 pt-2 border-t border-border/50">
                               <div className="flex items-center justify-between">
                                 <span className="text-[11px] font-bold text-muted-foreground">
-                                  {lang === "ar" ? "الخيارات المتاحة داخل المجموعة" : "Options in this group"}
+                                  {lang === "ar"
+                                    ? "الخيارات المتاحة داخل المجموعة"
+                                    : "Options in this group"}
                                 </span>
                                 <button
                                   type="button"
@@ -1565,13 +1596,17 @@ export function ProductWizard({
                 <div className="space-y-6">
                   <div className="rounded-2xl border border-border/60 glass-1 p-6 space-y-5">
                     <h3 className="text-sm font-black uppercase tracking-wider text-accent">
-                      {lang === "ar" ? "7. التوفر في الفروع والمخزون" : "7. Availability & Branch Distribution"}
+                      {lang === "ar"
+                        ? "7. التوفر في الفروع والمخزون"
+                        : "7. Availability & Branch Distribution"}
                     </h3>
 
                     <div className="flex items-center justify-between rounded-2xl border border-border bg-background/50 p-4">
                       <div>
                         <p className="text-xs font-black text-foreground">
-                          {lang === "ar" ? "متاح للطلب العام (General Availability)" : "General Availability"}
+                          {lang === "ar"
+                            ? "متاح للطلب العام (General Availability)"
+                            : "General Availability"}
                         </p>
                         <p className="text-[11px] text-muted-foreground">
                           {lang === "ar"
@@ -1625,7 +1660,9 @@ export function ProductWizard({
                     <div className="rounded-xl border border-blue-500/30 bg-blue-500/10 p-4 text-xs text-foreground space-y-1.5">
                       <p className="font-bold flex items-center gap-1.5 text-blue-400">
                         <Star className="size-4" />
-                        {lang === "ar" ? "نظام تقييم حقيقي يعتمد على الطلبات" : "Verified Customer Ratings"}
+                        {lang === "ar"
+                          ? "نظام تقييم حقيقي يعتمد على الطلبات"
+                          : "Verified Customer Ratings"}
                       </p>
                       <p className="text-[11px] text-muted-foreground leading-relaxed">
                         {lang === "ar"
@@ -1637,7 +1674,9 @@ export function ProductWizard({
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-foreground">
-                          {lang === "ar" ? "التقييم الأولي (من 1 إلى 5)" : "Initial Seed Rating (1.0 - 5.0)"}
+                          {lang === "ar"
+                            ? "التقييم الأولي (من 1 إلى 5)"
+                            : "Initial Seed Rating (1.0 - 5.0)"}
                         </label>
                         <input
                           type="number"
@@ -1648,7 +1687,7 @@ export function ProductWizard({
                           onChange={(e) =>
                             updateField(
                               "initial_rating",
-                              e.target.value ? Number(e.target.value) : null
+                              e.target.value ? Number(e.target.value) : null,
                             )
                           }
                           placeholder="e.g. 4.9"
@@ -1664,7 +1703,9 @@ export function ProductWizard({
                           type="number"
                           min="0"
                           value={formData.initial_rating_count}
-                          onChange={(e) => updateField("initial_rating_count", Number(e.target.value))}
+                          onChange={(e) =>
+                            updateField("initial_rating_count", Number(e.target.value))
+                          }
                           placeholder="e.g. 15"
                           className="w-full rounded-xl border border-border bg-background/60 px-3.5 py-2.5 text-sm font-bold"
                         />
@@ -1708,7 +1749,11 @@ export function ProductWizard({
                     {validationSummary.isValid && validationSummary.warnings.length === 0 && (
                       <div className="flex items-center gap-2 text-xs font-bold text-emerald-500">
                         <CheckCircle2 className="size-4" />
-                        <span>{lang === "ar" ? "جميع البيانات مكتملة وجاهزة للنشر!" : "All fields complete and validated!"}</span>
+                        <span>
+                          {lang === "ar"
+                            ? "جميع البيانات مكتملة وجاهزة للنشر!"
+                            : "All fields complete and validated!"}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -1718,7 +1763,9 @@ export function ProductWizard({
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <h4 className="text-xs font-black uppercase tracking-wider text-foreground">
-                          {lang === "ar" ? "معاينة كارت المنتج الحي في الواجهة" : "Live Storefront Card Preview"}
+                          {lang === "ar"
+                            ? "معاينة كارت المنتج الحي في الواجهة"
+                            : "Live Storefront Card Preview"}
                         </h4>
                         <p className="text-[10px] text-muted-foreground">
                           {lang === "ar"
@@ -1741,7 +1788,9 @@ export function ProductWizard({
                         {/* Toggle Preview Theme */}
                         <button
                           type="button"
-                          onClick={() => setPreviewTheme(previewTheme === "dark" ? "light" : "dark")}
+                          onClick={() =>
+                            setPreviewTheme(previewTheme === "dark" ? "light" : "dark")
+                          }
                           className="tap rounded-xl border border-border bg-background p-1.5 text-xs font-bold"
                           title="Toggle Preview Theme"
                         >
@@ -1758,7 +1807,9 @@ export function ProductWizard({
                     <div
                       className={cn(
                         "mx-auto max-w-sm rounded-3xl p-6 transition-colors shadow-inner",
-                        previewTheme === "dark" ? "bg-[#0c0d12] text-white dark" : "bg-[#fbf8f5] text-[#1e120e] light"
+                        previewTheme === "dark"
+                          ? "bg-[#0c0d12] text-white dark"
+                          : "bg-[#fbf8f5] text-[#1e120e] light",
                       )}
                       dir={previewLang === "ar" ? "rtl" : "ltr"}
                     >
@@ -1773,7 +1824,9 @@ export function ProductWizard({
                                 alt={formData.name_en}
                                 className={cn(
                                   "h-full w-full object-cover object-center transition-all duration-500 ease-out",
-                                  !formData.is_available ? "grayscale contrast-75" : "group-hover:scale-108"
+                                  !formData.is_available
+                                    ? "grayscale contrast-75"
+                                    : "group-hover:scale-108",
                                 )}
                               />
                             ) : (
@@ -1788,13 +1841,20 @@ export function ProductWizard({
                             {/* Floating Badges (Top-Start) */}
                             <div className="absolute top-3 flex flex-wrap items-center gap-1.5 start-3 z-10 pointer-events-none">
                               {/* Discount Percentage Pill */}
-                              {formData.compare_at_price && formData.compare_at_price > formData.base_price && (
-                                <span className="flex items-center gap-0.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-2.5 py-1 text-[11px] font-black text-white shadow-[0_4px_14px_rgba(5,150,105,0.6)] border border-white/60 ring-1 ring-black/20 tracking-wider">
-                                  <span>
-                                    -{Math.round(((formData.compare_at_price - formData.base_price) / formData.compare_at_price) * 100)}%
+                              {formData.compare_at_price &&
+                                formData.compare_at_price > formData.base_price && (
+                                  <span className="flex items-center gap-0.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-2.5 py-1 text-[11px] font-black text-white shadow-[0_4px_14px_rgba(5,150,105,0.6)] border border-white/60 ring-1 ring-black/20 tracking-wider">
+                                    <span>
+                                      -
+                                      {Math.round(
+                                        ((formData.compare_at_price - formData.base_price) /
+                                          formData.compare_at_price) *
+                                          100,
+                                      )}
+                                      %
+                                    </span>
                                   </span>
-                                </span>
-                              )}
+                                )}
 
                               {/* Badges Pill */}
                               {formData.badges && formData.badges.length > 0 && (
@@ -1815,19 +1875,32 @@ export function ProductWizard({
                                 const nextState = !previewFavorite;
                                 setPreviewFavorite(nextState);
                                 if (nextState) {
-                                  toast.success(previewLang === "ar" ? "تمت الإضافة للمفضلة ❤️" : "Added to favorites ❤️");
+                                  toast.success(
+                                    previewLang === "ar"
+                                      ? "تمت الإضافة للمفضلة ❤️"
+                                      : "Added to favorites ❤️",
+                                  );
                                 } else {
-                                  toast.info(previewLang === "ar" ? "تمت الإزالة من المفضلة" : "Removed from favorites");
+                                  toast.info(
+                                    previewLang === "ar"
+                                      ? "تمت الإزالة من المفضلة"
+                                      : "Removed from favorites",
+                                  );
                                 }
                               }}
                               aria-label="Toggle Wishlist"
                               className="glass-2 specular-glow absolute top-3 end-3 z-10 flex size-9 items-center justify-center rounded-full border border-white/60 dark:border-white/20 bg-background/60 dark:bg-card/60 shadow-md backdrop-blur-xl transition-all duration-200 hover:scale-115 active:scale-90 cursor-pointer"
                             >
-                              <motion.div animate={{ scale: previewFavorite ? [1, 1.35, 1] : 1 }} transition={{ duration: 0.25 }}>
+                              <motion.div
+                                animate={{ scale: previewFavorite ? [1, 1.35, 1] : 1 }}
+                                transition={{ duration: 0.25 }}
+                              >
                                 <Heart
                                   className={cn(
                                     "size-4 transition-colors",
-                                    previewFavorite ? "fill-destructive text-destructive" : "text-foreground/80 hover:text-destructive"
+                                    previewFavorite
+                                      ? "fill-destructive text-destructive"
+                                      : "text-foreground/80 hover:text-destructive",
                                   )}
                                 />
                               </motion.div>
@@ -1838,7 +1911,11 @@ export function ProductWizard({
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                toast.info(previewLang === "ar" ? "معاينة تفاصيل المنتج سريعة" : "Quick View Modal Preview");
+                                toast.info(
+                                  previewLang === "ar"
+                                    ? "معاينة تفاصيل المنتج سريعة"
+                                    : "Quick View Modal Preview",
+                                );
                               }}
                               title="Quick View"
                               className="glass-2 specular-glow absolute bottom-3 end-3 z-10 flex size-8.5 items-center justify-center rounded-full border border-white/50 dark:border-white/20 bg-background/65 dark:bg-card/65 shadow-md backdrop-blur-xl transition-all duration-200 hover:scale-115 active:scale-95 cursor-pointer opacity-90 group-hover:opacity-100"
@@ -1850,7 +1927,9 @@ export function ProductWizard({
                             {!formData.is_available && (
                               <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/65 backdrop-blur-xs">
                                 <span className="glass-3 rounded-full border border-white/30 bg-destructive/85 px-4 py-1.5 text-xs font-black uppercase tracking-wider text-white shadow-xl">
-                                  {previewLang === "ar" ? "غير متاح حالياً" : "Currently Unavailable"}
+                                  {previewLang === "ar"
+                                    ? "غير متاح حالياً"
+                                    : "Currently Unavailable"}
                                 </span>
                               </div>
                             )}
@@ -1863,21 +1942,30 @@ export function ProductWizard({
                               {/* Rating */}
                               <span className="flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-amber-700 dark:text-amber-400">
                                 <Star className="size-3 fill-amber-500 text-amber-500" />
-                                <span className="font-black">{(formData.initial_rating || 4.9).toFixed(1)}</span>
-                                <span className="text-[10px] text-muted-foreground/80">({formData.initial_rating_count || 48})</span>
+                                <span className="font-black">
+                                  {(formData.initial_rating || 4.9).toFixed(1)}
+                                </span>
+                                <span className="text-[10px] text-muted-foreground/80">
+                                  ({formData.initial_rating_count || 48})
+                                </span>
                               </span>
 
                               {/* Prep Time */}
                               <span className="flex items-center gap-1">
                                 <Clock className="size-3 text-accent" />
-                                <span>{formData.prep_time_min || 15} {previewLang === "ar" ? "د" : "min"}</span>
+                                <span>
+                                  {formData.prep_time_min || 15}{" "}
+                                  {previewLang === "ar" ? "د" : "min"}
+                                </span>
                               </span>
 
                               {/* Calories / Nutrition */}
                               {formData.kcal ? (
                                 <span className="flex items-center gap-1">
                                   <span>•</span>
-                                  <span>{formData.kcal} {previewLang === "ar" ? "سعرة" : "kcal"}</span>
+                                  <span>
+                                    {formData.kcal} {previewLang === "ar" ? "سعرة" : "kcal"}
+                                  </span>
                                 </span>
                               ) : null}
 
@@ -1900,8 +1988,10 @@ export function ProductWizard({
                             {/* Dish Description */}
                             <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground min-h-[2.5rem]">
                               {previewLang === "ar"
-                                ? formData.description_ar || "وصف المنتج الطازج وتفاصيل النكهات الغنية والمكونات المحضرة يومياً..."
-                                : formData.description_en || "Delicious ingredients crafted to perfection with aromatic seasonings..."}
+                                ? formData.description_ar ||
+                                  "وصف المنتج الطازج وتفاصيل النكهات الغنية والمكونات المحضرة يومياً..."
+                                : formData.description_en ||
+                                  "Delicious ingredients crafted to perfection with aromatic seasonings..."}
                             </p>
 
                             {/* Dietary Tags Chips */}
@@ -1932,22 +2022,28 @@ export function ProductWizard({
                                 <span className="num text-base sm:text-lg font-black text-accent tracking-tight whitespace-nowrap">
                                   {formData.base_price || 0} {previewLang === "ar" ? "ج.م" : "EGP"}
                                 </span>
-                                {formData.compare_at_price && formData.compare_at_price > formData.base_price && (
-                                  <span className="num text-[11px] text-muted-foreground line-through whitespace-nowrap">
-                                    {formData.compare_at_price} {previewLang === "ar" ? "ج.م" : "EGP"}
-                                  </span>
-                                )}
+                                {formData.compare_at_price &&
+                                  formData.compare_at_price > formData.base_price && (
+                                    <span className="num text-[11px] text-muted-foreground line-through whitespace-nowrap">
+                                      {formData.compare_at_price}{" "}
+                                      {previewLang === "ar" ? "ج.م" : "EGP"}
+                                    </span>
+                                  )}
                               </div>
                             </div>
 
                             {/* Fast Action CTA - Fully Interactive Preview Buttons */}
                             {formData.is_available ? (
-                              (formData.option_groups && formData.option_groups.length > 0) ? (
+                              formData.option_groups && formData.option_groups.length > 0 ? (
                                 <button
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    toast.info(previewLang === "ar" ? "فتح خيارات تخصيص المنتج" : "Opening customization drawer");
+                                    toast.info(
+                                      previewLang === "ar"
+                                        ? "فتح خيارات تخصيص المنتج"
+                                        : "Opening customization drawer",
+                                    );
                                   }}
                                   className="tap flex shrink-0 items-center gap-1.5 rounded-full border border-accent/35 bg-accent/15 px-3 py-1.5 text-xs font-black text-accent hover:bg-accent hover:text-accent-foreground dark:bg-accent/20 dark:hover:bg-accent transition-all duration-200 active:scale-95 shadow-xs cursor-pointer whitespace-nowrap"
                                 >
@@ -1962,7 +2058,9 @@ export function ProductWizard({
                                   <button
                                     type="button"
                                     aria-label="Decrease"
-                                    onClick={() => setPreviewCartQty((prev) => Math.max(0, prev - 1))}
+                                    onClick={() =>
+                                      setPreviewCartQty((prev) => Math.max(0, prev - 1))
+                                    }
                                     className="tap flex size-7 items-center justify-center rounded-full hover:bg-accent/25 text-accent transition-colors active:scale-90 cursor-pointer"
                                   >
                                     <Minus className="size-3.5" />
@@ -1985,7 +2083,11 @@ export function ProductWizard({
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setPreviewCartQty(1);
-                                    toast.success(previewLang === "ar" ? "تمت إضافة الوجبة للسلة! 🛒" : "Added dish to cart! 🛒");
+                                    toast.success(
+                                      previewLang === "ar"
+                                        ? "تمت إضافة الوجبة للسلة! 🛒"
+                                        : "Added dish to cart! 🛒",
+                                    );
                                   }}
                                   className="tap flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-black text-accent-foreground shadow-md hover:scale-105 hover:shadow-[0_4px_16px_rgba(232,89,42,0.35)] active:scale-95 transition-all duration-200 cursor-pointer whitespace-nowrap"
                                 >
@@ -2029,7 +2131,11 @@ export function ProductWizard({
                 className="tap flex items-center gap-2 rounded-xl bg-accent px-6 py-2.5 text-xs font-black text-accent-foreground shadow-md"
               >
                 {lang === "ar" ? "التالي" : "Next"}
-                {dir === "rtl" ? <ArrowLeft className="size-4" /> : <ArrowRight className="size-4" />}
+                {dir === "rtl" ? (
+                  <ArrowLeft className="size-4" />
+                ) : (
+                  <ArrowRight className="size-4" />
+                )}
               </button>
             ) : (
               <div className="flex items-center gap-2">
