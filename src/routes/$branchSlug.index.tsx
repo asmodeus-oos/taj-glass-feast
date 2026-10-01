@@ -130,6 +130,9 @@ export const Route = createFileRoute("/$branchSlug/")({
       links: [
         { rel: "canonical", href: `https://taj-glass-feast.lovable.app/${params.branchSlug}` },
       ],
+      links: [
+        { rel: "canonical", href: `https://taj-glass-feast.lovable.app/${params.branchSlug}` },
+      ],
       scripts: [
         { type: "application/ld+json", id: "ld-restaurant", children: JSON.stringify(restaurant) },
         { type: "application/ld+json", id: "ld-menu", children: JSON.stringify(menuSchema) },
@@ -260,6 +263,81 @@ function BranchHome() {
 
   return (
     <main className="mx-auto max-w-6xl p-4 pb-32">
+      {/* Schema.org Restaurant Structured Data for Google Rich Results */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Restaurant",
+            "@id": `https://taj-glass-feast.lovable.app/${branchSlug}#restaurant`,
+            name: b ? `${b.name_en} / ${b.name_ar}` : "Taj Mahal Restaurant",
+            description:
+              lang === "ar"
+                ? "مطعم تاج محل — أشهى المشويات على الفحم، الشاورما، الفطائر والبيتزا الإيطالية الطازجة في دمياط الجديدة"
+                : "Taj Mahal Restaurant — Authentic charcoal grills, shawarma, handcrafted pizza, and fresh fateer in New Damietta.",
+            image: [b?.cover_url || "/food/cover.jpg", b?.logo_url || "/food/logo.png"].filter(
+              Boolean,
+            ),
+            url: `https://taj-glass-feast.lovable.app/${branchSlug}`,
+            telephone: b?.phone || "+201000000000",
+            priceRange: "$$",
+            servesCuisine: [
+              "Egyptian",
+              "Middle Eastern",
+              "Charcoal Grills",
+              "Shawarma",
+              "Pizza",
+              "Fateer",
+              "Halal",
+            ],
+            address: {
+              "@type": "PostalAddress",
+              streetAddress: b?.address_en || "Central Area, New Damietta",
+              addressLocality: "New Damietta",
+              addressRegion: "Damietta Governorate",
+              addressCountry: "EG",
+            },
+            geo: {
+              "@type": "GeoCoordinates",
+              latitude: b?.lat || 31.4395,
+              longitude: b?.lng || 31.6744,
+            },
+            openingHoursSpecification: [
+              {
+                "@type": "OpeningHoursSpecification",
+                dayOfWeek: [
+                  "Monday",
+                  "Tuesday",
+                  "Wednesday",
+                  "Thursday",
+                  "Friday",
+                  "Saturday",
+                  "Sunday",
+                ],
+                opens: "11:00",
+                closes: "02:00",
+              },
+            ],
+            menu: `https://taj-glass-feast.lovable.app/${branchSlug}`,
+            acceptsReservations: "True",
+            potentialAction: {
+              "@type": "OrderAction",
+              target: {
+                "@type": "EntryPoint",
+                urlTemplate: `https://taj-glass-feast.lovable.app/${branchSlug}`,
+                inLanguage: ["ar", "en"],
+                actionPlatform: [
+                  "http://schema.org/DesktopWebPlatform",
+                  "http://schema.org/MobileWebPlatform",
+                ],
+              },
+              deliveryMethod: ["http://purl.org/goodrelations/v1#DeliveryModeOwnFleet"],
+            },
+          }),
+        }}
+      />
+
       {/* Hero Section with Liquid Glass Specular Overlays */}
       <section className="relative overflow-hidden rounded-3xl border border-white/20 shadow-2xl dark:border-white/10">
         <img

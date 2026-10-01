@@ -131,6 +131,7 @@ export const getStaffProducts = createServerFn({ method: "GET" })
       query = query.contains("dietary_tags", [data.dietaryTag]);
     }
 
+    // Sort order
     query = query
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: false });
@@ -232,7 +233,7 @@ export const saveStaffProduct = createServerFn({ method: "POST" })
       base_price: data.base_price,
       compare_at_price: data.compare_at_price || null,
       cost_price:
-        role === "owner" || role === "admin"
+        roles.includes("owner") || roles.includes("admin")
           ? data.cost_price || null
           : beforeState?.cost_price || null,
       kcal: data.kcal || null,
@@ -393,6 +394,7 @@ export const toggleProductAvailability = createServerFn({ method: "POST" })
       supabaseAdmin.from("items").update({ is_available: data.isAvailable }).eq("id", data.itemId),
     ]);
 
+    // Check if both updates failed
     const prodErr =
       prodResult.status === "rejected" ? prodResult.reason : (prodResult.value as any)?.error;
     const itemErr =
@@ -492,6 +494,17 @@ export const permanentDeleteProduct = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { userId, role } = await requireStaff("admin");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Only owner and admin can permanently delete
+    const { data: roleRows } = await supabaseAdmin
+      .from("user_roles" as any)
+      .select("role")
+      .eq("user_id", data.userId);
+
+    const roles = (roleRows || []).map((r: any) => r.role as string);
+    if (!roles.includes("owner") && !roles.includes("admin")) {
+      throw new Error("Forbidden: Only owners and admins can permanently delete products.");
+    }
 
     await supabaseAdmin
       .from("products" as any)
