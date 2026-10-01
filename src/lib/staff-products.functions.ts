@@ -228,7 +228,7 @@ export const saveStaffProduct = createServerFn({ method: "POST" })
       category_id: data.category_id || null,
       base_price: data.base_price,
       compare_at_price: data.compare_at_price || null,
-      cost_price: role === "owner" || role === "admin" ? data.cost_price || null : beforeState?.cost_price || null,
+      cost_price: roles.includes("owner") || roles.includes("admin") ? data.cost_price || null : beforeState?.cost_price || null,
       kcal: data.kcal || null,
       protein_g: data.protein_g || null,
       carbs_g: data.carbs_g || null,

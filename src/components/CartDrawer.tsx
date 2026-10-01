@@ -72,8 +72,8 @@ export function CartDrawer({ menu }: { menu?: Category[] | undefined }) {
     try {
       const res = await validatePromoFn({ data: { code, subtotal: cart.subtotal } });
       if (res.valid) {
-        cart.applyPromo(code);
-        toast.success(t("promoApplied", { code }));
+        cart.applyPromo(res.code || code, res.discount);
+        toast.success(t("promoApplied", { code: res.code || code }));
         setPromoCode("");
       } else {
         setPromoError(res.message || t("promoInvalid"));

@@ -40,3 +40,29 @@ export async function requireStaffOrAdmin(userId: string): Promise<boolean> {
   return true;
 }
 
+export async function getAuthenticatedStaffUser(): Promise<{ userId: string; role: Role }> {
+  let authHeader: string | null = null;
+  try {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const req = getRequest();
+    authHeader = req?.headers?.get?.("authorization") || null;
+  } catch {}
+
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    throw new Error("Unauthorized: Staff authentication required");
+  }
+
+  const token = authHeader.replace("Bearer ", "");
+  const { data, error } = await supabaseAdmin.auth.getUser(token);
+  if (error || !data?.user) {
+    throw new Error("Unauthorized: Invalid staff session");
+  }
+
+  const userId = data.user.id;
+  const role = await getUserRole(userId);
+  if (!role || !["owner", "admin", "manager", "staff"].includes(role)) {
+    throw new Error("Forbidden: Staff privileges required");
+  }
+
+  return { userId, role };
+}

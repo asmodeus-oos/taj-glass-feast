@@ -63,8 +63,8 @@ export function CustomerAuthDialog({
       if (data?.user) {
         toast.success(
           lang === "ar"
-            ? `مرحباً بك مجدداً يا ${data.user.user_metadata?.full_name || "عميلنا العزيز"}!`
-            : `Welcome back, ${data.user.user_metadata?.full_name || "valued customer"}!`
+            ? `مرحباً بك مجدداً يا ${data.user.user_metadata?.["full_name"] || "عميلنا العزيز"}!`
+            : `Welcome back, ${data.user.user_metadata?.["full_name"] || "valued customer"}!`
         );
         onOpenChange(false);
         onSuccess?.();

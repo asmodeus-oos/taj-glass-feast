@@ -26,12 +26,22 @@ export const PROMOS: Record<string, number> = { TAJ10: 0.1, WELCOME: 0.15 };
 export const DEFAULT_DELIVERY_FEE = 2500;
 export const FREE_DELIVERY_THRESHOLD = 25000; // 250 EGP
 
+function generateCartId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    try {
+      return crypto.randomUUID();
+    } catch {}
+  }
+  return "cart-" + Date.now().toString(36) + "-" + Math.random().toString(36).substring(2, 9);
+}
+
 type CartValue = {
   lines: CartLine[];
   orderType: OrderType;
   setOrderType: (type: OrderType) => void;
   promo: string | null;
-  applyPromo: (code: string) => boolean;
+  promoDiscount: number | null;
+  applyPromo: (code: string, discountAmount?: number) => boolean;
   clearPromo: () => void;
   addLine: (line: Omit<CartLine, "lineId">) => void;
   updateLine: (lineId: string, patch: Partial<CartLine>) => void;
@@ -56,6 +66,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [orderType, setOrderType] = useState<OrderType>("delivery");
   const [promo, setPromo] = useState<string | null>(null);
+  const [customDiscount, setCustomDiscount] = useState<number | null>(null);
   const [lastRemovedLine, setLastRemovedLine] = useState<CartLine | null>(null);
 
   useEffect(() => {
@@ -66,19 +77,29 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setLines(parsed.lines ?? []);
       setOrderType(parsed.orderType ?? "delivery");
       setPromo(parsed.promo ?? null);
+      if (typeof parsed.customDiscount === "number") {
+        setCustomDiscount(parsed.customDiscount);
+      }
     } catch {
       /* ignore corrupt cart */
     }
   }, []);
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ lines, orderType, promo }));
-  }, [lines, orderType, promo]);
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ lines, orderType, promo, customDiscount })
+    );
+  }, [lines, orderType, promo, customDiscount]);
 
   const value = useMemo<CartValue>(() => {
     const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
     const rate = promo ? PROMOS[promo] ?? 0 : 0;
-    const discount = Math.round(subtotal * rate);
+    const discount =
+      customDiscount !== null && customDiscount !== undefined
+        ? Math.min(subtotal, customDiscount)
+        : Math.round(subtotal * rate);
+
     const isFreeDelivery = subtotal >= FREE_DELIVERY_THRESHOLD;
     const deliveryFee =
       orderType === "delivery" && lines.length > 0 && !isFreeDelivery
@@ -93,13 +114,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       orderType,
       setOrderType,
       promo,
-      applyPromo: (code) => {
+      promoDiscount: customDiscount,
+      applyPromo: (code: string, discountAmount?: number) => {
         const key = code.trim().toUpperCase();
-        if (!PROMOS[key]) return false;
         setPromo(key);
+        if (typeof discountAmount === "number") {
+          setCustomDiscount(discountAmount);
+        } else if (PROMOS[key]) {
+          setCustomDiscount(null);
+        }
         return true;
       },
-      clearPromo: () => setPromo(null),
+      clearPromo: () => {
+        setPromo(null);
+        setCustomDiscount(null);
+      },
       addLine: (line) =>
         setLines((prev) => {
           const signature = (l: Omit<CartLine, "lineId">) =>
@@ -110,7 +139,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               l.lineId === existing.lineId ? { ...l, quantity: l.quantity + line.quantity } : l,
             );
           }
-          return [...prev, { ...line, lineId: crypto.randomUUID() }];
+          return [...prev, { ...line, lineId: generateCartId() }];
         }),
       updateLine: (lineId, patch) =>
         setLines((prev) => prev.map((l) => (l.lineId === lineId ? { ...l, ...patch } : l))),
@@ -126,7 +155,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           setLastRemovedLine(null);
         }
       },
-      clear: () => setLines([]),
+      clear: () => {
+        setLines([]);
+        setPromo(null);
+        setCustomDiscount(null);
+      },
       count: lines.reduce((sum, l) => sum + l.quantity, 0),
       subtotal,
       discount,
@@ -137,7 +170,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       freeDeliveryProgress,
       isFreeDelivery,
     };
-  }, [lines, orderType, promo, lastRemovedLine]);
+  }, [lines, orderType, promo, customDiscount, lastRemovedLine]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

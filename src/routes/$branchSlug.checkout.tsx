@@ -158,8 +158,8 @@ function CheckoutPage() {
           if (profile) {
             setForm((f) => ({
               ...f,
-              name: profile.full_name || u.user_metadata?.full_name || f.name,
-              phone: profile.phone || u.user_metadata?.phone || f.phone,
+              name: profile.full_name || u.user_metadata?.["full_name"] || f.name,
+              phone: profile.phone || u.user_metadata?.["phone"] || f.phone,
             }));
             if (Array.isArray(profile.addresses) && profile.addresses.length > 0) {
               setSavedAddresses((prev) => [...profile.addresses, ...prev]);
@@ -186,8 +186,8 @@ function CheckoutPage() {
             if (profile) {
               setForm((f) => ({
                 ...f,
-                name: profile.full_name || u.user_metadata?.full_name || f.name,
-                phone: profile.phone || u.user_metadata?.phone || f.phone,
+                name: profile.full_name || u.user_metadata?.["full_name"] || f.name,
+                phone: profile.phone || u.user_metadata?.["phone"] || f.phone,
               }));
               if (Array.isArray(profile.addresses) && profile.addresses.length > 0) {
                 setSavedAddresses((prev) => [...profile.addresses, ...prev]);
