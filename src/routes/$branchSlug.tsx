@@ -8,6 +8,7 @@ import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { ItemDetail } from "@/components/ItemDetail";
 import { SearchOverlay } from "@/components/SearchOverlay";
+import { SupportFab } from "@/components/SupportFab";
 import { StorefrontProvider } from "@/components/storefront";
 import { branchQuery, menuQuery } from "@/lib/menu";
 import { StaffAuthProvider } from "@/lib/staff-auth";
@@ -46,6 +47,7 @@ function BranchLayout() {
         <CartDrawer menu={menu.data} />
         <ItemDetail />
         <SearchOverlay menu={menu.data} />
+        <SupportFab branchSlug={branchSlug} />
       </StorefrontProvider>
     </StaffAuthProvider>
   );

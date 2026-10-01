@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { QuantityStepper } from "@/components/QuantityStepper";
+import { ItemReviews } from "@/components/ItemReviews";
 import { useStorefront } from "@/components/storefront";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useModalA11y } from "@/hooks/use-modal-a11y";
@@ -406,6 +407,9 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
             </div>
           </fieldset>
         ))}
+
+        {/* Real customer reviews */}
+        <ItemReviews itemId={item.id} />
 
         {/* Special Instructions Notes */}
         <div className="space-y-2">

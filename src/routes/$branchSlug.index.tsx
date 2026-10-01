@@ -4,6 +4,8 @@ import { Flame, Leaf, MapPin, Phone, Search, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ItemCard } from "@/components/ItemCard";
+import { BranchSwitcher } from "@/components/BranchSwitcher";
+import { OffersStrip } from "@/components/OffersStrip";
 import { ScrollRail } from "@/components/ScrollRail";
 import { CardGridSkeleton, HeroSkeleton } from "@/components/Skeletons";
 import { useStorefront } from "@/components/storefront";
@@ -341,6 +343,12 @@ function BranchHome() {
 
       <div className="mt-6 gap-6 lg:flex lg:items-start">
         <div className="min-w-0 flex-1">
+          {/* Branch selector / status */}
+          <BranchSwitcher currentSlug={branchSlug} />
+
+          {/* Active offers */}
+          <OffersStrip />
+
           {/* Bestsellers rail */}
           {top.length > 0 ? (
             <section className="mb-6">

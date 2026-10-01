@@ -15,11 +15,13 @@ import {
   Share2,
   ShieldCheck,
   ShoppingBag,
+  Star,
   UtensilsCrossed,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { ReviewDialog } from "@/components/ReviewDialog";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { useCart } from "@/lib/cart";
@@ -81,6 +83,7 @@ function OrderTrackingPage() {
   const prefersReducedMotion = useReducedMotion();
   const cart = useCart();
   const [reordering, setReordering] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const branch = useQuery(branchQuery(branchSlug));
 
   const token =
@@ -468,6 +471,17 @@ function OrderTrackingPage() {
 
       {/* Customer Support WhatsApp CTA & Menu Return */}
       <div className="flex flex-col gap-3 pt-2">
+        {o.status === "delivered" ? (
+          <button
+            type="button"
+            onClick={() => setReviewOpen(true)}
+            className="tap flex items-center justify-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 py-3 text-xs font-black text-amber-700 dark:text-amber-400 shadow-xs hover:bg-amber-500/20"
+          >
+            <Star className="size-4" />
+            <span>{lang === "ar" ? "قيّم طلبك" : "Rate your order"}</span>
+          </button>
+        ) : null}
+
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
@@ -508,6 +522,15 @@ function OrderTrackingPage() {
           {t("backToMenu")}
         </Link>
       </div>
+
+      <ReviewDialog
+        orderId={orderId}
+        items={
+          (o.order_items ?? []) as { item_id?: string | null; name_ar: string; name_en: string }[]
+        }
+        open={reviewOpen}
+        onOpenChange={setReviewOpen}
+      />
     </main>
   );
 }
