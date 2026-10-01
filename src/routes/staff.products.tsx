@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { ProductWizard } from "@/components/staff/ProductWizard";
 import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/i18n";
+import { supabase } from "@/integrations/supabase/client";
 import { useStaffAuth } from "@/lib/staff-auth";
 import { formatPrice } from "@/lib/format";
 import {
@@ -138,7 +139,13 @@ function StaffProductsPage() {
 
   // Toggle availability inline
   const handleToggleAvailability = async (productId: string, currentVal: boolean) => {
-    if (!staffUser) {
+    let activeUserId = staffUser?.id;
+    if (!activeUserId) {
+      const { data: suData } = await supabase.auth.getUser();
+      activeUserId = suData?.user?.id;
+    }
+
+    if (!activeUserId) {
       toast.error(
         lang === "ar"
           ? "يرجى تسجيل الدخول كمسؤول أولاً لتعديل التوفر"

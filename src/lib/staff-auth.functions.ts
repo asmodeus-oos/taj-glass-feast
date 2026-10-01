@@ -280,6 +280,7 @@ export const resetStaffPassword = createServerFn({ method: "POST" })
       throw new Error(`Staff account with email ${cleanEmail} was not found.`);
     }
 
+    // 3. Update password via Supabase Admin API
     const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(targetUser.id, {
       password: data.newPassword,
     });

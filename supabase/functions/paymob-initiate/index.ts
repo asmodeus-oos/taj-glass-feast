@@ -33,7 +33,7 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const body: InitiateRequest = await req.json();
-    const { orderId, paymentMethod, walletPhone, orderAccessToken } = body;
+    const { orderId, paymentMethod, walletPhone } = body;
 
     if (!orderId) {
       return new Response(JSON.stringify({ error: "Missing orderId" }), {
