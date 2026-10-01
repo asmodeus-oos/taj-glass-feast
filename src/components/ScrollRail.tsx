@@ -47,7 +47,7 @@ export const ScrollRail = forwardRef<
   const PrevIcon = dir === "rtl" ? ChevronRight : ChevronLeft;
   const NextIcon = dir === "rtl" ? ChevronLeft : ChevronRight;
   const btn =
-    "absolute top-1/2 z-20 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-accent/30 bg-accent text-accent-foreground shadow-[0_6px_20px_rgba(0,0,0,0.22)] transition-opacity duration-200 hover:brightness-110 md:flex";
+    "absolute top-1/2 z-20 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-primary text-primary-foreground shadow-[0_6px_20px_rgba(0,0,0,0.25)] transition-opacity duration-200 hover:brightness-125 md:flex";
 
   return (
     <div className="relative">
