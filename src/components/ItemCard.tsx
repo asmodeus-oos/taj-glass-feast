@@ -16,7 +16,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useI18n } from "@/i18n";
-import { useCart } from "@/lib/cart";
+import { configuredUnitPrice, useCart } from "@/lib/cart";
 import { formatPrice, itemPriceLabel } from "@/lib/format";
 import type { Item } from "@/lib/types";
 import { useWishlist } from "@/lib/wishlist";
@@ -53,7 +53,7 @@ export function ItemCard({
   const isAvailable = item.is_available;
   const hasVariantsOrOptions =
     (item.item_variants && item.item_variants.length > 0) ||
-    (item.option_groups && item.option_groups.some((g) => g.is_required));
+    (item.option_groups && item.option_groups.length > 0);
 
   // Compute discount percentage if compare_at_price exists
   const discountPercent = useMemo(() => {
@@ -78,24 +78,50 @@ export function ItemCard({
     e.stopPropagation();
     if (!isAvailable) return;
 
-    if (hasVariantsOrOptions) {
+    // Pick default variant if any
+    const defaultVariant =
+      item.item_variants?.find((v) => v.is_default)?.id ?? item.item_variants?.[0]?.id ?? null;
+    const variantObj = item.item_variants?.find((v) => v.id === defaultVariant) ?? null;
+
+    // Pick default options for required groups
+    const defaultOptionIds: string[] = [];
+    const defaultOptionLabelsAr: string[] = [];
+    const defaultOptionLabelsEn: string[] = [];
+
+    let cannotAutoAdd = false;
+    for (const group of item.option_groups ?? []) {
+      if (group.is_required) {
+        const defOption = group.options?.find((o: any) => o.is_default) ?? group.options?.[0];
+        if (!defOption) {
+          cannotAutoAdd = true;
+          break;
+        }
+        defaultOptionIds.push(defOption.id);
+        defaultOptionLabelsAr.push(defOption.name_ar);
+        defaultOptionLabelsEn.push(defOption.name_en);
+      }
+    }
+
+    if (cannotAutoAdd) {
       onSelect(item);
       return;
     }
+
+    const unitPrice = configuredUnitPrice(item, defaultVariant, defaultOptionIds);
 
     cart.addLine({
       itemId: item.id,
       name_ar: item.name_ar,
       name_en: item.name_en,
       image_url: item.image_url,
-      unitPrice: item.base_price,
+      unitPrice,
       quantity: 1,
-      variantId: null,
-      variantLabelAr: null,
-      variantLabelEn: null,
-      optionIds: [],
-      optionLabelsAr: [],
-      optionLabelsEn: [],
+      variantId: defaultVariant,
+      variantLabelAr: variantObj?.name_ar ?? null,
+      variantLabelEn: variantObj?.name_en ?? null,
+      optionIds: defaultOptionIds,
+      optionLabelsAr: defaultOptionLabelsAr,
+      optionLabelsEn: defaultOptionLabelsEn,
       notes: "",
     });
     toast.success(t("addedToCart"));
@@ -341,53 +367,62 @@ export function ItemCard({
 
           {/* Fast Action CTA */}
           {isAvailable ? (
-            hasVariantsOrOptions ? (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSelect(item);
-                }}
-                className="tap flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/15 px-3.5 py-2 text-xs font-black text-accent hover:bg-accent hover:text-accent-foreground dark:bg-accent/20 dark:hover:bg-accent transition-all duration-200 active:scale-95 shadow-xs"
-              >
-                <SlidersHorizontal className="size-3.5" />
-                <span>{t("customize")}</span>
-              </button>
-            ) : totalInCart > 0 ? (
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="flex items-center gap-1 rounded-full border border-accent/40 bg-accent/15 px-1 py-0.5 shadow-sm backdrop-blur-md"
-              >
+            <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+              {totalInCart > 0 ? (
+                /* Stepper when in cart */
+                <div className="flex items-center gap-1 rounded-full border border-accent/40 bg-accent/15 px-1 py-0.5 shadow-sm backdrop-blur-md">
+                  <button
+                    type="button"
+                    aria-label="Decrease"
+                    onClick={handleDecrement}
+                    className="tap flex size-7 items-center justify-center rounded-full hover:bg-accent/25 text-accent transition-colors active:scale-90"
+                  >
+                    <Minus className="size-3.5" />
+                  </button>
+                  <span className="num w-6 text-center text-xs font-black text-foreground">
+                    {totalInCart}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Increase"
+                    onClick={handleIncrement}
+                    className="tap flex size-7 items-center justify-center rounded-full hover:bg-accent/25 text-accent transition-colors active:scale-90"
+                  >
+                    <Plus className="size-3.5" />
+                  </button>
+                </div>
+              ) : (
+                /* + Add Button */
                 <button
                   type="button"
-                  aria-label="Decrease"
-                  onClick={handleDecrement}
-                  className="tap flex size-7 items-center justify-center rounded-full hover:bg-accent/25 text-accent transition-colors active:scale-90"
-                >
-                  <Minus className="size-3.5" />
-                </button>
-                <span className="num w-6 text-center text-xs font-black text-foreground">
-                  {totalInCart}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Increase"
-                  onClick={handleIncrement}
-                  className="tap flex size-7 items-center justify-center rounded-full hover:bg-accent/25 text-accent transition-colors active:scale-90"
+                  onClick={handleDirectAdd}
+                  className="tap flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-2 text-xs font-black text-accent-foreground shadow-md hover:scale-105 hover:shadow-[0_4px_16px_rgba(232,89,42,0.35)] active:scale-95 transition-all duration-200"
                 >
                   <Plus className="size-3.5" />
+                  <span>{t("add")}</span>
                 </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={handleDirectAdd}
-                className="tap flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-black text-accent-foreground shadow-md hover:scale-105 hover:shadow-[0_4px_16px_rgba(232,89,42,0.35)] active:scale-95 transition-all duration-200"
-              >
-                <Plus className="size-3.5" />
-                <span>{t("add")}</span>
-              </button>
-            )
+              )}
+
+              {/* Customize Button (Available for items with variants or options) */}
+              {hasVariantsOrOptions && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelect(item);
+                  }}
+                  title={t("customize")}
+                  aria-label={t("customize")}
+                  className={cn(
+                    "tap flex items-center gap-1 rounded-full border border-accent/30 bg-accent/10 px-2.5 py-2 text-xs font-bold text-accent hover:bg-accent hover:text-accent-foreground dark:bg-accent/15 dark:hover:bg-accent transition-all duration-200 active:scale-95 shadow-xs",
+                    totalInCart > 0 && "size-8 p-0 justify-center"
+                  )}
+                >
+                  <SlidersHorizontal className="size-3.5" />
+                  {totalInCart === 0 && <span className="hidden sm:inline">{t("customize")}</span>}
+                </button>
+              )}
+            </div>
           ) : (
             <span className="text-xs font-bold text-muted-foreground">
               {t("unavailable")}

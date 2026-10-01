@@ -154,10 +154,10 @@ export function configuredUnitPrice(
   variantId: string | null,
   optionIds: string[],
 ): number {
-  const variant = item.item_variants.find((v) => v.id === variantId);
-  const optionDelta = item.option_groups
-    .flatMap((g) => g.options)
+  const variant = (item.item_variants ?? []).find((v) => v.id === variantId);
+  const optionDelta = (item.option_groups ?? [])
+    .flatMap((g) => g.options ?? [])
     .filter((o) => optionIds.includes(o.id))
-    .reduce((sum, o) => sum + o.price_delta, 0);
-  return item.base_price + (variant?.price_delta ?? 0) + optionDelta;
+    .reduce((sum, o) => sum + (o.price_delta || 0), 0);
+  return (item.base_price || 0) + (variant?.price_delta ?? 0) + optionDelta;
 }

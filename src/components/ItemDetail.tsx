@@ -73,11 +73,14 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
   const [notes, setNotes] = useState(editing?.line.notes ?? "");
 
   useEffect(() => {
-    // Preselect the first option of each required single-choice group.
+    // Preselect the default option of each required single-choice group.
     if (editing) return;
     const preset = item.option_groups
-      .filter((g) => g.is_required && g.max_select === 1 && g.options.length > 0)
-      .map((g) => g.options[0]!.id);
+      .filter((g) => g.is_required && (g.max_select === 1 || g.min_select > 0) && g.options.length > 0)
+      .map((g) => {
+        const def = g.options.find((o: any) => o.is_default);
+        return def ? def.id : g.options[0]!.id;
+      });
     if (preset.length) setOptionIds((prev) => [...new Set([...prev, ...preset])]);
   }, [editing, item]);
 
@@ -90,8 +93,20 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
     (g) => g.is_required && g.options.filter((o) => optionIds.includes(o.id)).length < Math.max(1, g.min_select),
   );
 
-  const toggleOption = (groupId: string, optionId: string, max: number, options: string[]) => {
+  const toggleOption = (
+    groupId: string,
+    optionId: string,
+    max: number,
+    isRequired: boolean,
+    options: string[]
+  ) => {
     setOptionIds((prev) => {
+      // In a single-choice required group (e.g. choose drink for Family Feast),
+      // tapping the already selected choice keeps it selected (radio button behavior).
+      if (max === 1 && isRequired) {
+        return [...prev.filter((id) => !options.includes(id)), optionId];
+      }
+
       if (prev.includes(optionId)) return prev.filter((id) => id !== optionId);
       const inGroup = prev.filter((id) => options.includes(id));
       if (max === 1) return [...prev.filter((id) => !options.includes(id)), optionId];
@@ -290,24 +305,44 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
               {group.options.map((o) => {
                 const ids = group.options.map((x) => x.id);
                 const active = optionIds.includes(o.id);
+                const isRadio = (group.max_select || 1) === 1;
                 return (
                   <button
                     key={o.id}
                     type="button"
-                    onClick={() => toggleOption(group.id, o.id, group.max_select || 1, ids)}
+                    onClick={() =>
+                      toggleOption(
+                        group.id,
+                        o.id,
+                        group.max_select || 1,
+                        Boolean(group.is_required),
+                        ids
+                      )
+                    }
                     className={cn(
-                      "tap flex items-center justify-between gap-2 rounded-2xl border p-3 text-xs sm:text-sm font-bold transition-all duration-200",
+                      "tap flex items-center justify-between gap-2 rounded-2xl border p-3 text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer",
                       active
                         ? "border-accent bg-accent/15 text-foreground shadow-xs ring-1 ring-accent/30"
                         : "border-border bg-card/60 hover:bg-card text-muted-foreground hover:text-foreground",
                     )}
                   >
                     <div className="flex items-center gap-2">
-                      <div className={cn(
-                        "size-4 rounded-md border flex items-center justify-center transition-colors",
-                        active ? "border-accent bg-accent text-accent-foreground" : "border-border"
-                      )}>
-                        {active ? <Check className="size-3 stroke-[3]" /> : null}
+                      <div
+                        className={cn(
+                          "size-4 border flex items-center justify-center transition-colors shrink-0",
+                          isRadio ? "rounded-full" : "rounded-md",
+                          active
+                            ? "border-accent bg-accent text-accent-foreground"
+                            : "border-border bg-background/50"
+                        )}
+                      >
+                        {active ? (
+                          isRadio ? (
+                            <div className="size-1.5 rounded-full bg-accent-foreground" />
+                          ) : (
+                            <Check className="size-3 stroke-[3]" />
+                          )
+                        ) : null}
                       </div>
                       <span>{pick(o, "name")}</span>
                     </div>
@@ -364,9 +399,17 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
           type="button"
           disabled={!item.is_available || missingRequired}
           onClick={submit}
-          className="tap flex flex-1 items-center justify-between rounded-full bg-accent px-5 py-3 font-extrabold text-accent-foreground shadow-md transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
+          className="tap flex flex-1 items-center justify-between rounded-full bg-accent px-5 py-3 font-extrabold text-accent-foreground shadow-md transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
         >
-          <span>{!item.is_available ? t("unavailable") : editing ? t("updateItem") : t("addToCart")}</span>
+          <span>
+            {!item.is_available
+              ? t("unavailable")
+              : missingRequired
+              ? (lang === "ar" ? "يرجى تحديد الخيارات المطلوبة" : "Please select required options")
+              : editing
+              ? t("updateItem")
+              : t("addToCart")}
+          </span>
           <span className="num text-sm font-black">{formatPrice(unitPrice * quantity, lang)}</span>
         </button>
       </div>
