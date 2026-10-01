@@ -171,6 +171,31 @@ Baseline checks at audit time:
 
 ---
 
+## Consolidated schema
+
+`supabase/FULL_DATABASE_FORCE.sql` is a single idempotent script that brings an empty *or* partially-migrated database to the exact end state of Phases 1–8, for use in the Supabase SQL Editor when running the 13 individual migrations is inconvenient.
+
+It is also the clearest statement of the intended RLS posture in the repo, because it resolves each policy conflict to **one** definition. The migrations repeatedly issue `CREATE POLICY` without dropping the superseded name; Postgres OR-combines permissive policies, so the widest policy silently wins. Three cases where that had already bitten:
+
+- `categories`/`items`/`item_variants`/`option_groups`/`options` were scoped to active branches by `20261001070301`, then the master migration added `USING (true)` policies without dropping the scoped ones. Inactive branches stayed publicly readable.
+- `products` had "Managers can update products" and "Staff can update product availability" as separate permissive `UPDATE` policies. OR-combined, a plain staff member could update any column, including `base_price` and `cost_price`.
+- `profiles.user_id` was never given a `UNIQUE` constraint, which makes `INSERT … ON CONFLICT (user_id)` fail outright.
+
+The file fixes these (sections 6.2, 3.6, and the `profiles_user_id_uidx` index), plus assigns `orders.order_number` via a trigger — `placeOrder()` never wrote it while five screens render it — coercing the column to `text` first because the earliest migration created it as `serial`.
+
+`scripts/lint-sql.mjs` performs a structural check of the script (balanced dollar-quotes, string literals, comments) and is verified against deliberately broken input. It is **not** a Postgres parser and does not validate semantics — the file has not been executed against a live database.
+
+**Migrations outstanding for the operator:**
+
+| Migration | Why |
+|---|---|
+| `20261002000000_phase6_security_hardening.sql` | Rate limiter, RLS tightening, coupon lockdown, storage consistency |
+| `20261002120000_phase8_performance_indexes.sql` | Branch-scoped menu index |
+
+Running `FULL_DATABASE_FORCE.sql` covers both.
+
+---
+
 ## 9. Phase 9 — Accessibility & QA
 
 | ID | Severity | Issue | Fix |
