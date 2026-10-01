@@ -35,6 +35,31 @@ export const Route = createFileRoute("/$branchSlug/")({
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
       ],
+      links: [{ rel: "canonical", href: `https://taj-glass-feast.lovable.app/${params.branchSlug}` }],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Restaurant",
+            name: `Taj Mahal — ${branchName}`,
+            alternateName: `تاج محل — ${branchNameAr}`,
+            url: `https://taj-glass-feast.lovable.app/${params.branchSlug}`,
+            image: "https://taj-glass-feast.lovable.app/food/cover.jpg",
+            logo: "https://taj-glass-feast.lovable.app/food/logo.png",
+            servesCuisine: ["Egyptian", "Grills", "Shawarma", "Pizza", "Fateer"],
+            priceRange: "EGP 25–270",
+            hasMenu: `https://taj-glass-feast.lovable.app/${params.branchSlug}`,
+            acceptsReservations: false,
+            address: {
+              "@type": "PostalAddress",
+              addressLocality: branchName,
+              addressRegion: "Damietta",
+              addressCountry: "EG",
+            },
+          }),
+        },
+      ],
     };
   },
   component: BranchHome,
