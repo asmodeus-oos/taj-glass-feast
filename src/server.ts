@@ -18,18 +18,9 @@ async function getServerEntry(): Promise<ServerEntry> {
   return serverEntryPromise;
 }
 
-function applySecurityHeaders(headers: Headers) {
-  headers.set("X-Content-Type-Options", "nosniff");
-  headers.set("X-Frame-Options", "SAMEORIGIN");
-  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-  headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
-}
-
 // h3 swallows in-handler throws into a normal 500 Response with body
 // {"unhandled":true,"message":"HTTPError"} — try/catch alone never fires for those.
 async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
-  applySecurityHeaders(response.headers);
   if (response.status < 500) return response;
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.includes("application/json")) return response;
@@ -38,13 +29,9 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   if (!isH3SwallowedErrorBody(body)) return response;
 
   console.error(consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`));
-  const errorHeaders = new Headers({
-    "content-type": "text/html; charset=utf-8",
-  });
-  applySecurityHeaders(errorHeaders);
   return new Response(renderErrorPage(), {
     status: 500,
-    headers: errorHeaders,
+    headers: { "content-type": "text/html; charset=utf-8" },
   });
 }
 
@@ -64,14 +51,10 @@ export default {
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
-      console.error("[Fatal Server Error]", error);
-      const errorHeaders = new Headers({
-        "content-type": "text/html; charset=utf-8",
-      });
-      applySecurityHeaders(errorHeaders);
+      console.error(error);
       return new Response(renderErrorPage(), {
         status: 500,
-        headers: errorHeaders,
+        headers: { "content-type": "text/html; charset=utf-8" },
       });
     }
   },

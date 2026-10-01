@@ -28,7 +28,5 @@ dist-ssr
 *.suo
 *.ntvs*
 *.njsproj
-# Antigravity CLI / Local tools
-.agents/
-skills-lock.json
-package-lock.json
+*.sln
+*.sw?

@@ -51,12 +51,12 @@ export function SearchOverlay({ menu }: { menu: Category[] | undefined }) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.25 }}
-          className="fixed inset-0 z-50 overflow-y-auto bg-background/85 backdrop-blur-2xl"
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-50 overflow-y-auto bg-background/95 backdrop-blur-xl"
         >
-          <div className="mx-auto max-w-4xl space-y-6 p-4 pt-6">
-            <div className="glass-2 specular-glow flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl">
-              <Search className="size-5 shrink-0 text-accent" />
+          <div className="mx-auto max-w-6xl space-y-5 p-4">
+            <div className="glass flex items-center gap-2 px-3 py-2">
+              <Search className="size-5 shrink-0 text-muted-foreground" />
               {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
               <input
                 autoFocus
@@ -65,7 +65,7 @@ export function SearchOverlay({ menu }: { menu: Category[] | undefined }) {
                 onBlur={() => remember(query)}
                 placeholder={t("searchPlaceholder")}
                 aria-label={t("search")}
-                className="min-w-0 flex-1 bg-transparent py-1 text-base outline-none placeholder:text-muted-foreground"
+                className="min-w-0 flex-1 bg-transparent py-2 outline-none"
               />
               <button
                 type="button"
@@ -74,19 +74,19 @@ export function SearchOverlay({ menu }: { menu: Category[] | undefined }) {
                   setSearchOpen(false);
                 }}
                 aria-label={t("back")}
-                className="tap flex size-9 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                className="tap flex items-center justify-center"
               >
                 <X className="size-5" />
               </button>
             </div>
 
             {query.trim().length === 0 && recent.length > 0 ? (
-              <div className="space-y-3">
+              <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-bold tracking-tight">{t("recentSearches")}</h2>
+                  <h2 className="text-sm font-semibold">{t("recentSearches")}</h2>
                   <button
                     type="button"
-                    className="text-xs font-bold text-accent hover:underline"
+                    className="text-sm text-accent"
                     onClick={() => {
                       setRecent([]);
                       window.localStorage.removeItem(RECENT_KEY);
@@ -101,7 +101,7 @@ export function SearchOverlay({ menu }: { menu: Category[] | undefined }) {
                       key={term}
                       type="button"
                       onClick={() => setQuery(term)}
-                      className="glass-1 hover:border-accent/40 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all"
+                      className="tap rounded-sm border border-border bg-card px-3 py-2 text-sm"
                     >
                       {term}
                     </button>

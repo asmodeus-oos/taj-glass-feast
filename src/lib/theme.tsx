@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
-export type ThemeChoice = "light" | "dark";
+export type ThemeChoice = "light" | "dark" | "system";
 const STORAGE_KEY = "taj.theme";
 
 type ThemeValue = {
@@ -13,32 +13,34 @@ type ThemeValue = {
 const ThemeContext = createContext<ThemeValue | null>(null);
 
 function systemPrefersDark() {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
 /** Runs before paint (inlined in the document head) so the theme never flashes. */
-export const themeBootstrapScript = `(function(){try{var c=localStorage.getItem('${STORAGE_KEY}')||(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var d=c==='dark';document.documentElement.setAttribute('data-theme',d?'dark':'light');var l=localStorage.getItem('taj.lang')||'ar';document.documentElement.setAttribute('lang',l);document.documentElement.setAttribute('dir',l==='ar'?'rtl':'ltr');}catch(e){}})();`;
+export const themeBootstrapScript = `(function(){try{var c=localStorage.getItem('${STORAGE_KEY}')||'system';var d=c==='dark'||(c==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');var l=localStorage.getItem('taj.lang')||'ar';document.documentElement.setAttribute('lang',l);document.documentElement.setAttribute('dir',l==='ar'?'rtl':'ltr');}catch(e){}})();`;
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [choice, setChoiceState] = useState<ThemeChoice>("light");
+  const [choice, setChoiceState] = useState<ThemeChoice>("system");
   const [resolved, setResolved] = useState<"light" | "dark">("light");
 
   useEffect(() => {
     const stored = window.localStorage.getItem(STORAGE_KEY) as ThemeChoice | null;
-    if (stored === "light" || stored === "dark") {
-      setChoiceState(stored);
-    } else {
-      const prefersDark = systemPrefersDark();
-      setChoiceState(prefersDark ? "dark" : "light");
-    }
+    if (stored === "light" || stored === "dark" || stored === "system") setChoiceState(stored);
   }, []);
 
   useEffect(() => {
-    const mode = choice === "dark" ? "dark" : "light";
-    setResolved(mode);
-    document.documentElement.setAttribute("data-theme", mode);
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", mode === "dark" ? "#14100F" : "#FBF7F2");
+    const compute = () => {
+      const dark = choice === "dark" || (choice === "system" && systemPrefersDark());
+      const mode = dark ? "dark" : "light";
+      setResolved(mode);
+      document.documentElement.setAttribute("data-theme", mode);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", dark ? "#14100F" : "#FBF7F2");
+    };
+    compute();
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    mq.addEventListener("change", compute);
+    return () => mq.removeEventListener("change", compute);
   }, [choice]);
 
   const setChoice = useCallback((next: ThemeChoice) => {
@@ -51,7 +53,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       choice,
       resolved,
       setChoice,
-      cycle: () => setChoice(choice === "light" ? "dark" : "light"),
+      cycle: () => setChoice(choice === "light" ? "dark" : choice === "dark" ? "system" : "light"),
     }),
     [choice, resolved, setChoice],
   );

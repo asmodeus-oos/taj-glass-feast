@@ -19,65 +19,27 @@ export async function fetchBranch(slug: string): Promise<Branch> {
 }
 
 export async function fetchMenu(branchId: string): Promise<Category[]> {
-  const [catRes, prodRes] = await Promise.all([
-    supabase
-      .from("categories")
-      .select(`id, branch_id, name_ar, name_en, sort_order, image_url, items ( ${ITEM_SELECT} )`)
-      .eq("branch_id", branchId)
-      .order("sort_order", { ascending: true }),
-    supabase
-      .from("products" as any)
-      .select(
-        "id, compare_at_price, kcal, protein_g, carbs_g, fat_g, serving_size, allergens, dietary_tags, spice_level, prep_time_min, badges, initial_rating, initial_rating_count, product_images(url, is_primary, sort_order)"
-      )
-      .is("deleted_at", null)
-      .eq("is_published", true),
-  ]);
+  const { data, error } = await supabase
+    .from("categories")
+    .select(`id, branch_id, name_ar, name_en, sort_order, image_url, items ( ${ITEM_SELECT} )`)
+    .eq("branch_id", branchId)
+    .order("sort_order", { ascending: true });
+  if (error) throw error;
 
-  if (catRes.error) throw catRes.error;
-
-  const productsMap = new Map<string, any>();
-  if (prodRes.data) {
-    for (const p of prodRes.data as any[]) {
-      productsMap.set(p.id, p);
-    }
-  }
-
-  return ((catRes.data ?? []) as unknown as Category[]).map((category) => ({
+  return ((data ?? []) as unknown as Category[]).map((category) => ({
     ...category,
     items: [...(category.items ?? [])]
       .sort((a, b) => a.sort_order - b.sort_order)
-      .map((item) => {
-        const prod = productsMap.get(item.id);
-        const gallery = prod?.product_images
-          ? [...prod.product_images]
-              .sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
-              .map((img: any) => img.url)
-          : undefined;
-
-        return {
-          ...item,
-          compare_at_price: prod?.compare_at_price ?? undefined,
-          allergens: prod?.allergens ?? [],
-          dietary_tags: prod?.dietary_tags ?? [],
-          spice_level: prod?.spice_level ?? 0,
-          prep_time_min: prod?.prep_time_min ?? 15,
-          protein_g: prod?.protein_g ? Number(prod.protein_g) : null,
-          carbs_g: prod?.carbs_g ? Number(prod.carbs_g) : null,
-          fat_g: prod?.fat_g ? Number(prod.fat_g) : null,
-          serving_size: prod?.serving_size ?? null,
-          rating: prod?.initial_rating ? Number(prod.initial_rating) : undefined,
-          review_count: prod?.initial_rating_count ?? undefined,
-          gallery_images: gallery && gallery.length > 0 ? gallery : (item.image_url ? [item.image_url] : []),
-          item_variants: [...(item.item_variants ?? [])].sort((a, b) => a.sort_order - b.sort_order),
-          option_groups: [...(item.option_groups ?? [])]
-            .sort((a, b) => a.sort_order - b.sort_order)
-            .map((group) => ({
-              ...group,
-              options: [...(group.options ?? [])].sort((a, b) => a.sort_order - b.sort_order),
-            })),
-        };
-      }),
+      .map((item) => ({
+        ...item,
+        item_variants: [...(item.item_variants ?? [])].sort((a, b) => a.sort_order - b.sort_order),
+        option_groups: [...(item.option_groups ?? [])]
+          .sort((a, b) => a.sort_order - b.sort_order)
+          .map((group) => ({
+            ...group,
+            options: [...(group.options ?? [])].sort((a, b) => a.sort_order - b.sort_order),
+          })),
+      })),
   }));
 }
 

@@ -11,17 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BranchSlugRouteImport } from './routes/$branchSlug'
-import { Route as AdminRouteImport } from './routes/admin'
-import { Route as StaffRouteImport } from './routes/staff'
 import { Route as BranchSlugIndexRouteImport } from './routes/$branchSlug.index'
 import { Route as BranchSlugCartRouteImport } from './routes/$branchSlug.cart'
 import { Route as BranchSlugCheckoutRouteImport } from './routes/$branchSlug.checkout'
-import { Route as StaffIndexRouteImport } from './routes/staff.index'
-import { Route as StaffAuditRouteImport } from './routes/staff.audit'
-import { Route as StaffCategoriesRouteImport } from './routes/staff.categories'
-import { Route as StaffLoginRouteImport } from './routes/staff.login'
-import { Route as StaffProductsRouteImport } from './routes/staff.products'
-import { Route as StaffTeamRouteImport } from './routes/staff.team'
 import { Route as BranchSlugCategoryIdRouteImport } from './routes/$branchSlug.category.$id'
 import { Route as BranchSlugOrderOrderIdRouteImport } from './routes/$branchSlug.order.$orderId'
 
@@ -33,16 +25,6 @@ const IndexRoute = IndexRouteImport.update({
 const BranchSlugRoute = BranchSlugRouteImport.update({
   id: '/$branchSlug',
   path: '/$branchSlug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const StaffRoute = StaffRouteImport.update({
-  id: '/staff',
-  path: '/staff',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BranchSlugIndexRoute = BranchSlugIndexRouteImport.update({
@@ -60,36 +42,6 @@ const BranchSlugCheckoutRoute = BranchSlugCheckoutRouteImport.update({
   path: '/checkout',
   getParentRoute: () => BranchSlugRoute,
 } as any)
-const StaffIndexRoute = StaffIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => StaffRoute,
-} as any)
-const StaffAuditRoute = StaffAuditRouteImport.update({
-  id: '/audit',
-  path: '/audit',
-  getParentRoute: () => StaffRoute,
-} as any)
-const StaffCategoriesRoute = StaffCategoriesRouteImport.update({
-  id: '/categories',
-  path: '/categories',
-  getParentRoute: () => StaffRoute,
-} as any)
-const StaffLoginRoute = StaffLoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => StaffRoute,
-} as any)
-const StaffProductsRoute = StaffProductsRouteImport.update({
-  id: '/products',
-  path: '/products',
-  getParentRoute: () => StaffRoute,
-} as any)
-const StaffTeamRoute = StaffTeamRouteImport.update({
-  id: '/team',
-  path: '/team',
-  getParentRoute: () => StaffRoute,
-} as any)
 const BranchSlugCategoryIdRoute = BranchSlugCategoryIdRouteImport.update({
   id: '/category/$id',
   path: '/category/$id',
@@ -104,32 +56,17 @@ const BranchSlugOrderOrderIdRoute = BranchSlugOrderOrderIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$branchSlug': typeof BranchSlugRouteWithChildren
-  '/admin': typeof AdminRoute
-  '/staff': typeof StaffRouteWithChildren
   '/$branchSlug/cart': typeof BranchSlugCartRoute
   '/$branchSlug/checkout': typeof BranchSlugCheckoutRoute
-  '/staff/audit': typeof StaffAuditRoute
-  '/staff/categories': typeof StaffCategoriesRoute
-  '/staff/login': typeof StaffLoginRoute
-  '/staff/products': typeof StaffProductsRoute
-  '/staff/team': typeof StaffTeamRoute
   '/$branchSlug/': typeof BranchSlugIndexRoute
-  '/staff/': typeof StaffIndexRoute
   '/$branchSlug/category/$id': typeof BranchSlugCategoryIdRoute
   '/$branchSlug/order/$orderId': typeof BranchSlugOrderOrderIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
   '/$branchSlug/cart': typeof BranchSlugCartRoute
   '/$branchSlug/checkout': typeof BranchSlugCheckoutRoute
-  '/staff/audit': typeof StaffAuditRoute
-  '/staff/categories': typeof StaffCategoriesRoute
-  '/staff/login': typeof StaffLoginRoute
-  '/staff/products': typeof StaffProductsRoute
-  '/staff/team': typeof StaffTeamRoute
   '/$branchSlug': typeof BranchSlugIndexRoute
-  '/staff': typeof StaffIndexRoute
   '/$branchSlug/category/$id': typeof BranchSlugCategoryIdRoute
   '/$branchSlug/order/$orderId': typeof BranchSlugOrderOrderIdRoute
 }
@@ -137,17 +74,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$branchSlug': typeof BranchSlugRouteWithChildren
-  '/admin': typeof AdminRoute
-  '/staff': typeof StaffRouteWithChildren
   '/$branchSlug/cart': typeof BranchSlugCartRoute
   '/$branchSlug/checkout': typeof BranchSlugCheckoutRoute
-  '/staff/audit': typeof StaffAuditRoute
-  '/staff/categories': typeof StaffCategoriesRoute
-  '/staff/login': typeof StaffLoginRoute
-  '/staff/products': typeof StaffProductsRoute
-  '/staff/team': typeof StaffTeamRoute
   '/$branchSlug/': typeof BranchSlugIndexRoute
-  '/staff/': typeof StaffIndexRoute
   '/$branchSlug/category/$id': typeof BranchSlugCategoryIdRoute
   '/$branchSlug/order/$orderId': typeof BranchSlugOrderOrderIdRoute
 }
@@ -156,49 +85,26 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$branchSlug'
-    | '/admin'
-    | '/staff'
     | '/$branchSlug/cart'
     | '/$branchSlug/checkout'
-    | '/staff/audit'
-    | '/staff/categories'
-    | '/staff/login'
-    | '/staff/products'
-    | '/staff/team'
     | '/$branchSlug/'
-    | '/staff/'
     | '/$branchSlug/category/$id'
     | '/$branchSlug/order/$orderId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/admin'
     | '/$branchSlug/cart'
     | '/$branchSlug/checkout'
-    | '/staff/audit'
-    | '/staff/categories'
-    | '/staff/login'
-    | '/staff/products'
-    | '/staff/team'
     | '/$branchSlug'
-    | '/staff'
     | '/$branchSlug/category/$id'
     | '/$branchSlug/order/$orderId'
   id:
     | '__root__'
     | '/'
     | '/$branchSlug'
-    | '/admin'
-    | '/staff'
     | '/$branchSlug/cart'
     | '/$branchSlug/checkout'
-    | '/staff/audit'
-    | '/staff/categories'
-    | '/staff/login'
-    | '/staff/products'
-    | '/staff/team'
     | '/$branchSlug/'
-    | '/staff/'
     | '/$branchSlug/category/$id'
     | '/$branchSlug/order/$orderId'
   fileRoutesById: FileRoutesById
@@ -206,8 +112,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BranchSlugRoute: typeof BranchSlugRouteWithChildren
-  AdminRoute: typeof AdminRoute
-  StaffRoute: typeof StaffRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -224,20 +128,6 @@ declare module '@tanstack/react-router' {
       path: '/$branchSlug'
       fullPath: '/$branchSlug'
       preLoaderRoute: typeof BranchSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/staff': {
-      id: '/staff'
-      path: '/staff'
-      fullPath: '/staff'
-      preLoaderRoute: typeof StaffRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$branchSlug/': {
@@ -260,48 +150,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/$branchSlug/checkout'
       preLoaderRoute: typeof BranchSlugCheckoutRouteImport
       parentRoute: typeof BranchSlugRoute
-    }
-    '/staff/': {
-      id: '/staff/'
-      path: '/'
-      fullPath: '/staff/'
-      preLoaderRoute: typeof StaffIndexRouteImport
-      parentRoute: typeof StaffRoute
-    }
-    '/staff/audit': {
-      id: '/staff/audit'
-      path: '/audit'
-      fullPath: '/staff/audit'
-      preLoaderRoute: typeof StaffAuditRouteImport
-      parentRoute: typeof StaffRoute
-    }
-    '/staff/categories': {
-      id: '/staff/categories'
-      path: '/categories'
-      fullPath: '/staff/categories'
-      preLoaderRoute: typeof StaffCategoriesRouteImport
-      parentRoute: typeof StaffRoute
-    }
-    '/staff/login': {
-      id: '/staff/login'
-      path: '/login'
-      fullPath: '/staff/login'
-      preLoaderRoute: typeof StaffLoginRouteImport
-      parentRoute: typeof StaffRoute
-    }
-    '/staff/products': {
-      id: '/staff/products'
-      path: '/products'
-      fullPath: '/staff/products'
-      preLoaderRoute: typeof StaffProductsRouteImport
-      parentRoute: typeof StaffRoute
-    }
-    '/staff/team': {
-      id: '/staff/team'
-      path: '/team'
-      fullPath: '/staff/team'
-      preLoaderRoute: typeof StaffTeamRouteImport
-      parentRoute: typeof StaffRoute
     }
     '/$branchSlug/category/$id': {
       id: '/$branchSlug/category/$id'
@@ -340,31 +188,9 @@ const BranchSlugRouteWithChildren = BranchSlugRoute._addFileChildren(
   BranchSlugRouteChildren,
 )
 
-interface StaffRouteChildren {
-  StaffAuditRoute: typeof StaffAuditRoute
-  StaffCategoriesRoute: typeof StaffCategoriesRoute
-  StaffLoginRoute: typeof StaffLoginRoute
-  StaffProductsRoute: typeof StaffProductsRoute
-  StaffTeamRoute: typeof StaffTeamRoute
-  StaffIndexRoute: typeof StaffIndexRoute
-}
-
-const StaffRouteChildren: StaffRouteChildren = {
-  StaffAuditRoute: StaffAuditRoute,
-  StaffCategoriesRoute: StaffCategoriesRoute,
-  StaffLoginRoute: StaffLoginRoute,
-  StaffProductsRoute: StaffProductsRoute,
-  StaffTeamRoute: StaffTeamRoute,
-  StaffIndexRoute: StaffIndexRoute,
-}
-
-const StaffRouteWithChildren = StaffRoute._addFileChildren(StaffRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BranchSlugRoute: BranchSlugRouteWithChildren,
-  AdminRoute: AdminRoute,
-  StaffRoute: StaffRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -61,18 +61,6 @@ export type Item = {
   sort_order: number;
   item_variants: Variant[];
   option_groups: OptionGroup[];
-  compare_at_price?: number | null | undefined;
-  allergens?: string[] | undefined;
-  dietary_tags?: string[] | undefined;
-  spice_level?: number | undefined;
-  prep_time_min?: number | undefined;
-  protein_g?: number | null | undefined;
-  carbs_g?: number | null | undefined;
-  fat_g?: number | null | undefined;
-  serving_size?: string | null | undefined;
-  rating?: number | undefined;
-  review_count?: number | undefined;
-  gallery_images?: string[] | undefined;
 };
 
 export type Category = {

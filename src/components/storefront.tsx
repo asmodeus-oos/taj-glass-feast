@@ -14,8 +14,6 @@ type StorefrontValue = {
   closeItem: () => void;
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
-  cartDrawerOpen: boolean;
-  setCartDrawerOpen: (open: boolean) => void;
 };
 
 const StorefrontContext = createContext<StorefrontValue | null>(null);
@@ -30,7 +28,6 @@ export function StorefrontProvider({
   const [activeItem, setActiveItem] = useState<Item | null>(null);
   const [editing, setEditing] = useState<Editing>(null);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
 
   const value = useMemo<StorefrontValue>(
     () => ({
@@ -52,10 +49,8 @@ export function StorefrontProvider({
       },
       searchOpen,
       setSearchOpen,
-      cartDrawerOpen,
-      setCartDrawerOpen,
     }),
-    [activeItem, branchSlug, editing, searchOpen, cartDrawerOpen],
+    [activeItem, branchSlug, editing, searchOpen],
   );
 
   return <StorefrontContext.Provider value={value}>{children}</StorefrontContext.Provider>;
