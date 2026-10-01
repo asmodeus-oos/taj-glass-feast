@@ -61,15 +61,14 @@ function StaffLoginPage() {
       <div className="relative z-10 w-full max-w-md space-y-3">
         {/* Top Action Bar: Back to Restaurant and Language switch */}
         <div className="flex items-center justify-between px-1">
-          <Link
-            to="/$branchSlug"
-            params={{ branchSlug: "new-damietta" }}
+          <a
+            href="/new-damietta"
             className="tap inline-flex items-center gap-2 rounded-2xl glass-2 border border-border/70 px-3.5 py-1.5 text-xs font-bold text-muted-foreground hover:text-foreground hover:border-accent/40 transition-all shadow-xs"
             title={lang === "ar" ? "العودة للمطعم" : "Back to Restaurant"}
           >
             <ArrowLeft className="size-3.5 rtl:rotate-180" />
             <span>{lang === "ar" ? "العودة للمطعم" : "Back to Restaurant"}</span>
-          </Link>
+          </a>
 
           <button
             type="button"

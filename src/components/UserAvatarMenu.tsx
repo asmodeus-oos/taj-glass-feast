@@ -3,18 +3,21 @@ import {
   FileText,
   FolderTree,
   Key,
+  LogIn,
   LogOut,
   Package,
   Shield,
   ShoppingBag,
   Sparkles,
   User,
+  UserPlus,
   Users,
   UtensilsCrossed,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { CustomerAuthDialog } from "@/components/CustomerAuthDialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,6 +39,10 @@ export function UserAvatarMenu({ branchSlug }: UserAvatarMenuProps) {
   const { staffUser, logout: staffLogout } = useStaffAuth();
   const [supabaseUser, setSupabaseUser] = useState<any>(null);
   const [dbRole, setDbRole] = useState<string | null>(null);
+
+  // Customer Auth Dialog state
+  const [customerAuthOpen, setCustomerAuthOpen] = useState(false);
+  const [customerAuthTab, setCustomerAuthTab] = useState<"signin" | "signup">("signin");
 
   // Sync Supabase Auth session & role
   useEffect(() => {
@@ -125,184 +132,233 @@ export function UserAvatarMenu({ branchSlug }: UserAvatarMenuProps) {
   }[role || "customer"];
 
   return (
-    <DropdownMenu dir={dir}>
-      {/* Top Navbar Avatar Trigger Button */}
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          aria-label="User Account Menu"
-          className={cn(
-            "tap relative flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-full transition-all duration-200 active:scale-95 outline-none select-none",
-            activeUser
-              ? "glass-2 border border-white/60 dark:border-white/20 shadow-md ring-2 ring-accent/30 hover:ring-accent"
-              : "hover:bg-black/5 dark:hover:bg-white/10"
-          )}
-        >
-          {activeUser ? (
-            <div className="flex size-full items-center justify-center rounded-full bg-gradient-to-tr from-accent/30 to-amber-500/20 text-[11px] font-black tracking-wider text-foreground">
-              {getInitials()}
-            </div>
-          ) : (
-            <User className="size-4.5 sm:size-5 text-foreground/80 hover:text-foreground" />
-          )}
-
-          {/* Staff Indicator Pulse Dot */}
-          {isStaff && (
-            <span className="absolute -top-0.5 end-0 flex size-2.5 sm:size-3">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex size-2.5 sm:size-3 rounded-full bg-emerald-500 ring-1 ring-white dark:ring-black" />
-            </span>
-          )}
-        </button>
-      </DropdownMenuTrigger>
-
-      {/* Portaled Liquid Glass Dropdown Popover */}
-      <DropdownMenuContent
-        align="end"
-        sideOffset={10}
-        collisionPadding={12}
-        className="glass-3 specular-glow z-[100] w-72 max-w-[calc(100vw-1.5rem)] rounded-3xl border border-white/40 dark:border-white/15 bg-background/95 dark:bg-card/95 p-3 shadow-2xl backdrop-blur-3xl animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95"
-      >
-        {/* Header User Card */}
-        {activeUser ? (
-          <div className="flex items-center gap-3 rounded-2xl border border-border/50 bg-background/60 p-3 mb-2">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent text-sm font-black text-accent-foreground shadow-sm">
-              {getInitials()}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-black text-foreground">
-                {activeUser.email}
-              </p>
-              <div className="flex items-center gap-1.5 mt-1">
-                <span
-                  className={cn(
-                    "inline-block rounded-md border px-2 py-0.5 text-[9px] font-black uppercase tracking-wider",
-                    roleBadgeStyle
-                  )}
-                >
-                  {role}
-                </span>
-                {isStaff && (
-                  <span className="text-[10px] text-muted-foreground font-bold">
-                    Staff Member
-                  </span>
-                )}
+    <>
+      <DropdownMenu dir={dir}>
+        {/* Top Navbar Avatar Trigger Button */}
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label="User Account Menu"
+            className={cn(
+              "tap relative flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-full transition-all duration-200 active:scale-95 outline-none select-none",
+              activeUser
+                ? "glass-2 border border-white/60 dark:border-white/20 shadow-md ring-2 ring-accent/30 hover:ring-accent"
+                : "hover:bg-black/5 dark:hover:bg-white/10"
+            )}
+          >
+            {activeUser ? (
+              <div className="flex size-full items-center justify-center rounded-full bg-gradient-to-tr from-accent/30 to-amber-500/20 text-[11px] font-black tracking-wider text-foreground">
+                {getInitials()}
               </div>
-            </div>
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-border/50 bg-background/60 p-3 mb-2 text-center">
-            <div className="mx-auto flex size-10 items-center justify-center rounded-2xl bg-accent/15 text-accent mb-2">
-              <UtensilsCrossed className="size-5" />
-            </div>
-            <p className="text-xs font-black text-foreground">
-              {lang === "ar" ? "مطعم تاج محل" : "Taj Mahal Restaurant"}
-            </p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">
-              {lang === "ar" ? "أهلاً بك! حساب الزائر" : "Welcome! Guest Visitor"}
-            </p>
-          </div>
-        )}
-
-        {/* Staff Operations Section */}
-        {isStaff && (
-          <div className="space-y-1">
-            <div className="px-2.5 py-1 text-[10px] font-black uppercase text-accent tracking-wider flex items-center justify-between">
-              <span>{lang === "ar" ? "لوحة الإدارة والطاقم" : "Staff Operations"}</span>
-              <Sparkles className="size-3 text-accent" />
-            </div>
-
-            <DropdownMenuItem asChild>
-              <Link
-                to="/admin"
-                className="tap flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-foreground hover:bg-accent/15 hover:text-accent transition-colors cursor-pointer"
-              >
-                <div className="flex items-center gap-2.5">
-                  <ShoppingBag className="size-4 text-accent" />
-                  <span>{lang === "ar" ? "الطلبات الحية والمطبخ" : "Live Orders & Kitchen"}</span>
-                </div>
-                <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[10px] font-black text-accent">
-                  Admin
-                </span>
-              </Link>
-            </DropdownMenuItem>
-
-            <DropdownMenuItem asChild>
-              <Link
-                to="/staff/products"
-                className="tap flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-foreground hover:bg-accent/15 hover:text-accent transition-colors cursor-pointer"
-              >
-                <Package className="size-4 text-accent" />
-                <span>{lang === "ar" ? "إدارة المنتجات والمنيو" : "Products Catalog"}</span>
-              </Link>
-            </DropdownMenuItem>
-
-            <DropdownMenuItem asChild>
-              <Link
-                to="/staff/categories"
-                className="tap flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-foreground hover:bg-accent/15 hover:text-accent transition-colors cursor-pointer"
-              >
-                <FolderTree className="size-4 text-accent" />
-                <span>{lang === "ar" ? "أقسام وقوائم الطعام" : "Categories"}</span>
-              </Link>
-            </DropdownMenuItem>
-
-            {(role === "owner" || role === "admin") && (
-              <>
-                <DropdownMenuItem asChild>
-                  <Link
-                    to="/staff/team"
-                    className="tap flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-foreground hover:bg-accent/15 hover:text-accent transition-colors cursor-pointer"
-                  >
-                    <Users className="size-4 text-accent" />
-                    <span>{lang === "ar" ? "طاقم العمل والدعوات" : "Staff Team"}</span>
-                  </Link>
-                </DropdownMenuItem>
-
-                <DropdownMenuItem asChild>
-                  <Link
-                    to="/staff/audit"
-                    className="tap flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-foreground hover:bg-accent/15 hover:text-accent transition-colors cursor-pointer"
-                  >
-                    <FileText className="size-4 text-accent" />
-                    <span>{lang === "ar" ? "سجل العمليات (Audit)" : "Audit Logs"}</span>
-                  </Link>
-                </DropdownMenuItem>
-              </>
+            ) : (
+              <User className="size-4.5 sm:size-5 text-foreground/80 hover:text-foreground" />
             )}
 
-            <DropdownMenuSeparator className="my-1.5 opacity-60" />
-          </div>
-        )}
+            {/* Staff Indicator Pulse Dot */}
+            {isStaff && (
+              <span className="absolute -top-0.5 end-0 flex size-2.5 sm:size-3">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex size-2.5 sm:size-3 rounded-full bg-emerald-500 ring-1 ring-white dark:ring-black" />
+              </span>
+            )}
+          </button>
+        </DropdownMenuTrigger>
 
-        {/* Customer / Guest Operations */}
-        <div className="space-y-1">
-          {!isStaff && (
-            <DropdownMenuItem asChild>
-              <Link
-                to="/staff/login"
-                className="tap flex items-center justify-between rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-xs font-black text-accent hover:bg-accent/20 transition-all cursor-pointer"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Shield className="size-4 text-accent" />
-                  <span>{lang === "ar" ? "تسجيل دخول الموظفين" : "Staff Portal Login"}</span>
+        {/* Portaled Liquid Glass Dropdown Popover */}
+        <DropdownMenuContent
+          align="end"
+          sideOffset={10}
+          collisionPadding={12}
+          className="glass-3 specular-glow z-[100] w-72 max-w-[calc(100vw-1.5rem)] rounded-3xl border border-white/40 dark:border-white/15 bg-background/95 dark:bg-card/95 p-3 shadow-2xl backdrop-blur-3xl animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95"
+        >
+          {/* Header User Card */}
+          {activeUser ? (
+            <div className="flex items-center gap-3 rounded-2xl border border-border/50 bg-background/60 p-3 mb-2">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent text-sm font-black text-accent-foreground shadow-sm">
+                {getInitials()}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-black text-foreground">
+                  {supabaseUser?.user_metadata?.full_name || activeUser.email}
+                </p>
+                {supabaseUser?.user_metadata?.full_name && (
+                  <p className="truncate text-[10px] text-muted-foreground">
+                    {activeUser.email}
+                  </p>
+                )}
+                <div className="flex items-center gap-1.5 mt-1">
+                  <span
+                    className={cn(
+                      "inline-block rounded-md border px-2 py-0.5 text-[9px] font-black uppercase tracking-wider",
+                      roleBadgeStyle
+                    )}
+                  >
+                    {role}
+                  </span>
+                  {isStaff && (
+                    <span className="text-[10px] text-muted-foreground font-bold">
+                      Staff Member
+                    </span>
+                  )}
                 </div>
-                <Key className="size-3.5" />
-              </Link>
-            </DropdownMenuItem>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-border/50 bg-background/60 p-3 mb-2 text-center">
+              <div className="mx-auto flex size-10 items-center justify-center rounded-2xl bg-accent/15 text-accent mb-2">
+                <UtensilsCrossed className="size-5" />
+              </div>
+              <p className="text-xs font-black text-foreground">
+                {lang === "ar" ? "مطعم تاج محل" : "Taj Mahal Restaurant"}
+              </p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">
+                {lang === "ar" ? "أهلاً بك! حساب الزائر" : "Welcome! Guest Visitor"}
+              </p>
+            </div>
           )}
 
-          {activeUser && (
-            <DropdownMenuItem
-              onSelect={handleLogout}
-              className="tap flex w-full items-center justify-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 py-2.5 text-xs font-black text-destructive hover:bg-destructive/20 transition-colors cursor-pointer mt-1"
-            >
-              <LogOut className="size-4" />
-              <span>{lang === "ar" ? "تسجيل الخروج" : "Sign Out"}</span>
-            </DropdownMenuItem>
+          {/* CUSTOMER AUTHENTICATION (When NOT logged in) */}
+          {!activeUser && (
+            <div className="space-y-1.5 mb-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomerAuthTab("signin");
+                  setCustomerAuthOpen(true);
+                }}
+                className="tap flex w-full items-center justify-between rounded-xl bg-accent px-3 py-2 text-xs font-black text-accent-foreground shadow-sm hover:bg-accent/90 transition-all cursor-pointer"
+              >
+                <div className="flex items-center gap-2">
+                  <LogIn className="size-4" />
+                  <span>{lang === "ar" ? "تسجيل دخول العملاء" : "Customer Sign In"}</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomerAuthTab("signup");
+                  setCustomerAuthOpen(true);
+                }}
+                className="tap flex w-full items-center justify-between rounded-xl border border-border bg-background/60 px-3 py-2 text-xs font-bold text-foreground hover:bg-background hover:border-accent/40 transition-all cursor-pointer"
+              >
+                <div className="flex items-center gap-2">
+                  <UserPlus className="size-4 text-accent" />
+                  <span>{lang === "ar" ? "إنشاء حساب عميل جديد" : "Create Account"}</span>
+                </div>
+              </button>
+            </div>
           )}
-        </div>
-      </DropdownMenuContent>
-    </DropdownMenu>
+
+          {/* STAFF OPERATIONS SECTION (When logged in as staff) */}
+          {isStaff && (
+            <div className="space-y-1">
+              <div className="px-2.5 py-1 text-[10px] font-black uppercase text-accent tracking-wider flex items-center justify-between">
+                <span>{lang === "ar" ? "لوحة الإدارة والطاقم" : "Staff Operations"}</span>
+                <Sparkles className="size-3 text-accent" />
+              </div>
+
+              <DropdownMenuItem asChild>
+                <Link
+                  to="/admin"
+                  className="tap flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-foreground hover:bg-accent/15 hover:text-accent transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <ShoppingBag className="size-4 text-accent" />
+                    <span>{lang === "ar" ? "الطلبات الحية والمطبخ" : "Live Orders & Kitchen"}</span>
+                  </div>
+                  <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[10px] font-black text-accent">
+                    Admin
+                  </span>
+                </Link>
+              </DropdownMenuItem>
+
+              <DropdownMenuItem asChild>
+                <Link
+                  to="/staff/products"
+                  className="tap flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-foreground hover:bg-accent/15 hover:text-accent transition-colors cursor-pointer"
+                >
+                  <Package className="size-4 text-accent" />
+                  <span>{lang === "ar" ? "إدارة المنتجات والمنيو" : "Products Catalog"}</span>
+                </Link>
+              </DropdownMenuItem>
+
+              <DropdownMenuItem asChild>
+                <Link
+                  to="/staff/categories"
+                  className="tap flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-foreground hover:bg-accent/15 hover:text-accent transition-colors cursor-pointer"
+                >
+                  <FolderTree className="size-4 text-accent" />
+                  <span>{lang === "ar" ? "أقسام وقوائم الطعام" : "Categories"}</span>
+                </Link>
+              </DropdownMenuItem>
+
+              {(role === "owner" || role === "admin") && (
+                <>
+                  <DropdownMenuItem asChild>
+                    <Link
+                      to="/staff/team"
+                      className="tap flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-foreground hover:bg-accent/15 hover:text-accent transition-colors cursor-pointer"
+                    >
+                      <Users className="size-4 text-accent" />
+                      <span>{lang === "ar" ? "طاقم العمل والدعوات" : "Staff Team"}</span>
+                    </Link>
+                  </DropdownMenuItem>
+
+                  <DropdownMenuItem asChild>
+                    <Link
+                      to="/staff/audit"
+                      className="tap flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-foreground hover:bg-accent/15 hover:text-accent transition-colors cursor-pointer"
+                    >
+                      <FileText className="size-4 text-accent" />
+                      <span>{lang === "ar" ? "سجل العمليات (Audit)" : "Audit Logs"}</span>
+                    </Link>
+                  </DropdownMenuItem>
+                </>
+              )}
+
+              <DropdownMenuSeparator className="my-1.5 opacity-60" />
+            </div>
+          )}
+
+          {/* STOREFRONT & CUSTOMER LINKS */}
+          <div className="space-y-1">
+            {/* Staff Portal Link for non-staff */}
+            {!isStaff && (
+              <DropdownMenuItem asChild>
+                <a
+                  href="/staff/login"
+                  className="tap flex items-center justify-between rounded-xl border border-border/70 bg-muted/30 px-3 py-2 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all cursor-pointer mt-1"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Shield className="size-3.5 text-accent" />
+                    <span>{lang === "ar" ? "بوابة طاقم العمل والإدارة" : "Staff & Operations Portal"}</span>
+                  </div>
+                  <Key className="size-3" />
+                </a>
+              </DropdownMenuItem>
+            )}
+
+            {/* Logout button */}
+            {activeUser && (
+              <DropdownMenuItem
+                onSelect={handleLogout}
+                className="tap flex w-full items-center justify-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 py-2 text-xs font-black text-destructive hover:bg-destructive/20 transition-colors cursor-pointer mt-1"
+              >
+                <LogOut className="size-4" />
+                <span>{lang === "ar" ? "تسجيل الخروج" : "Sign Out"}</span>
+              </DropdownMenuItem>
+            )}
+          </div>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      {/* Standalone Customer Auth Modal */}
+      <CustomerAuthDialog
+        open={customerAuthOpen}
+        onOpenChange={setCustomerAuthOpen}
+        defaultTab={customerAuthTab}
+      />
+    </>
   );
 }

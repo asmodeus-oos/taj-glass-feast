@@ -247,14 +247,13 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
       <header className="sticky top-0 z-40 border-b border-border/70 glass-2 px-4 py-3">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <Link
-              to="/$branchSlug"
-              params={{ branchSlug: "new-damietta" }}
+            <a
+              href="/new-damietta"
               className="tap flex size-9 items-center justify-center rounded-xl bg-accent/15 text-accent hover:bg-accent/25"
               title="Return to Storefront"
             >
               <ArrowLeft className="size-4 rtl:rotate-180" />
-            </Link>
+            </a>
             <div>
               <h1 className="text-base font-black tracking-tight flex items-center gap-2">
                 <span>Taj Mahal Admin Portal</span>

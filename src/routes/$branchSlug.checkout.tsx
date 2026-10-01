@@ -21,8 +21,10 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { CustomerAuthDialog } from "@/components/CustomerAuthDialog";
 import { ManualPaymentCard } from "@/components/ManualPaymentCard";
 import { useI18n } from "@/i18n";
+import { supabase } from "@/integrations/supabase/client";
 import { useCart, type OrderType } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import { branchQuery } from "@/lib/menu";
@@ -136,6 +138,70 @@ function CheckoutPage() {
 
   const [errors, setErrors] = useState<Partial<Record<"name" | "phone" | "area" | "address", string>>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [customerAuthOpen, setCustomerAuthOpen] = useState(false);
+
+  // Sync Supabase user & load profile/saved addresses
+  useEffect(() => {
+    const syncUser = async () => {
+      const { data } = await supabase.auth.getUser();
+      const u = data?.user || null;
+      setCurrentUser(u);
+      if (u) {
+        try {
+          const { data: profile } = await (supabase as any)
+            .from("profiles")
+            .select("full_name, phone, addresses")
+            .eq("user_id", u.id)
+            .maybeSingle();
+
+          if (profile) {
+            setForm((f) => ({
+              ...f,
+              name: profile.full_name || u.user_metadata?.full_name || f.name,
+              phone: profile.phone || u.user_metadata?.phone || f.phone,
+            }));
+            if (Array.isArray(profile.addresses) && profile.addresses.length > 0) {
+              setSavedAddresses((prev) => [...profile.addresses, ...prev]);
+            }
+          }
+        } catch {
+          // Ignore profile fetch failure
+        }
+      }
+    };
+
+    syncUser();
+
+    const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
+      const u = session?.user || null;
+      setCurrentUser(u);
+      if (u) {
+        (supabase as any)
+          .from("profiles")
+          .select("full_name, phone, addresses")
+          .eq("user_id", u.id)
+          .maybeSingle()
+          .then(({ data: profile }: any) => {
+            if (profile) {
+              setForm((f) => ({
+                ...f,
+                name: profile.full_name || u.user_metadata?.full_name || f.name,
+                phone: profile.phone || u.user_metadata?.phone || f.phone,
+              }));
+              if (Array.isArray(profile.addresses) && profile.addresses.length > 0) {
+                setSavedAddresses((prev) => [...profile.addresses, ...prev]);
+              }
+            }
+          })
+          .catch(() => {});
+      }
+    });
+
+    return () => {
+      authSub.subscription.unsubscribe();
+    };
+  }, []);
 
   // Load saved addresses on mount
   useEffect(() => {
@@ -256,6 +322,7 @@ function CheckoutPage() {
       const res = await submitOrderFn({
         data: {
           branchSlug,
+          userId: currentUser?.id || undefined,
           orderType: cart.orderType,
           name: form.name,
           phone: form.phone,
@@ -440,6 +507,38 @@ function CheckoutPage() {
                 </span>
               )}
             </div>
+
+            {/* Customer Account Status / Login Banner */}
+            {currentUser ? (
+              <div className="flex items-center justify-between rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-700 dark:text-emerald-300">
+                <div className="flex items-center gap-2">
+                  <Check className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <span className="font-bold">
+                    {lang === "ar"
+                      ? `تم ربط الطلب بحسابك: ${currentUser.email}`
+                      : `Order linked to your account: ${currentUser.email}`}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between rounded-2xl border border-accent/30 bg-accent/10 px-3.5 py-2.5 text-xs text-foreground">
+                <div className="flex items-center gap-2">
+                  <User className="size-4 shrink-0 text-accent" />
+                  <span className="font-bold">
+                    {lang === "ar"
+                      ? "لديك حساب في مطعم تاج محل؟"
+                      : "Already have a Taj Mahal account?"}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCustomerAuthOpen(true)}
+                  className="tap rounded-xl bg-accent px-3 py-1 font-black text-accent-foreground text-[11px] hover:bg-accent/90 shadow-xs"
+                >
+                  {lang === "ar" ? "تسجيل الدخول" : "Sign In"}
+                </button>
+              </div>
+            )}
 
             {/* Quick Saved Address Pills */}
             {savedAddresses.length > 0 && (
@@ -889,6 +988,12 @@ function CheckoutPage() {
           </p>
         </aside>
       </form>
+
+      <CustomerAuthDialog
+        open={customerAuthOpen}
+        onOpenChange={setCustomerAuthOpen}
+        defaultTab="signin"
+      />
     </main>
   );
 }
