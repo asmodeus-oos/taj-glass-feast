@@ -441,3 +441,39 @@ html[lang="en"],
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   Thermal Kitchen Ticket Printing (80mm slip)
+   ========================================================================== */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  .print-ticket,
+  .print-ticket * {
+    visibility: visible !important;
+  }
+  .print-ticket {
+    position: absolute !important;
+    inset-inline-start: 0;
+    top: 0;
+    width: 80mm !important;
+    max-width: 80mm !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Utility to visually hide an element but keep it for screen readers */
+@utility sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}

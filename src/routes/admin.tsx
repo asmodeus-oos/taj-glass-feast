@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
+  BarChart3,
   Clock,
   CreditCard,
   Eye,
@@ -12,17 +13,24 @@ import {
   MapPin,
   Package,
   Phone,
+  Printer,
   RefreshCw,
   ShoppingBag,
   UtensilsCrossed,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useI18n } from "@/i18n";
 import { StaffAuthProvider, useStaffAuth, type StaffUser } from "@/lib/staff-auth";
 import { supabase } from "@/integrations/supabase/client";
+import { useOrderChime } from "@/hooks/use-order-chime";
+import { AdminAnalytics } from "@/components/staff/AdminAnalytics";
+import { AdminHours } from "@/components/staff/AdminHours";
+import { KitchenTicket } from "@/components/staff/KitchenTicket";
 import {
   getAdminOrders,
   getAdminSettings,
@@ -80,7 +88,7 @@ function AdminGuard() {
   return <AdminDashboard staffUser={staffUser} onLogout={logout} />;
 }
 
-type Tab = "orders" | "payments" | "zones" | "menu";
+type Tab = "orders" | "analytics" | "payments" | "zones" | "hours" | "menu";
 
 interface AdminDashboardProps {
   staffUser: StaffUser;
@@ -96,6 +104,9 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [ticketOrder, setTicketOrder] = useState<any | null>(null);
+  const { enabled: soundOn, setEnabled: setSoundOn, play: playChime } = useOrderChime();
+  const latestOrderRef = useRef<{ number: string | number; at: string } | null>(null);
 
   // Server functions
   const fetchOrdersFn = useServerFn(getAdminOrders);
@@ -128,7 +139,20 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
   useEffect(() => {
     const channel = supabase
       .channel("admin-orders-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => {
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, (payload) => {
+        // Chime only for genuinely new incoming orders.
+        if (payload.eventType === "INSERT") {
+          const row = payload.new as { order_number?: string | number; created_at?: string };
+          const key = String(row.order_number ?? "");
+          const at = String(row.created_at ?? "");
+          if (!latestOrderRef.current || latestOrderRef.current.at !== at) {
+            latestOrderRef.current = { number: key, at };
+            playChime();
+            toast.success(lang === "ar" ? `طلب جديد #${key}` : `New order #${key}`, {
+              duration: 8000,
+            });
+          }
+        }
         queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "payments" }, () => {
@@ -139,7 +163,7 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [queryClient]);
+  }, [queryClient, playChime, lang]);
 
   // Form states for settings
   const [vodafoneNumber, setVodafoneNumber] = useState("");
@@ -285,6 +309,19 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
 
             <button
               type="button"
+              onClick={() => setSoundOn((s) => !s)}
+              title={soundOn ? "Mute new-order sound" : "Unmute new-order sound"}
+              aria-pressed={soundOn}
+              className={cn(
+                "tap flex size-9 items-center justify-center rounded-xl border bg-background/60",
+                soundOn ? "border-accent/40 text-accent" : "border-border text-muted-foreground",
+              )}
+            >
+              {soundOn ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
+            </button>
+
+            <button
+              type="button"
               onClick={cycle}
               className="tap flex size-9 items-center justify-center rounded-xl border border-border bg-background/60"
             >
@@ -339,6 +376,20 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
 
           <button
             type="button"
+            onClick={() => setActiveTab("analytics")}
+            className={cn(
+              "tap flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-black transition-all",
+              activeTab === "analytics"
+                ? "bg-accent text-accent-foreground shadow-md"
+                : "border border-border/80 bg-background/50 text-muted-foreground hover:bg-background",
+            )}
+          >
+            <BarChart3 className="size-4" />
+            <span>{lang === "ar" ? "التحليلات" : "Analytics"}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab("payments")}
             className={cn(
               "tap flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-black transition-all",
@@ -363,6 +414,20 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
           >
             <MapPin className="size-4" />
             <span>{lang === "ar" ? "مناطق ورسوم التوصيل" : "Delivery Zones"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("hours")}
+            className={cn(
+              "tap flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-black transition-all",
+              activeTab === "hours"
+                ? "bg-accent text-accent-foreground shadow-md"
+                : "border border-border/80 bg-background/50 text-muted-foreground hover:bg-background",
+            )}
+          >
+            <Clock className="size-4" />
+            <span>{lang === "ar" ? "مواعيد العمل" : "Opening Hours"}</span>
           </button>
 
           <button
@@ -467,6 +532,14 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
                                 minute: "2-digit",
                               })}
                             </p>
+                            <button
+                              type="button"
+                              onClick={() => setTicketOrder(o)}
+                              className="tap mt-1 inline-flex items-center gap-1 rounded-lg border border-border bg-background/60 px-2 py-1 text-[10px] font-black text-foreground hover:bg-background"
+                            >
+                              <Printer className="size-3 text-accent" />
+                              {lang === "ar" ? "طباعة" : "Print"}
+                            </button>
                           </div>
                           <div className="text-end">
                             <span
@@ -665,6 +738,11 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
           </div>
         )}
 
+        {activeTab === "analytics" && <AdminAnalytics />}
+
+        {/* TAB: OPENING HOURS */}
+        {activeTab === "hours" && <AdminHours />}
+
         {/* TAB 2: PAYMENT SETTINGS & WALLETS */}
         {activeTab === "payments" && (
           <div className="glass-card max-w-2xl rounded-3xl p-6 shadow-sm">
@@ -830,6 +908,12 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
           </div>
         )}
       </main>
+
+      <KitchenTicket
+        order={ticketOrder}
+        branchName={lang === "ar" ? "تاج محل — دمياط الجديدة" : "Taj Mahal — New Damietta"}
+        onClose={() => setTicketOrder(null)}
+      />
 
       {/* Full Resolution Screenshot Receipt Modal */}
       <AnimatePresence>
