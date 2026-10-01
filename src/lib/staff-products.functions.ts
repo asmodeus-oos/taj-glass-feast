@@ -233,7 +233,7 @@ export const saveStaffProduct = createServerFn({ method: "POST" })
       base_price: data.base_price,
       compare_at_price: data.compare_at_price || null,
       cost_price:
-        roles.includes("owner") || roles.includes("admin")
+        role === "owner" || role === "admin"
           ? data.cost_price || null
           : beforeState?.cost_price || null,
       kcal: data.kcal || null,
@@ -495,14 +495,10 @@ export const permanentDeleteProduct = createServerFn({ method: "POST" })
     const { userId, role } = await requireStaff("admin");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // Only owner and admin can permanently delete
-    const { data: roleRows } = await supabaseAdmin
-      .from("user_roles" as any)
-      .select("role")
-      .eq("user_id", data.userId);
-
-    const roles = (roleRows || []).map((r: any) => r.role as string);
-    if (!roles.includes("owner") && !roles.includes("admin")) {
+    // Only owner and admin can permanently delete. `requireStaff("admin")`
+    // already enforces this against the token-derived role; the explicit check
+    // is kept so the rule is readable at the call site.
+    if (role !== "owner" && role !== "admin") {
       throw new Error("Forbidden: Only owners and admins can permanently delete products.");
     }
 
