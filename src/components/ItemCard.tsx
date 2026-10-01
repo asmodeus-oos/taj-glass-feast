@@ -76,7 +76,7 @@ export function ItemCard({
         {pick(item, "description") ? (
           <p className="clamp-2 text-sm text-muted-foreground">{pick(item, "description")}</p>
         ) : null}
-        <div className="flex items-center justify-between gap-2 pt-1">
+        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
           <span className="num text-sm font-bold text-accent">{itemPriceLabel(item, lang)}</span>
           {item.calories ? (
             <span className="num text-xs text-muted-foreground">
