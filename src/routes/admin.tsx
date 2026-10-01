@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -16,7 +16,9 @@ import {
   Eye,
   Filter,
   Image as ImageIcon,
+  LogOut,
   MapPin,
+  Package,
   PackageCheck,
   Phone,
   RefreshCw,
@@ -33,6 +35,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useI18n } from "@/i18n";
+import { StaffAuthProvider, useStaffAuth, type StaffUser } from "@/lib/staff-auth";
 import { supabase } from "@/integrations/supabase/client";
 import {
   getAdminOrders,
@@ -54,12 +57,50 @@ export const Route = createFileRoute("/admin")({
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
-  component: AdminDashboard,
+  component: AdminRouteWrapper,
 });
+
+function AdminRouteWrapper() {
+  return (
+    <StaffAuthProvider>
+      <AdminGuard />
+    </StaffAuthProvider>
+  );
+}
+
+function AdminGuard() {
+  const { staffUser, loading, logout } = useStaffAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!loading && !staffUser) {
+      toast.error("Please sign in with a staff account to access the Admin Portal.");
+      navigate({ to: "/staff/login" as any });
+    }
+  }, [loading, staffUser, navigate]);
+
+  if (loading || !staffUser) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-3">
+          <div className="size-10 animate-spin rounded-full border-4 border-accent border-t-transparent" />
+          <p className="text-xs font-bold text-muted-foreground">Verifying staff credentials…</p>
+        </div>
+      </div>
+    );
+  }
+
+  return <AdminDashboard staffUser={staffUser} onLogout={logout} />;
+}
 
 type Tab = "orders" | "payments" | "zones" | "menu";
 
-function AdminDashboard() {
+interface AdminDashboardProps {
+  staffUser: StaffUser;
+  onLogout: () => void;
+}
+
+function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
   const { lang, toggleLang } = useI18n();
   const { choice, cycle } = useTheme();
   const queryClient = useQueryClient();
@@ -237,6 +278,15 @@ function AdminDashboard() {
               </div>
             )}
 
+            <Link
+              to="/staff/products"
+              className="tap flex items-center gap-1.5 rounded-xl border border-border/70 bg-background/60 px-3 py-1.5 text-xs font-black text-foreground hover:bg-background shadow-xs"
+              title="Staff Products Portal"
+            >
+              <Package className="size-3.5 text-accent" />
+              <span className="hidden md:inline">{lang === "ar" ? "كتالوج المنتجات" : "Products"}</span>
+            </Link>
+
             <button
               type="button"
               onClick={() => queryClient.invalidateQueries({ queryKey: ["admin-orders"] })}
@@ -261,6 +311,20 @@ function AdminDashboard() {
             >
               {lang === "ar" ? "EN" : "عربي"}
             </button>
+
+            <div className="hidden sm:flex items-center gap-2 border-s border-border/60 ps-2.5">
+              <span className="rounded-lg bg-accent/15 px-2 py-0.5 text-[10px] font-black uppercase text-accent border border-accent/30">
+                {staffUser.role}
+              </span>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="tap flex size-9 items-center justify-center rounded-xl border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/20"
+                title="Sign out"
+              >
+                <LogOut className="size-4" />
+              </button>
+            </div>
           </div>
         </div>
       </header>

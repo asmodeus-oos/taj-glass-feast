@@ -1,5 +1,5 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Lock, LogIn, Mail, ShieldAlert } from "lucide-react";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, Lock, LogIn, Mail, ShieldAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -58,10 +58,31 @@ function StaffLoginPage() {
         aria-hidden="true"
       />
 
-      <div className="glass-3 specular-glow relative z-10 w-full max-w-md rounded-3xl p-6 sm:p-8 shadow-2xl border border-border/80">
-        {/* Top Header */}
-        <div className="flex items-center justify-between pb-6 border-b border-border/60">
-          <div className="flex items-center gap-3">
+      <div className="relative z-10 w-full max-w-md space-y-3">
+        {/* Top Action Bar: Back to Restaurant and Language switch */}
+        <div className="flex items-center justify-between px-1">
+          <Link
+            to="/$branchSlug"
+            params={{ branchSlug: "new-damietta" }}
+            className="tap inline-flex items-center gap-2 rounded-2xl glass-2 border border-border/70 px-3.5 py-1.5 text-xs font-bold text-muted-foreground hover:text-foreground hover:border-accent/40 transition-all shadow-xs"
+            title={lang === "ar" ? "العودة للمطعم" : "Back to Restaurant"}
+          >
+            <ArrowLeft className="size-3.5 rtl:rotate-180" />
+            <span>{lang === "ar" ? "العودة للمطعم" : "Back to Restaurant"}</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={toggleLang}
+            className="tap rounded-xl border border-border/70 glass-2 px-3 py-1.5 text-xs font-black text-foreground hover:bg-background/80"
+          >
+            {lang === "ar" ? "EN" : "عربي"}
+          </button>
+        </div>
+
+        <div className="glass-3 specular-glow w-full rounded-3xl p-6 sm:p-8 shadow-2xl border border-border/80">
+          {/* Top Header */}
+          <div className="flex items-center gap-3 pb-6 border-b border-border/60">
             <div className="flex size-11 items-center justify-center rounded-2xl bg-accent/15 p-1 ring-1 ring-accent/30 shadow-sm">
               <img
                 src="/food/logo.png"
@@ -81,18 +102,9 @@ function StaffLoginPage() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={toggleLang}
-            className="tap rounded-xl border border-border bg-background/50 px-2.5 py-1 text-xs font-black hover:bg-background"
-          >
-            {lang === "ar" ? "EN" : "عربي"}
-          </button>
-        </div>
-
-        {/* Security Notice */}
-        <div className="my-5 flex items-center gap-2 rounded-2xl border border-accent/20 bg-accent/5 p-3 text-xs text-muted-foreground">
-          <ShieldAlert className="size-4 shrink-0 text-accent" />
+          {/* Security Notice */}
+          <div className="my-5 flex items-center gap-2 rounded-2xl border border-accent/20 bg-accent/5 p-3 text-xs text-muted-foreground">
+            <ShieldAlert className="size-4 shrink-0 text-accent" />
           <span>
             {lang === "ar"
               ? "الدخول مقتصر على طاقم العمل المصرح له فقط. جميع محاولات الدخول مسجلة."
@@ -161,5 +173,6 @@ function StaffLoginPage() {
         </p>
       </div>
     </div>
+  </div>
   );
 }

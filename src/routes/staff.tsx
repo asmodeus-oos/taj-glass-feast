@@ -8,6 +8,7 @@ import {
   Moon,
   Package,
   Shield,
+  ShoppingBag,
   Sun,
   Users,
   X,
@@ -122,6 +123,17 @@ function StaffShell() {
 
         {/* Navigation Links */}
         <nav className="flex-1 space-y-1 p-3 text-xs font-bold">
+          <Link
+            to="/admin"
+            onClick={() => setSidebarOpen(false)}
+            activeProps={{ className: "bg-accent text-accent-foreground shadow-sm" }}
+            inactiveProps={{ className: "text-muted-foreground hover:bg-background/80 hover:text-foreground" }}
+            className="tap flex items-center gap-3 rounded-2xl px-3.5 py-2.5 transition-colors"
+          >
+            <ShoppingBag className="size-4" />
+            <span>{lang === "ar" ? "الطلبات الحية والمطبخ" : "Live Orders & Ops"}</span>
+          </Link>
+
           <Link
             to="/staff/products"
             onClick={() => setSidebarOpen(false)}
