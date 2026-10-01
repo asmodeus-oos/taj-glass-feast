@@ -17,7 +17,7 @@ function systemPrefersDark() {
 }
 
 /** Runs before paint (inlined in the document head) so the theme never flashes. */
-export const themeBootstrapScript = `(function(){try{var c=localStorage.getItem('${STORAGE_KEY}')||(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var d=c==='dark';document.documentElement.setAttribute('data-theme',d?'dark':'light');var l=localStorage.getItem('taj.lang')||'ar';document.documentElement.setAttribute('lang',l);document.documentElement.setAttribute('dir',l==='ar'?'rtl':'ltr');}catch(e){}})();`;
+export const themeBootstrapScript = `(function(){try{var c=localStorage.getItem('${STORAGE_KEY}')||(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var d=c==='dark';document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}})();`;
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [choice, setChoiceState] = useState<ThemeChoice>("light");

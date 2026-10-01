@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 export function ItemDetail() {
   const { activeItem, editing, closeItem } = useStorefront();
+  const { dir } = useI18n();
   const isMobile = useIsMobile();
 
   return (
@@ -29,6 +30,7 @@ export function ItemDetail() {
           <motion.div
             role="dialog"
             aria-modal="true"
+            dir={dir}
             initial={isMobile ? { y: "100%" } : { opacity: 0, scale: 0.94, y: 16 }}
             animate={isMobile ? { y: 0 } : { opacity: 1, scale: 1, y: 0 }}
             exit={isMobile ? { y: "100%" } : { opacity: 0, scale: 0.94, y: 16 }}

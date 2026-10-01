@@ -80,7 +80,7 @@ function StaffShell() {
   }[staffUser.role];
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen bg-background text-foreground" dir={dir}>
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div
@@ -92,8 +92,7 @@ function StaffShell() {
       {/* Collapsible Sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 z-50 flex w-64 flex-col border-border/70 glass-2 transition-transform duration-300 ease-in-out lg:static lg:translate-x-0",
-          dir === "rtl" ? "right-0 border-s" : "left-0 border-e",
+          "fixed inset-y-0 start-0 z-50 flex w-64 flex-col border-e border-border/70 glass-2 transition-transform duration-300 ease-in-out lg:static lg:translate-x-0",
           sidebarOpen
             ? "translate-x-0"
             : dir === "rtl"

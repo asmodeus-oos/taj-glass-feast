@@ -8,10 +8,10 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 import { Toaster } from "../components/ui/sonner";
-import { I18nProvider } from "../i18n";
+import { I18nProvider, getLangSnapshot, getServerLangSnapshot, subscribeLang } from "../i18n";
 import { CartProvider } from "../lib/cart";
 import { ThemeProvider, themeBootstrapScript } from "../lib/theme";
 import appCss from "../styles.css?url";
@@ -123,13 +123,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const lang = useSyncExternalStore(subscribeLang, getLangSnapshot, getServerLangSnapshot);
+  const dir = lang === "ar" ? "rtl" : "ltr";
+
   return (
-    <html lang="ar" dir="rtl" suppressHydrationWarning>
+    <html lang={lang} dir={dir} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
         <HeadContent />
       </head>
-      <body>
+      <body dir={dir}>
         {children}
         <Scripts />
       </body>

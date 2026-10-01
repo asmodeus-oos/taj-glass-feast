@@ -1,15 +1,74 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
+import { DirectionProvider } from "@radix-ui/react-direction";
 
 import ar from "./ar.json";
 import en from "./en.json";
+import { cn } from "@/lib/utils";
 
 export type Lang = "ar" | "en";
 type Dict = Record<string, string>;
 
 const DICTS: Record<Lang, Dict> = { ar, en };
-const STORAGE_KEY = "taj.lang";
+export const STORAGE_KEY = "taj.lang";
+export const COOKIE_KEY = "taj_lang";
 
-type I18nValue = {
+let currentLang: Lang = "ar";
+const listeners = new Set<() => void>();
+
+function getStoredLang(): Lang {
+  if (typeof window === "undefined") return "ar";
+  try {
+    const val = localStorage.getItem(STORAGE_KEY);
+    if (val === "ar" || val === "en") return val;
+    const m = document.cookie.match(/(?:^|;\s*)taj_lang=(ar|en)/);
+    if (m) return m[1] as Lang;
+  } catch {}
+  return "ar";
+}
+
+if (typeof window !== "undefined") {
+  currentLang = getStoredLang();
+}
+
+export function subscribeLang(onStoreChange: () => void) {
+  listeners.add(onStoreChange);
+  return () => {
+    listeners.delete(onStoreChange);
+  };
+}
+
+export function getLangSnapshot(): Lang {
+  return currentLang;
+}
+
+export function getServerLangSnapshot(): Lang {
+  return "ar";
+}
+
+export function applyDocumentLang(lang: Lang) {
+  if (typeof document === "undefined") return;
+  const dir = lang === "ar" ? "rtl" : "ltr";
+  const html = document.documentElement;
+  html.setAttribute("lang", lang);
+  html.setAttribute("dir", dir);
+  if (document.body) {
+    document.body.setAttribute("dir", dir);
+  }
+}
+
+export function setLanguage(next: Lang) {
+  if (next !== "ar" && next !== "en") return;
+  if (currentLang === next) return;
+  currentLang = next;
+  try {
+    localStorage.setItem(STORAGE_KEY, next);
+    document.cookie = `${COOKIE_KEY}=${next}; path=/; max-age=31536000; SameSite=Lax`;
+  } catch {}
+  applyDocumentLang(next);
+  listeners.forEach((listener) => listener());
+}
+
+export type I18nValue = {
   lang: Lang;
   dir: "rtl" | "ltr";
   setLang: (lang: Lang) => void;
@@ -21,28 +80,14 @@ type I18nValue = {
 
 const I18nContext = createContext<I18nValue | null>(null);
 
-function applyToDocument(lang: Lang) {
-  const html = document.documentElement;
-  html.setAttribute("lang", lang);
-  html.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
-}
-
 export function I18nProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("ar");
+  const lang = useSyncExternalStore(subscribeLang, getLangSnapshot, getServerLangSnapshot);
+  const dir = lang === "ar" ? "rtl" : "ltr";
 
+  // Ensure documentElement and body stay in sync immediately on mount and on lang change
   useEffect(() => {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored === "ar" || stored === "en") setLangState(stored);
-  }, []);
-
-  useEffect(() => {
-    applyToDocument(lang);
+    applyDocumentLang(lang);
   }, [lang]);
-
-  const setLang = useCallback((next: Lang) => {
-    setLangState(next);
-    window.localStorage.setItem(STORAGE_KEY, next);
-  }, []);
 
   const value = useMemo<I18nValue>(() => {
     const dict = DICTS[lang];
@@ -55,15 +100,31 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     };
     return {
       lang,
-      dir: lang === "ar" ? "rtl" : "ltr",
-      setLang,
-      toggleLang: () => setLang(lang === "ar" ? "en" : "ar"),
+      dir,
+      setLang: setLanguage,
+      toggleLang: () => setLanguage(lang === "ar" ? "en" : "ar"),
       t,
-      pick: (row, field) => String(row[`${field}_${lang}`] ?? row[`${field}_en`] ?? ""),
+      pick: (row, field) => {
+        const val = row[`${field}_${lang}`] ?? row[`${field}_en`] ?? row[`${field}_ar`];
+        return val != null ? String(val) : "";
+      },
     };
-  }, [lang, setLang]);
+  }, [lang, dir]);
 
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+  return (
+    <I18nContext.Provider value={value}>
+      <DirectionProvider dir={dir}>
+        <div
+          id="app-root"
+          dir={dir}
+          lang={lang}
+          className={cn("min-h-screen text-foreground", lang === "ar" ? "font-ar" : "font-en")}
+        >
+          {children}
+        </div>
+      </DirectionProvider>
+    </I18nContext.Provider>
+  );
 }
 
 export function useI18n() {

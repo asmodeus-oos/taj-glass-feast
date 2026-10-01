@@ -116,14 +116,12 @@ export function CartDrawer({ menu }: { menu?: Category[] | undefined }) {
 
           {/* Slide-over Drawer Panel */}
           <motion.aside
+            dir={dir}
             initial={{ x: dir === "rtl" ? "-100%" : "100%" }}
             animate={{ x: 0 }}
             exit={{ x: dir === "rtl" ? "-100%" : "100%" }}
             transition={{ type: "spring", stiffness: 320, damping: 30 }}
-            className={cn(
-              "relative z-10 flex h-full w-full max-w-md flex-col glass-3 shadow-2xl backdrop-blur-2xl border-border",
-              dir === "rtl" ? "me-auto border-e" : "ms-auto border-s"
-            )}
+            className="relative z-10 flex h-full w-full max-w-md flex-col glass-3 shadow-2xl backdrop-blur-2xl border-border ms-auto border-s"
             aria-label={t("cart")}
           >
             {/* Drawer Header */}

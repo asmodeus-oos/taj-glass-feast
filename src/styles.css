@@ -137,9 +137,24 @@
   --shadow-c: 0 6px 24px -2px rgba(0, 0, 0, 0.45);
 }
 
-html[lang="en"] {
+html[lang="ar"],
+[dir="rtl"] {
+  --font-active: var(--font-ar);
+}
+
+html[lang="en"],
+[dir="ltr"] {
   --font-active: var(--font-en);
 }
+
+.font-ar {
+  font-family: var(--font-ar) !important;
+}
+
+.font-en {
+  font-family: var(--font-en) !important;
+}
+
 
 @layer base {
   * {
