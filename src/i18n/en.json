@@ -24,6 +24,7 @@
   "viewCart": "View cart",
   "addToCart": "Add to cart",
   "updateItem": "Update item",
+  "editItem": "Edit",
   "quantity": "Quantity",
   "specialInstructions": "Special instructions",
   "specialInstructionsPlaceholder": "No onions, extra sauce…",

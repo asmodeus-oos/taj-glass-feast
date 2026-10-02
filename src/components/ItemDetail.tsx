@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, X } from "lucide-react";
+import { Check, Flame, Star, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -62,10 +62,30 @@ export function ItemDetail() {
 function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["activeItem"]> }) {
   const { editing, closeItem } = useStorefront();
   const { t, pick, lang } = useI18n();
-  const { addLine, updateLine } = useCart();
+  const { lines, addLine, updateLine } = useCart();
 
   const defaultVariant =
     item.item_variants.find((v) => v.is_default)?.id ?? item.item_variants[0]?.id ?? null;
+
+  /*
+   * The menu cards no longer carry a quantity stepper, so this popup is the
+   * only place quantity is chosen. When it is opened for an item already in the
+   * cart we seed the stepper with the current quantity rather than 1, otherwise
+   * "Add" would silently appear to do nothing for a customer who has 3 of
+   * something and taps Add again.
+   *
+   * Only counted when not editing: the edit path starts from the line being
+   * edited so it can be replaced rather than merged.
+   */
+  const existingForItem = useMemo(
+    () => (editing ? null : (lines.find((l) => l.itemId === item.id) ?? null)),
+    [editing, lines, item.id],
+  );
+
+  // Only real data, matching the menu card: no reviews yet means no chip.
+  const displayRating = typeof item.rating === "number" && item.rating > 0 ? item.rating : null;
+  const reviewCount =
+    typeof item.review_count === "number" && item.review_count > 0 ? item.review_count : null;
 
   const images =
     item.gallery_images && item.gallery_images.length > 0
@@ -79,7 +99,9 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
     editing?.line.variantId ?? defaultVariant,
   );
   const [optionIds, setOptionIds] = useState<string[]>(editing?.line.optionIds ?? []);
-  const [quantity, setQuantity] = useState(editing?.line.quantity ?? 1);
+  const [quantity, setQuantity] = useState(
+    editing?.line.quantity ?? existingForItem?.quantity ?? 1,
+  );
   const [notes, setNotes] = useState(editing?.line.notes ?? "");
 
   useEffect(() => {
@@ -219,6 +241,32 @@ function Body({ item }: { item: NonNullable<ReturnType<typeof useStorefront>["ac
               )}
             </div>
           </div>
+
+          {/* Rating + calories, mirrored against the price above to match the card */}
+          {displayRating != null || item.calories ? (
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              {displayRating != null ? (
+                <span className="flex items-center gap-1 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-xs leading-none">
+                  <Star className="size-3.5 shrink-0 fill-amber-500 text-amber-500" />
+                  <span className="num font-black text-amber-700 dark:text-amber-400">
+                    {displayRating.toFixed(1)}
+                  </span>
+                  {reviewCount != null ? (
+                    <span className="num text-[11px] font-bold text-muted-foreground">
+                      ({reviewCount})
+                    </span>
+                  ) : null}
+                </span>
+              ) : null}
+              {item.calories ? (
+                <span className="flex items-center gap-1 rounded-full border border-border/60 bg-muted/25 px-2.5 py-1 text-xs leading-none text-muted-foreground">
+                  <Flame className="size-3.5 shrink-0 text-accent" />
+                  <span className="num font-black text-foreground">{item.calories}</span>
+                  <span className="text-[11px] font-bold">{lang === "ar" ? "سعرة" : "kcal"}</span>
+                </span>
+              ) : null}
+            </div>
+          ) : null}
 
           {pick(item, "description") ? (
             <p className="text-sm leading-relaxed text-muted-foreground">
