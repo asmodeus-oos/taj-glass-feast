@@ -1,6 +1,5 @@
 import { motion } from "framer-motion";
 import {
-  Clock,
   Eye,
   Flame,
   Heart,
@@ -83,11 +82,10 @@ function ItemCardImpl({ item, index = 0, onSelect, reveal = true }: ItemCardProp
     onSelect(item);
   };
 
-  // Only real data is shown — never fabricate ratings, review counts or prep times.
+  // Only real data is shown — never fabricate ratings or review counts.
   const displayRating = typeof item.rating === "number" && item.rating > 0 ? item.rating : null;
   const reviewCount =
     typeof item.review_count === "number" && item.review_count > 0 ? item.review_count : null;
-  const displayPrepTime = item.prep_time_min ?? null;
 
   return (
     <motion.div
@@ -237,34 +235,10 @@ function ItemCardImpl({ item, index = 0, onSelect, reveal = true }: ItemCardProp
         {/* Card Content Details */}
         <div className="pointer-events-none relative z-[2] p-4 space-y-2">
           {/*
-            Micro-Details Pill Bar.
-
-            Rating and calories were moved down to the price row (opposite the
-            price) where they read better at a glance; what remains here is the
-            supporting context that is not price-related.
+            Prep time was removed from the card: it pushed the dish name down and
+            every other row of metadata now lives on the price row below, so a
+            one-item bar above the title was mostly empty space.
           */}
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-muted-foreground">
-            {/* Prep Time */}
-            {displayPrepTime != null ? (
-              <span className="flex items-center gap-1">
-                <Clock className="size-3 text-accent" />
-                <span className="num">
-                  {displayPrepTime} {lang === "ar" ? "د" : "min"}
-                </span>
-              </span>
-            ) : null}
-
-            {/* Spice Level */}
-            {item.spice_level && item.spice_level > 0 ? (
-              <span
-                className="flex items-center gap-0.5 text-xs"
-                title={`Spice level: ${item.spice_level}/3`}
-              >
-                {displayPrepTime != null ? <span>•</span> : null}
-                <span>{"🌶️".repeat(item.spice_level)}</span>
-              </span>
-            ) : null}
-          </div>
 
           {/* Dish Title */}
           <h3 className="text-base sm:text-lg font-black tracking-tight text-foreground transition-colors group-hover:text-accent line-clamp-1 leading-snug">
@@ -307,36 +281,43 @@ function ItemCardImpl({ item, index = 0, onSelect, reveal = true }: ItemCardProp
         drove this row, which is why the price and the button collided in the
         rail.
 
-        Narrow cards stack price over CTA; from 17rem up they sit side by side.
+        The CTA sits on its own row so it never competes with the price for
+        horizontal space.
       */}
       <div className="relative z-[2] mt-auto px-3.5 pb-3.5 pt-1 sm:px-4 sm:pb-4">
-        <div className="flex flex-col items-stretch gap-2 border-t border-border/50 pt-2.5 @[17rem]:flex-row @[17rem]:items-center @[17rem]:justify-between @[17rem]:gap-3">
-          {/* Price Container (clicks fall through to the card overlay) */}
-          <div className="pointer-events-none flex min-w-0 flex-col">
-            <span className="truncate text-[10px] font-black uppercase tracking-wider text-muted-foreground">
-              {lang === "ar" ? "السعر" : "Price"}
+        {/*
+          Price row.
+
+          Price, rating, calories and spice all share ONE line now. Previously the
+          price and the chips were a flex row that stacked below 17rem of card
+          width, which split the price away from its metadata on exactly the
+          narrow cards where horizontal space was already the constraint.
+
+          The price is the only element allowed to shrink; every chip is
+          shrink-0, so the metadata can never be squeezed or clipped, and the
+          price truncates instead. The unit captions ("Price", "kcal") are the
+          first thing dropped on the narrowest cards.
+        */}
+        <div className="flex items-center gap-2 border-t border-border/50 pt-2.5">
+          <div className="pointer-events-none flex min-w-0 shrink items-baseline gap-1.5">
+            <span className="num truncate text-[15px] font-black leading-tight tracking-tight text-accent @[17rem]:text-lg">
+              {itemPriceLabel(item, lang)}
             </span>
-            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-              <span className="num text-[15px] font-black leading-tight tracking-tight text-accent @[17rem]:text-lg">
-                {itemPriceLabel(item, lang)}
+            {item.compare_at_price && item.compare_at_price > item.base_price ? (
+              <span className="num shrink-0 text-[11px] text-muted-foreground line-through">
+                {formatPrice(item.compare_at_price, lang)}
               </span>
-              {item.compare_at_price && item.compare_at_price > item.base_price ? (
-                <span className="num text-[11px] text-muted-foreground line-through">
-                  {formatPrice(item.compare_at_price, lang)}
-                </span>
-              ) : null}
-            </div>
+            ) : null}
           </div>
 
-          {/*
-            Rating + calories, mirrored against the price on the trailing edge.
-            Only real data is rendered: with no reviews yet, the rating chip is
-            omitted rather than showing a placeholder score.
-          */}
-          <div className="flex shrink-0 items-center gap-1.5 @[17rem]:ms-auto @max-[17rem]:justify-end">
+          <div className="ms-auto flex min-w-0 shrink items-center gap-1.5">
+            {/*
+              Only real data is rendered. With no reviews yet the rating chip is
+              omitted rather than showing a placeholder score.
+            */}
             {displayRating != null ? (
               <span
-                className="flex items-center gap-1 rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-1 text-[11px] leading-none"
+                className="flex shrink-0 items-center gap-1 rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-1 text-[11px] leading-none"
                 title={
                   reviewCount != null
                     ? `${displayRating.toFixed(1)} / 5 · ${reviewCount}`
@@ -348,7 +329,7 @@ function ItemCardImpl({ item, index = 0, onSelect, reveal = true }: ItemCardProp
                   {displayRating.toFixed(1)}
                 </span>
                 {reviewCount != null ? (
-                  <span className="num text-[10px] font-bold text-muted-foreground">
+                  <span className="num hidden text-[10px] font-bold text-muted-foreground @[15rem]:inline">
                     ({reviewCount})
                   </span>
                 ) : null}
@@ -357,12 +338,23 @@ function ItemCardImpl({ item, index = 0, onSelect, reveal = true }: ItemCardProp
 
             {item.calories ? (
               <span
-                className="flex items-center gap-1 rounded-full border border-border/60 bg-muted/25 px-2 py-1 text-[11px] leading-none text-muted-foreground"
+                className="flex shrink-0 items-center gap-1 rounded-full border border-border/60 bg-muted/25 px-2 py-1 text-[11px] leading-none text-muted-foreground"
                 title={lang === "ar" ? "السعرات الحرارية" : "Calories"}
               >
                 <Flame className="size-3 shrink-0 text-accent" />
                 <span className="num font-black text-foreground">{item.calories}</span>
-                <span className="text-[10px] font-bold">{lang === "ar" ? "سعرة" : "kcal"}</span>
+                <span className="hidden text-[10px] font-bold @[15rem]:inline">
+                  {lang === "ar" ? "سعرة" : "kcal"}
+                </span>
+              </span>
+            ) : null}
+
+            {item.spice_level && item.spice_level > 0 ? (
+              <span
+                className="shrink-0 text-xs leading-none"
+                title={`${lang === "ar" ? "درجة الحرارة" : "Spice level"}: ${item.spice_level}/3`}
+              >
+                {"🌶️".repeat(item.spice_level)}
               </span>
             ) : null}
           </div>
