@@ -14,6 +14,7 @@ import {
 import { useEffect, useState } from "react";
 
 import { useI18n } from "@/i18n";
+import { BackToHome } from "@/components/BackToHome";
 import { StaffAuthProvider, useStaffAuth } from "@/lib/staff-auth";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -115,48 +116,11 @@ function StaffShell() {
 
         {/* Navigation Links */}
         <nav className="flex-1 space-y-1 p-3 text-xs font-bold">
-          <Link
-            to="/admin"
-            onClick={() => setSidebarOpen(false)}
-            activeProps={{ className: "bg-accent text-accent-foreground shadow-sm" }}
-            inactiveProps={{
-              className: "text-muted-foreground hover:bg-background/80 hover:text-foreground",
-            }}
-            className="tap flex items-center gap-3 rounded-2xl px-3.5 py-2.5 transition-colors"
-          >
-            <ShoppingBag className="size-4" />
-            <span>{lang === "ar" ? "الطلبات الحية والمطبخ" : "Live Orders & Ops"}</span>
-          </Link>
+          <BackToHome variant="sidebar" onClick={() => setSidebarOpen(false)} />
 
-          <Link
-            to="/staff/products"
-            onClick={() => setSidebarOpen(false)}
-            activeProps={{ className: "bg-accent text-accent-foreground shadow-sm" }}
-            inactiveProps={{
-              className: "text-muted-foreground hover:bg-background/80 hover:text-foreground",
-            }}
-            className="tap flex items-center gap-3 rounded-2xl px-3.5 py-2.5 transition-colors"
-          >
-            <Package className="size-4" />
-            <span>{lang === "ar" ? "إدارة المنتجات" : "Products Catalog"}</span>
-          </Link>
-
-          <Link
-            to="/staff/categories"
-            onClick={() => setSidebarOpen(false)}
-            activeProps={{ className: "bg-accent text-accent-foreground shadow-sm" }}
-            inactiveProps={{
-              className: "text-muted-foreground hover:bg-background/80 hover:text-foreground",
-            }}
-            className="tap flex items-center gap-3 rounded-2xl px-3.5 py-2.5 transition-colors"
-          >
-            <FolderTree className="size-4" />
-            <span>{lang === "ar" ? "أقسام المنيو" : "Categories"}</span>
-          </Link>
-
-          {p.canViewAuditLogs && (
+          <div className="mt-3 space-y-1 border-t border-border/50 pt-3">
             <Link
-              to="/staff/audit"
+              to="/admin"
               onClick={() => setSidebarOpen(false)}
               activeProps={{ className: "bg-accent text-accent-foreground shadow-sm" }}
               inactiveProps={{
@@ -164,14 +128,12 @@ function StaffShell() {
               }}
               className="tap flex items-center gap-3 rounded-2xl px-3.5 py-2.5 transition-colors"
             >
-              <FileText className="size-4" />
-              <span>{lang === "ar" ? "سجل العمليات (Audit)" : "Audit Log"}</span>
+              <ShoppingBag className="size-4" />
+              <span>{lang === "ar" ? "الطلبات الحية والمطبخ" : "Live Orders & Ops"}</span>
             </Link>
-          )}
 
-          {p.canManageStaff && (
             <Link
-              to="/staff/team"
+              to="/staff/products"
               onClick={() => setSidebarOpen(false)}
               activeProps={{ className: "bg-accent text-accent-foreground shadow-sm" }}
               inactiveProps={{
@@ -179,10 +141,53 @@ function StaffShell() {
               }}
               className="tap flex items-center gap-3 rounded-2xl px-3.5 py-2.5 transition-colors"
             >
-              <Users className="size-4" />
-              <span>{lang === "ar" ? "طاقم العمل والدعوات" : "Staff Team"}</span>
+              <Package className="size-4" />
+              <span>{lang === "ar" ? "إدارة المنتجات" : "Products Catalog"}</span>
             </Link>
-          )}
+
+            <Link
+              to="/staff/categories"
+              onClick={() => setSidebarOpen(false)}
+              activeProps={{ className: "bg-accent text-accent-foreground shadow-sm" }}
+              inactiveProps={{
+                className: "text-muted-foreground hover:bg-background/80 hover:text-foreground",
+              }}
+              className="tap flex items-center gap-3 rounded-2xl px-3.5 py-2.5 transition-colors"
+            >
+              <FolderTree className="size-4" />
+              <span>{lang === "ar" ? "أقسام المنيو" : "Categories"}</span>
+            </Link>
+
+            {p.canViewAuditLogs && (
+              <Link
+                to="/staff/audit"
+                onClick={() => setSidebarOpen(false)}
+                activeProps={{ className: "bg-accent text-accent-foreground shadow-sm" }}
+                inactiveProps={{
+                  className: "text-muted-foreground hover:bg-background/80 hover:text-foreground",
+                }}
+                className="tap flex items-center gap-3 rounded-2xl px-3.5 py-2.5 transition-colors"
+              >
+                <FileText className="size-4" />
+                <span>{lang === "ar" ? "سجل العمليات (Audit)" : "Audit Log"}</span>
+              </Link>
+            )}
+
+            {p.canManageStaff && (
+              <Link
+                to="/staff/team"
+                onClick={() => setSidebarOpen(false)}
+                activeProps={{ className: "bg-accent text-accent-foreground shadow-sm" }}
+                inactiveProps={{
+                  className: "text-muted-foreground hover:bg-background/80 hover:text-foreground",
+                }}
+                className="tap flex items-center gap-3 rounded-2xl px-3.5 py-2.5 transition-colors"
+              >
+                <Users className="size-4" />
+                <span>{lang === "ar" ? "طاقم العمل والدعوات" : "Staff Team"}</span>
+              </Link>
+            )}
+          </div>
         </nav>
 
         {/* Sidebar Footer User Info */}
@@ -223,6 +228,9 @@ function StaffShell() {
           >
             <Menu className="size-5" />
           </button>
+
+          {/* Always reachable, including when the sidebar is collapsed on desktop */}
+          <BackToHome variant="icon" className="hidden lg:flex" />
 
           <div className="ms-auto flex items-center gap-2.5">
             {/* Theme Toggle */}
