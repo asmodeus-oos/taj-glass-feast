@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Search, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ItemCard } from "@/components/ItemCard";
 import { useStorefront } from "@/components/storefront";
 import { useI18n } from "@/i18n";
+import { useModalA11y } from "@/hooks/use-modal-a11y";
 import { flattenItems } from "@/lib/menu";
 import type { Category } from "@/lib/types";
 
@@ -15,6 +16,10 @@ export function SearchOverlay({ menu }: { menu: Category[] | undefined }) {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [recent, setRecent] = useState<string[]>([]);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // Escape, scroll-lock, focus-in and the Tab focus trap (A11Y-2).
+  useModalA11y(searchOpen, () => setSearchOpen(false), { initialFocusRef: panelRef });
 
   useEffect(() => {
     try {
@@ -52,13 +57,15 @@ export function SearchOverlay({ menu }: { menu: Category[] | undefined }) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("search")}
           className="fixed inset-0 z-50 overflow-y-auto bg-background/85 backdrop-blur-2xl"
         >
-          <div className="mx-auto max-w-4xl space-y-6 p-4 pt-6">
+          <div ref={panelRef} className="mx-auto max-w-4xl space-y-6 p-4 pt-6 outline-none">
             <div className="glass-2 specular-glow flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl">
               <Search className="size-5 shrink-0 text-accent" />
               <input
-                autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onBlur={() => remember(query)}

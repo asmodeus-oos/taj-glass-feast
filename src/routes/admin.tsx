@@ -356,7 +356,7 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
       </header>
 
       {/* Main Container */}
-      <main className="mx-auto max-w-7xl p-4 sm:p-6 space-y-6">
+      <main id="main-content" className="mx-auto max-w-7xl p-4 sm:p-6 space-y-6">
         {/* Navigation Tabs */}
         <div className="flex flex-wrap gap-2 border-b border-border/60 pb-3">
           <button

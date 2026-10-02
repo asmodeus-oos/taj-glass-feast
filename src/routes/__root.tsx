@@ -11,6 +11,7 @@ import {
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 import { Toaster } from "../components/ui/sonner";
+import { SkipToContent } from "../components/SkipToContent";
 import {
   I18nProvider,
   getLangSnapshot,
@@ -151,7 +152,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <body dir={dir}>
         {children}
         <Scripts />
-      </body>
+      </body>{" "}
     </html>
   );
 }
@@ -164,6 +165,7 @@ function RootComponent() {
       <ThemeProvider>
         <I18nProvider>
           <CartProvider>
+            <SkipToContent />
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />
             <Toaster position="top-center" />

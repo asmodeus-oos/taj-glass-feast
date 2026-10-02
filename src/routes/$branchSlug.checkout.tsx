@@ -251,7 +251,10 @@ function CheckoutPage() {
 
   if (cart.lines.length === 0) {
     return (
-      <main className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-24 text-center">
+      <main
+        id="main-content"
+        className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-24 text-center"
+      >
         <div className="glass flex size-20 items-center justify-center rounded-full">
           <ShoppingBag className="size-8 text-accent" />
         </div>
@@ -411,7 +414,7 @@ function CheckoutPage() {
     "w-full rounded-2xl border border-border bg-background/60 px-4 py-3 text-sm font-medium outline-none transition-all focus:border-accent focus:ring-2 focus:ring-accent/30";
 
   return (
-    <main className="mx-auto max-w-5xl p-4 sm:p-6">
+    <main id="main-content" className="mx-auto max-w-5xl p-4 sm:p-6">
       <div className="flex items-center justify-between mb-5">
         <div>
           <h1 className="text-2xl sm:text-3xl font-black">{t("checkoutTitle")}</h1>

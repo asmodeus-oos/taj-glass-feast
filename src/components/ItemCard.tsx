@@ -256,6 +256,7 @@ function ItemCardImpl({ item, index = 0, onSelect, reveal = true }: ItemCardProp
             type="button"
             onClick={handleFavoriteClick}
             aria-label={favorite ? "Remove favorite" : "Add favorite"}
+            aria-pressed={favorite}
             className="glass-2 specular-glow absolute top-3 end-3 z-10 flex size-9 items-center justify-center rounded-full border border-white/60 dark:border-white/20 bg-background/60 dark:bg-card/60 shadow-md backdrop-blur-xl transition-all duration-200 hover:scale-115 active:scale-90"
           >
             <motion.div

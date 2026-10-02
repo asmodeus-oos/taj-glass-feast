@@ -48,7 +48,7 @@ function StaffLoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center p-4">
+    <main id="main-content" className="relative flex min-h-dvh items-center justify-center p-4">
       {/* Background ambient blooms */}
       <div
         className="pointer-events-none absolute -top-40 start-1/2 size-96 -translate-x-1/2 rounded-full bg-accent/20 blur-3xl rtl:translate-x-1/2"
@@ -170,6 +170,6 @@ function StaffLoginPage() {
           </p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

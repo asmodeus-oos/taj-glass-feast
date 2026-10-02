@@ -116,9 +116,7 @@ console.log(`file            : ${path}`);
 console.log(`lines           : ${src.split("\n").length}`);
 console.log(`dollar blocks   : ${dollarOpens}`);
 console.log(`do blocks       : ${(src.match(/\bDO\s+\$\$/gi) || []).length}`);
-console.log(
-  `statements (;)  : ${src.split("\n").filter((l) => l.trim().endsWith(";")).length}`,
-);
+console.log(`statements (;)  : ${src.split("\n").filter((l) => l.trim().endsWith(";")).length}`);
 
 if (errors.length === 0) {
   console.log("\nOK - no unterminated string / comment / dollar-quote blocks.");

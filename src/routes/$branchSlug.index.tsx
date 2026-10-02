@@ -249,7 +249,7 @@ function BranchHome() {
 
   if (branch.isLoading) {
     return (
-      <main className="mx-auto max-w-6xl space-y-6 p-4">
+      <main id="main-content" className="mx-auto max-w-6xl space-y-6 p-4">
         <HeroSkeleton />
         <CardGridSkeleton />
       </main>
@@ -259,7 +259,7 @@ function BranchHome() {
   const b = branch.data;
 
   return (
-    <main className="mx-auto max-w-6xl p-4 pb-32">
+    <main id="main-content" className="mx-auto max-w-6xl p-4 pb-32">
       {/* Hero Section with Liquid Glass Specular Overlays */}
       <section className="relative overflow-hidden rounded-3xl border border-white/20 shadow-2xl dark:border-white/10">
         <img

@@ -118,7 +118,10 @@ function CartPage() {
 
   if (cart.lines.length === 0) {
     return (
-      <main className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-24 text-center">
+      <main
+        id="main-content"
+        className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-24 text-center"
+      >
         <div className="glass flex size-20 items-center justify-center rounded-full">
           <ShoppingBag className="size-8 text-accent" />
         </div>
@@ -136,7 +139,7 @@ function CartPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl space-y-4 p-4">
+    <main id="main-content" className="mx-auto max-w-3xl space-y-4 p-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-black">{t("cart")}</h1>
         <span className="text-xs font-bold text-muted-foreground">
