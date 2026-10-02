@@ -16,7 +16,8 @@
     "test:watch": "vitest",
     "contrast": "node scripts/check-contrast.mjs",
     "lint:sql": "node scripts/lint-sql.mjs supabase/FULL_DATABASE_FORCE.sql",
-    "verify": "npm run typecheck && npm run lint && npm run test && npm run contrast && npm run lint:sql"
+    "verify": "npm run typecheck && npm run lint && npm run test && npm run contrast && npm run lint:sql",
+    "check:card-layout": "node scripts/check-card-layout.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1"
@@ -82,6 +83,7 @@
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
     "nitro": "3.0.260603-beta",
+    "playwright": "^1.63.0",
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",

@@ -168,6 +168,7 @@ function ItemCardImpl({ item, index = 0, onSelect, reveal = true }: ItemCardProp
           }
         : {})}
       className={cn(
+        "@container",
         "glass-2 specular-glow group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-3xl border border-white/50 dark:border-white/15 bg-card/65 dark:bg-card/45 backdrop-blur-2xl shadow-[0_10px_30px_rgba(0,0,0,0.06),inset_0_1px_1.5px_rgba(255,255,255,0.7)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.45),inset_0_1px_1.5px_rgba(255,255,255,0.12)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_22px_45px_rgba(232,89,42,0.18)] hover:border-accent/50 text-start",
         !isAvailable && "opacity-80",
       )}
@@ -374,20 +375,32 @@ function ItemCardImpl({ item, index = 0, onSelect, reveal = true }: ItemCardProp
         </div>
       </div>
 
-      {/* Bottom Section: Price & Interactive Stepper / Add Action */}
-      <div className="relative z-[2] px-3.5 pb-3.5 sm:px-4 sm:pb-4 pt-1 mt-auto">
-        <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-2.5">
+      {/*
+        Bottom Section: Price & CTA.
+
+        The card is a container query context because the same component renders
+        in the fixed-width "Most ordered today" rail (~224-240px) AND in the
+        responsive category grid. A viewport breakpoint cannot express that: the
+        rail card is narrow on a wide screen while a grid card on the same
+        viewport can be much narrower still. Viewport media queries previously
+        drove this row, which is why the price and the button collided in the
+        rail.
+
+        Narrow cards stack price over CTA; from 17rem up they sit side by side.
+      */}
+      <div className="relative z-[2] mt-auto px-3.5 pb-3.5 pt-1 sm:px-4 sm:pb-4">
+        <div className="flex flex-col items-stretch gap-2 border-t border-border/50 pt-2.5 @[17rem]:flex-row @[17rem]:items-center @[17rem]:justify-between @[17rem]:gap-3">
           {/* Price Container (clicks fall through to the card overlay) */}
-          <div className="pointer-events-none flex flex-col min-w-0 shrink">
-            <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground truncate">
+          <div className="pointer-events-none flex min-w-0 flex-col">
+            <span className="truncate text-[10px] font-black uppercase tracking-wider text-muted-foreground">
               {lang === "ar" ? "السعر" : "Price"}
             </span>
-            <div className="flex items-baseline gap-1 mt-0.5 flex-wrap">
-              <span className="num text-base sm:text-lg font-black text-accent tracking-tight whitespace-nowrap">
+            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+              <span className="num text-[15px] font-black leading-tight tracking-tight text-accent @[17rem]:text-lg">
                 {itemPriceLabel(item, lang)}
               </span>
               {item.compare_at_price && item.compare_at_price > item.base_price ? (
-                <span className="num text-[11px] text-muted-foreground line-through whitespace-nowrap">
+                <span className="num text-[11px] text-muted-foreground line-through">
                   {formatPrice(item.compare_at_price, lang)}
                 </span>
               ) : null}
@@ -396,10 +409,13 @@ function ItemCardImpl({ item, index = 0, onSelect, reveal = true }: ItemCardProp
 
           {/* Fast Action CTA - Strictly One Mutually Exclusive Action */}
           {isAvailable ? (
-            <div className="flex shrink-0 items-center" onClick={(e) => e.stopPropagation()}>
+            <div
+              className="flex shrink-0 items-center @[17rem]:ms-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
               {totalInCart > 0 ? (
                 /* Stepper when item is in cart */
-                <div className="flex items-center gap-1 rounded-full border border-accent/40 bg-accent/15 px-1 py-0.5 shadow-sm backdrop-blur-md">
+                <div className="flex w-full items-center justify-between gap-1 rounded-full border border-accent/40 bg-accent/15 px-1 py-0.5 shadow-sm backdrop-blur-md @[17rem]:w-auto @[17rem]:justify-center">
                   <button
                     type="button"
                     aria-label="Decrease"
@@ -408,7 +424,7 @@ function ItemCardImpl({ item, index = 0, onSelect, reveal = true }: ItemCardProp
                   >
                     <Minus className="size-3.5" />
                   </button>
-                  <span className="num w-6 text-center text-xs font-black text-foreground">
+                  <span className="num w-6 text-center text-xs font-black text-foreground @[17rem]:w-7">
                     {totalInCart}
                   </span>
                   <button
@@ -430,7 +446,7 @@ function ItemCardImpl({ item, index = 0, onSelect, reveal = true }: ItemCardProp
                   }}
                   title={t("customize")}
                   aria-label={t("customize")}
-                  className="tap flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent/15 px-3 py-1.5 text-xs font-black text-accent hover:bg-accent hover:text-accent-foreground dark:bg-accent/20 dark:hover:bg-accent transition-all duration-200 active:scale-95 shadow-xs whitespace-nowrap"
+                  className="tap flex w-full items-center justify-center gap-1.5 rounded-full border border-accent/35 bg-accent/15 px-3 py-1.5 text-xs font-black text-accent hover:bg-accent hover:text-accent-foreground dark:bg-accent/20 dark:hover:bg-accent transition-all duration-200 active:scale-95 shadow-xs whitespace-nowrap @[17rem]:w-auto"
                 >
                   <SlidersHorizontal className="size-3.5 shrink-0" />
                   <span>{t("customize")}</span>
@@ -442,7 +458,7 @@ function ItemCardImpl({ item, index = 0, onSelect, reveal = true }: ItemCardProp
                   onClick={handleDirectAdd}
                   title={t("add")}
                   aria-label={t("add")}
-                  className="tap flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-black text-accent-foreground shadow-md hover:scale-105 hover:shadow-[0_4px_16px_rgba(232,89,42,0.35)] active:scale-95 transition-all duration-200 whitespace-nowrap"
+                  className="tap flex w-full items-center justify-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-black text-accent-foreground shadow-md hover:scale-105 hover:shadow-[0_4px_16px_rgba(232,89,42,0.35)] active:scale-95 transition-all duration-200 whitespace-nowrap @[17rem]:w-auto"
                 >
                   <Plus className="size-3.5 shrink-0" />
                   <span>{t("add")}</span>
@@ -450,7 +466,7 @@ function ItemCardImpl({ item, index = 0, onSelect, reveal = true }: ItemCardProp
               )}
             </div>
           ) : (
-            <span className="text-xs font-bold text-muted-foreground whitespace-nowrap">
+            <span className="text-xs font-bold text-muted-foreground @[17rem]:ms-auto @[17rem]:whitespace-nowrap">
               {t("unavailable")}
             </span>
           )}

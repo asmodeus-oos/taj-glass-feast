@@ -375,7 +375,15 @@ function BranchHome() {
               <h2 className="mb-3">{t("mostOrdered")}</h2>
               <ScrollRail className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-y-hidden px-4 py-1.5 md:mx-0 md:px-0">
                 {top.map((item, i) => (
-                  <div key={item.id} className="w-[min(64vw,15rem)] shrink-0 snap-start sm:w-56">
+                  <div
+                    key={item.id}
+                    // Fixed basis rather than a vw min(): 64vw let the card grow
+                    // with the viewport until it hit a hard 15rem cap, which
+                    // made the rail behave differently per device. 62vw keeps a
+                    // consistent ~1.6 cards visible on a phone while never
+                    // exceeding the grid card width.
+                    className="w-[62vw] max-w-56 shrink-0 snap-start"
+                  >
                     <ItemCard item={item} index={i} onSelect={openItem} reveal={false} />
                   </div>
                 ))}
