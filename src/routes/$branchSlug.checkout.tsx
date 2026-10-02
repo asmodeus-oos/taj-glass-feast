@@ -335,7 +335,6 @@ function CheckoutPage() {
       const res = await submitOrderFn({
         data: {
           branchSlug,
-          userId: currentUser?.id || undefined,
           orderType: cart.orderType,
           name: form.name,
           phone: form.phone,
