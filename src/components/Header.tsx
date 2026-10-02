@@ -16,7 +16,7 @@ export function Header({ title, showBack = false }: { title?: string; showBack?:
   const BackIcon = dir === "rtl" ? ArrowRight : ArrowLeft;
 
   return (
-    <header className="sticky top-0 z-50 px-3 pt-3 overflow-visible">
+    <header className="sticky top-0 z-50 overflow-visible px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
       <div className="glass-2 specular-glow relative mx-auto flex max-w-6xl items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 sm:py-2.5 transition-all duration-300 overflow-visible">
         {showBack ? (
           <Link
@@ -47,6 +47,27 @@ export function Header({ title, showBack = false }: { title?: string; showBack?:
             {title ?? t("brand")}
           </span>
         </Link>
+
+        <nav
+          aria-label={lang === "ar" ? "روابط المنيو" : "Menu links"}
+          className="hidden items-center gap-1 lg:flex"
+        >
+          <Link
+            to="/$branchSlug"
+            params={{ branchSlug }}
+            hash="menu"
+            className="tap inline-flex items-center rounded-full px-3 text-xs font-bold text-muted-foreground transition-colors hover:bg-foreground/6 hover:text-foreground"
+          >
+            {lang === "ar" ? "المنيو" : "Menu"}
+          </Link>
+          <Link
+            to="/$branchSlug/account"
+            params={{ branchSlug }}
+            className="tap inline-flex items-center rounded-full px-3 text-xs font-bold text-muted-foreground transition-colors hover:bg-foreground/6 hover:text-foreground"
+          >
+            {lang === "ar" ? "طلباتي" : "My orders"}
+          </Link>
+        </nav>
 
         {/* Search Trigger */}
         <button

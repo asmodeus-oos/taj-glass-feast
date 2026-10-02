@@ -309,7 +309,7 @@ function StaffProductsPage() {
   const totalPages = Math.ceil(totalCount / pageSize);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-20 lg:pb-0">
       {/* Top Bar: Title, Trash toggle, Add Product button */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -1147,6 +1147,20 @@ function StaffProductsPage() {
               {lang === "ar" ? "التالي" : "Next"}
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Keep the primary catalog action reachable above the browser chrome on phones. */}
+      {p?.canManageProducts && !isTrashView && (
+        <div className="bottom-nav-safe fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-background/90 p-3 backdrop-blur-xl lg:hidden">
+          <button
+            type="button"
+            onClick={handleOpenAdd}
+            className="tap mx-auto flex w-full max-w-md items-center justify-center gap-2 rounded-2xl bg-accent px-4 py-3 text-sm font-black text-accent-foreground shadow-lg"
+          >
+            <Plus className="size-4" />
+            <span>{lang === "ar" ? "إضافة منتج جديد" : "Add product"}</span>
+          </button>
         </div>
       )}
 

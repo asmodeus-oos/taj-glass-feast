@@ -102,7 +102,7 @@ function ItemCardImpl({ item, index = 0, onSelect, reveal = true }: ItemCardProp
           }
         : {})}
       className={cn(
-        "@container",
+        "cq-card card-cq-compact interactive-lift",
         "glass-2 specular-glow group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-3xl border border-white/50 dark:border-white/15 bg-card/65 dark:bg-card/45 backdrop-blur-2xl shadow-[0_10px_30px_rgba(0,0,0,0.06),inset_0_1px_1.5px_rgba(255,255,255,0.7)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.45),inset_0_1px_1.5px_rgba(255,255,255,0.12)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_22px_45px_rgba(232,89,42,0.18)] hover:border-accent/50 text-start",
         !isAvailable && "opacity-80",
       )}
@@ -132,6 +132,8 @@ function ItemCardImpl({ item, index = 0, onSelect, reveal = true }: ItemCardProp
               src={item.image_url}
               alt={pick(item, "name")}
               loading="lazy"
+              decoding="async"
+              sizes="(min-width: 1280px) 18rem, (min-width: 768px) 30vw, 50vw"
               width={800}
               height={600}
               onLoad={() => setImageLoaded(true)}
@@ -247,7 +249,7 @@ function ItemCardImpl({ item, index = 0, onSelect, reveal = true }: ItemCardProp
 
           {/* Dish Description */}
           {pick(item, "description") ? (
-            <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground min-h-[2.5rem]">
+            <p className="card-cq-description line-clamp-2 text-xs leading-relaxed text-muted-foreground min-h-[2.5rem]">
               {pick(item, "description")}
             </p>
           ) : (
@@ -256,7 +258,7 @@ function ItemCardImpl({ item, index = 0, onSelect, reveal = true }: ItemCardProp
 
           {/* Dietary Tags Chips (Halal, Keto, etc. if available) */}
           {item.dietary_tags && item.dietary_tags.length > 0 ? (
-            <div className="flex flex-wrap gap-1 pt-0.5">
+            <div className="card-cq-meta flex flex-wrap gap-1 pt-0.5">
               {item.dietary_tags.slice(0, 3).map((tag) => (
                 <span
                   key={tag}
