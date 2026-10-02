@@ -537,7 +537,7 @@ export type Database = {
           id: string
           idempotency_key: string | null
           notes: string | null
-          order_number: number
+          order_number: string
           order_type: string
           payment_method: string
           payment_reference: string | null
@@ -565,7 +565,7 @@ export type Database = {
           id?: string
           idempotency_key?: string | null
           notes?: string | null
-          order_number?: number
+          order_number?: string
           order_type: string
           payment_method?: string
           payment_reference?: string | null
@@ -593,7 +593,7 @@ export type Database = {
           id?: string
           idempotency_key?: string | null
           notes?: string | null
-          order_number?: number
+          order_number?: string
           order_type?: string
           payment_method?: string
           payment_reference?: string | null
@@ -940,6 +940,24 @@ export type Database = {
         }
         Relationships: []
       }
+      rate_limits: {
+        Row: {
+          count: number
+          key: string
+          window_start: string
+        }
+        Insert: {
+          count?: number
+          key: string
+          window_start?: string
+        }
+        Update: {
+          count?: number
+          key?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       staff_invites: {
         Row: {
           created_at: string
@@ -999,6 +1017,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_rate_limit: {
+        Args: { p_key: string; p_max: number; p_window_seconds: number }
+        Returns: boolean
+      }
+      get_user_role: { Args: { _user_id: string }; Returns: string }
       has_any_role: {
         Args: { _roles: string[]; _user_id: string }
         Returns: boolean
