@@ -14,10 +14,9 @@ import {
   Utensils,
   X,
 } from "lucide-react";
-import React, { useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { ProductWizard } from "@/components/staff/ProductWizard";
 import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
@@ -33,6 +32,14 @@ import {
   toggleProductAvailability,
 } from "@/lib/staff-products.functions";
 import { cn } from "@/lib/utils";
+
+/**
+ * The wizard is ~2000 lines and only needed once staff open the create/edit
+ * modal, so it is split out of the products-list chunk.
+ */
+const ProductWizard = lazy(() =>
+  import("@/components/staff/ProductWizard").then((m) => ({ default: m.ProductWizard })),
+);
 
 export const Route = createFileRoute("/staff/products")({
   head: () => ({
@@ -163,7 +170,6 @@ function StaffProductsPage() {
     try {
       await toggleProductAvailability({
         data: {
-          userId: activeUserId,
           productId,
           isAvailable: newVal,
         },
@@ -191,7 +197,7 @@ function StaffProductsPage() {
     if (!staffUser) return;
     try {
       await softDeleteProduct({
-        data: { userId: staffUser.id, productId },
+        data: { productId },
       });
       toast.success(lang === "ar" ? "تم أرشفة المنتج" : "Product archived to trash", {
         action: {
@@ -210,7 +216,7 @@ function StaffProductsPage() {
     if (!staffUser) return;
     try {
       await restoreProduct({
-        data: { userId: staffUser.id, productId },
+        data: { productId },
       });
       toast.success(lang === "ar" ? "تم استعادة المنتج" : "Product restored from trash");
       fetchProducts();
@@ -224,7 +230,7 @@ function StaffProductsPage() {
     if (!staffUser || !itemToDelete) return;
     try {
       await permanentDeleteProduct({
-        data: { userId: staffUser.id, productId: itemToDelete.id },
+        data: { productId: itemToDelete.id },
       });
       toast.success(lang === "ar" ? "تم حذف المنتج نهائياً" : "Product permanently deleted");
       setItemToDelete(null);
@@ -243,7 +249,6 @@ function StaffProductsPage() {
     try {
       await bulkUpdateProducts({
         data: {
-          userId: staffUser.id,
           productIds: selectedIds,
           action,
         },
@@ -1147,15 +1152,29 @@ function StaffProductsPage() {
 
       {/* Product Wizard Modal */}
       {wizardOpen && (
-        <ProductWizard
-          productId={editingProductId}
-          initialData={duplicateData}
-          onClose={() => setWizardOpen(false)}
-          onSaved={() => {
-            fetchProducts();
-            setWizardOpen(false);
-          }}
-        />
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+              <div
+                role="status"
+                aria-live="polite"
+                className="rounded-2xl bg-background/95 px-6 py-4 text-sm font-semibold"
+              >
+                {lang === "ar" ? "جارٍ التحميل…" : "Loading…"}
+              </div>
+            </div>
+          }
+        >
+          <ProductWizard
+            productId={editingProductId}
+            initialData={duplicateData}
+            onClose={() => setWizardOpen(false)}
+            onSaved={() => {
+              fetchProducts();
+              setWizardOpen(false);
+            }}
+          />
+        </Suspense>
       )}
 
       {/* Permanent Delete Confirmation Modal */}

@@ -17,13 +17,100 @@ import { bestsellers, branchQuery, menuQuery } from "@/lib/menu";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/$branchSlug/")({
-  head: ({ params }) => {
+  loader: async ({ context: { queryClient }, params }) => {
+    try {
+      const branch = await queryClient.ensureQueryData(branchQuery(params.branchSlug));
+      let menu;
+      if (branch?.id) {
+        menu = await queryClient.ensureQueryData(menuQuery(branch.id));
+      }
+      return { branch, menu };
+    } catch {
+      return { branch: null, menu: null };
+    }
+  },
+  head: ({ params, loaderData }) => {
     const isRasElBar = params.branchSlug === "ras-el-bar";
     const branchName = isRasElBar ? "Ras El Bar" : "New Damietta";
     const branchNameAr = isRasElBar ? "رأس البر" : "دمياط الجديدة";
+    const branch = loaderData?.branch as any;
+    const menu = loaderData?.menu as any;
 
     const title = `Taj Mahal ${branchName} — Grills, Shawarma & Pizza | مطعم تاج محل ${branchNameAr}`;
     const description = `Order online from Taj Mahal ${branchName}. Charcoal grills, tender shawarma, handcrafted Italian pizza, and savory fateer delivered fast in Damietta.`;
+
+    // Aggregate rating only from items that have a real rating.
+    const ratedItems = (menu ?? [])
+      .flatMap((c: any) => c.items ?? [])
+      .filter((i: any) => typeof i.rating === "number" && i.rating > 0)
+      .slice(0, 20);
+    const aggregate =
+      ratedItems.length > 0
+        ? {
+            "@type": "AggregateRating",
+            ratingValue:
+              Math.round(
+                (ratedItems.reduce((s: number, i: any) => s + i.rating, 0) / ratedItems.length) *
+                  10,
+              ) / 10,
+            reviewCount: ratedItems.reduce((s: number, i: any) => s + (i.review_count || 0), 0),
+          }
+        : undefined;
+
+    const restaurant = {
+      "@context": "https://schema.org",
+      "@type": "Restaurant",
+      "@id": `https://taj-glass-feast.lovable.app/${params.branchSlug}#restaurant`,
+      name: branch ? `${branch.name_en} / ${branch.name_ar}` : `Taj Mahal — ${branchName}`,
+      alternateName: `تاج محل — ${branchNameAr}`,
+      url: `https://taj-glass-feast.lovable.app/${params.branchSlug}`,
+      image: [branch?.cover_url || "/food/cover.jpg", branch?.logo_url || "/food/logo.png"].filter(
+        Boolean,
+      ),
+      logo: branch?.logo_url || "/food/logo.png",
+      servesCuisine: ["Egyptian", "Grills", "Shawarma", "Pizza", "Fateer"],
+      priceRange: "EGP 25–270",
+      hasMenu: `https://taj-glass-feast.lovable.app/${params.branchSlug}`,
+      acceptsReservations: false,
+      telephone: branch?.phone || "+201000000000",
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: branch?.address_en || "Central Area, New Damietta",
+        addressLocality: branchName,
+        addressRegion: "Damietta Governorate",
+        addressCountry: "EG",
+      },
+      ...(aggregate ? { aggregateRating: aggregate } : {}),
+      potentialAction: {
+        "@type": "OrderAction",
+        target: {
+          "@type": "EntryPoint",
+          urlTemplate: `https://taj-glass-feast.lovable.app/${params.branchSlug}`,
+          inLanguage: ["ar", "en"],
+        },
+        deliveryMethod: ["http://purl.org/goodrelations/v1#DeliveryModeOwnFleet"],
+      },
+    };
+
+    const menuSchema = {
+      "@context": "https://schema.org",
+      "@type": "Menu",
+      name: branch ? `${branch.name_en} Menu` : "Taj Mahal Menu",
+      hasMenuSection: (menu ?? []).map((c: any) => ({
+        "@type": "MenuSection",
+        name: c.name_en,
+        hasMenuItem: (c.items ?? []).slice(0, 10).map((i: any) => ({
+          "@type": "MenuItem",
+          name: i.name_en,
+          description: i.description_en || undefined,
+          offers: {
+            "@type": "Offer",
+            price: (i.base_price / 100).toFixed(2),
+            priceCurrency: "EGP",
+          },
+        })),
+      })),
+    };
 
     return {
       meta: [
@@ -31,36 +118,41 @@ export const Route = createFileRoute("/$branchSlug/")({
         { name: "description", content: description },
         { property: "og:title", content: title },
         { property: "og:description", content: description },
-        { property: "og:type", content: "restaurant.restaurant" },
+        { property: "og:type", content: "restaurant" },
         { property: "og:url", content: `https://taj-glass-feast.lovable.app/${params.branchSlug}` },
+        { property: "og:image", content: branch?.cover_url || "/food/cover.jpg" },
+        { property: "og:locale", content: "ar_EG" },
+        { property: "og:locale:alternate", content: "en_US" },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: title },
-        { name: "twitter:description", content: description },
+        { name: "twitter:image", content: branch?.cover_url || "/food/cover.jpg" },
       ],
       links: [
         { rel: "canonical", href: `https://taj-glass-feast.lovable.app/${params.branchSlug}` },
       ],
       scripts: [
+        { type: "application/ld+json", id: "ld-restaurant", children: JSON.stringify(restaurant) },
+        { type: "application/ld+json", id: "ld-menu", children: JSON.stringify(menuSchema) },
         {
           type: "application/ld+json",
+          id: "ld-breadcrumbs",
           children: JSON.stringify({
             "@context": "https://schema.org",
-            "@type": "Restaurant",
-            name: `Taj Mahal — ${branchName}`,
-            alternateName: `تاج محل — ${branchNameAr}`,
-            url: `https://taj-glass-feast.lovable.app/${params.branchSlug}`,
-            image: "https://taj-glass-feast.lovable.app/food/cover.jpg",
-            logo: "https://taj-glass-feast.lovable.app/food/logo.png",
-            servesCuisine: ["Egyptian", "Grills", "Shawarma", "Pizza", "Fateer"],
-            priceRange: "EGP 25–270",
-            hasMenu: `https://taj-glass-feast.lovable.app/${params.branchSlug}`,
-            acceptsReservations: false,
-            address: {
-              "@type": "PostalAddress",
-              addressLocality: branchName,
-              addressRegion: "Damietta",
-              addressCountry: "EG",
-            },
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              {
+                "@type": "ListItem",
+                position: 1,
+                name: "Home",
+                item: "https://taj-glass-feast.lovable.app/",
+              },
+              {
+                "@type": "ListItem",
+                position: 2,
+                name: branch ? branch.name_en : branchName,
+                item: `https://taj-glass-feast.lovable.app/${params.branchSlug}`,
+              },
+            ],
           }),
         },
       ],
@@ -157,7 +249,7 @@ function BranchHome() {
 
   if (branch.isLoading) {
     return (
-      <main className="mx-auto max-w-6xl space-y-6 p-4">
+      <main id="main-content" className="mx-auto max-w-6xl space-y-6 p-4">
         <HeroSkeleton />
         <CardGridSkeleton />
       </main>
@@ -167,82 +259,7 @@ function BranchHome() {
   const b = branch.data;
 
   return (
-    <main className="mx-auto max-w-6xl p-4 pb-32">
-      {/* Schema.org Restaurant Structured Data for Google Rich Results */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Restaurant",
-            "@id": `https://taj-glass-feast.lovable.app/${branchSlug}#restaurant`,
-            name: b ? `${b.name_en} / ${b.name_ar}` : "Taj Mahal Restaurant",
-            description:
-              lang === "ar"
-                ? "مطعم تاج محل — أشهى المشويات على الفحم، الشاورما، الفطائر والبيتزا الإيطالية الطازجة في دمياط الجديدة"
-                : "Taj Mahal Restaurant — Authentic charcoal grills, shawarma, handcrafted pizza, and fresh fateer in New Damietta.",
-            image: [b?.cover_url || "/food/cover.jpg", b?.logo_url || "/food/logo.png"].filter(
-              Boolean,
-            ),
-            url: `https://taj-glass-feast.lovable.app/${branchSlug}`,
-            telephone: b?.phone || "+201000000000",
-            priceRange: "$$",
-            servesCuisine: [
-              "Egyptian",
-              "Middle Eastern",
-              "Charcoal Grills",
-              "Shawarma",
-              "Pizza",
-              "Fateer",
-              "Halal",
-            ],
-            address: {
-              "@type": "PostalAddress",
-              streetAddress: b?.address_en || "Central Area, New Damietta",
-              addressLocality: "New Damietta",
-              addressRegion: "Damietta Governorate",
-              addressCountry: "EG",
-            },
-            geo: {
-              "@type": "GeoCoordinates",
-              latitude: b?.lat || 31.4395,
-              longitude: b?.lng || 31.6744,
-            },
-            openingHoursSpecification: [
-              {
-                "@type": "OpeningHoursSpecification",
-                dayOfWeek: [
-                  "Monday",
-                  "Tuesday",
-                  "Wednesday",
-                  "Thursday",
-                  "Friday",
-                  "Saturday",
-                  "Sunday",
-                ],
-                opens: "11:00",
-                closes: "02:00",
-              },
-            ],
-            menu: `https://taj-glass-feast.lovable.app/${branchSlug}`,
-            acceptsReservations: "True",
-            potentialAction: {
-              "@type": "OrderAction",
-              target: {
-                "@type": "EntryPoint",
-                urlTemplate: `https://taj-glass-feast.lovable.app/${branchSlug}`,
-                inLanguage: ["ar", "en"],
-                actionPlatform: [
-                  "http://schema.org/DesktopWebPlatform",
-                  "http://schema.org/MobileWebPlatform",
-                ],
-              },
-              deliveryMethod: ["http://purl.org/goodrelations/v1#DeliveryModeOwnFleet"],
-            },
-          }),
-        }}
-      />
-
+    <main id="main-content" className="mx-auto max-w-6xl p-4 pb-32">
       {/* Hero Section with Liquid Glass Specular Overlays */}
       <section className="relative overflow-hidden rounded-3xl border border-white/20 shadow-2xl dark:border-white/10">
         <img
@@ -252,6 +269,9 @@ function BranchHome() {
           }
           width={1600}
           height={900}
+          // The hero cover is the LCP element on every storefront page.
+          fetchPriority="high"
+          decoding="async"
           className="h-[40vh] min-h-60 w-full object-cover transition-transform duration-700 ease-out hover:scale-102"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
@@ -355,7 +375,15 @@ function BranchHome() {
               <h2 className="mb-3">{t("mostOrdered")}</h2>
               <ScrollRail className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-y-hidden px-4 py-1.5 md:mx-0 md:px-0">
                 {top.map((item, i) => (
-                  <div key={item.id} className="w-[min(64vw,15rem)] shrink-0 snap-start sm:w-56">
+                  <div
+                    key={item.id}
+                    // Fixed basis rather than a vw min(): 64vw let the card grow
+                    // with the viewport until it hit a hard 15rem cap, which
+                    // made the rail behave differently per device. 62vw keeps a
+                    // consistent ~1.6 cards visible on a phone while never
+                    // exceeding the grid card width.
+                    className="w-[62vw] max-w-56 shrink-0 snap-start"
+                  >
                     <ItemCard item={item} index={i} onSelect={openItem} reveal={false} />
                   </div>
                 ))}

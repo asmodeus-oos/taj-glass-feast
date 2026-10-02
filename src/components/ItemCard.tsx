@@ -1,22 +1,20 @@
 import { motion } from "framer-motion";
 import {
-  Clock,
   Eye,
   Flame,
   Heart,
   Leaf,
-  Minus,
   Plus,
   SlidersHorizontal,
   Sparkles,
   Star,
   Utensils,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useI18n } from "@/i18n";
-import { configuredUnitPrice, useCart } from "@/lib/cart";
+import { useCart } from "@/lib/cart";
 import { formatPrice, itemPriceLabel } from "@/lib/format";
 import type { Item } from "@/lib/types";
 import { useWishlist } from "@/lib/wishlist";
@@ -24,17 +22,14 @@ import { cn } from "@/lib/utils";
 
 const BADGES = ["bestseller", "spicy", "new", "vegetarian"] as const;
 
-export function ItemCard({
-  item,
-  index = 0,
-  onSelect,
-  reveal = true,
-}: {
+type ItemCardProps = {
   item: Item;
   index?: number;
   onSelect: (item: Item) => void;
   reveal?: boolean;
-}) {
+};
+
+function ItemCardImpl({ item, index = 0, onSelect, reveal = true }: ItemCardProps) {
   const { t, pick, lang } = useI18n();
   const cart = useCart();
   const { isFavorite, toggleFavorite } = useWishlist();
@@ -78,83 +73,19 @@ export function ItemCard({
     }
   };
 
-  const handleDirectAdd = (e: React.MouseEvent) => {
+  // Opens the detail popup, which owns quantity selection. The card no longer
+  // carries a stepper: at rail-card widths there was no room for price, a
+  // stepper and the CTA together, and editing a quantity from two different
+  // places made it ambiguous which number applied.
+  const openItem = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!isAvailable) return;
-
-    // Pick default variant if any
-    const defaultVariant =
-      item.item_variants?.find((v) => v.is_default)?.id ?? item.item_variants?.[0]?.id ?? null;
-    const variantObj = item.item_variants?.find((v) => v.id === defaultVariant) ?? null;
-
-    // Pick default options for required groups
-    const defaultOptionIds: string[] = [];
-    const defaultOptionLabelsAr: string[] = [];
-    const defaultOptionLabelsEn: string[] = [];
-
-    let cannotAutoAdd = false;
-    for (const group of item.option_groups ?? []) {
-      if (group.is_required) {
-        const defOption = group.options?.find((o: any) => o.is_default) ?? group.options?.[0];
-        if (!defOption) {
-          cannotAutoAdd = true;
-          break;
-        }
-        defaultOptionIds.push(defOption.id);
-        defaultOptionLabelsAr.push(defOption.name_ar);
-        defaultOptionLabelsEn.push(defOption.name_en);
-      }
-    }
-
-    if (cannotAutoAdd) {
-      onSelect(item);
-      return;
-    }
-
-    const unitPrice = configuredUnitPrice(item, defaultVariant, defaultOptionIds);
-
-    cart.addLine({
-      itemId: item.id,
-      name_ar: item.name_ar,
-      name_en: item.name_en,
-      image_url: item.image_url,
-      unitPrice,
-      quantity: 1,
-      variantId: defaultVariant,
-      variantLabelAr: variantObj?.name_ar ?? null,
-      variantLabelEn: variantObj?.name_en ?? null,
-      optionIds: defaultOptionIds,
-      optionLabelsAr: defaultOptionLabelsAr,
-      optionLabelsEn: defaultOptionLabelsEn,
-      notes: "",
-    });
-    toast.success(t("addedToCart"));
+    onSelect(item);
   };
 
-  const handleIncrement = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (cartLines[0]) {
-      cart.updateLine(cartLines[0].lineId, { quantity: cartLines[0].quantity + 1 });
-    } else {
-      handleDirectAdd(e);
-    }
-  };
-
-  const handleDecrement = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!cartLines[0]) return;
-    if (cartLines[0].quantity > 1) {
-      cart.updateLine(cartLines[0].lineId, { quantity: cartLines[0].quantity - 1 });
-    } else {
-      cart.removeLine(cartLines[0].lineId);
-    }
-  };
-
-  // Only real data is shown — never fabricate ratings, review counts or prep times.
+  // Only real data is shown — never fabricate ratings or review counts.
   const displayRating = typeof item.rating === "number" && item.rating > 0 ? item.rating : null;
   const reviewCount =
     typeof item.review_count === "number" && item.review_count > 0 ? item.review_count : null;
-  const displayPrepTime = item.prep_time_min ?? null;
 
   return (
     <motion.div
@@ -171,6 +102,7 @@ export function ItemCard({
           }
         : {})}
       className={cn(
+        "@container",
         "glass-2 specular-glow group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-3xl border border-white/50 dark:border-white/15 bg-card/65 dark:bg-card/45 backdrop-blur-2xl shadow-[0_10px_30px_rgba(0,0,0,0.06),inset_0_1px_1.5px_rgba(255,255,255,0.7)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.45),inset_0_1px_1.5px_rgba(255,255,255,0.12)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_22px_45px_rgba(232,89,42,0.18)] hover:border-accent/50 text-start",
         !isAvailable && "opacity-80",
       )}
@@ -259,6 +191,7 @@ export function ItemCard({
             type="button"
             onClick={handleFavoriteClick}
             aria-label={favorite ? "Remove favorite" : "Add favorite"}
+            aria-pressed={favorite}
             className="glass-2 specular-glow absolute top-3 end-3 z-10 flex size-9 items-center justify-center rounded-full border border-white/60 dark:border-white/20 bg-background/60 dark:bg-card/60 shadow-md backdrop-blur-xl transition-all duration-200 hover:scale-115 active:scale-90"
           >
             <motion.div
@@ -301,50 +234,11 @@ export function ItemCard({
 
         {/* Card Content Details */}
         <div className="pointer-events-none relative z-[2] p-4 space-y-2">
-          {/* Micro-Details Pill Bar */}
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-muted-foreground">
-            {/* Rating — only shown when real review data exists */}
-            {displayRating != null ? (
-              <span className="flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-amber-700 dark:text-amber-400">
-                <Star className="size-3 fill-amber-500 text-amber-500" />
-                <span className="num font-black">{displayRating.toFixed(1)}</span>
-                {reviewCount != null ? (
-                  <span className="text-[10px] text-muted-foreground/80">({reviewCount})</span>
-                ) : null}
-              </span>
-            ) : null}
-
-            {/* Prep Time */}
-            {displayPrepTime != null ? (
-              <span className="flex items-center gap-1">
-                <Clock className="size-3 text-accent" />
-                <span className="num">
-                  {displayPrepTime} {lang === "ar" ? "د" : "min"}
-                </span>
-              </span>
-            ) : null}
-
-            {/* Calories / Nutrition */}
-            {item.calories ? (
-              <span className="flex items-center gap-1">
-                <span>•</span>
-                <span className="num">
-                  {item.calories} {lang === "ar" ? "سعرة" : "kcal"}
-                </span>
-              </span>
-            ) : null}
-
-            {/* Spice Level */}
-            {item.spice_level && item.spice_level > 0 ? (
-              <span
-                className="flex items-center gap-0.5 text-xs"
-                title={`Spice level: ${item.spice_level}/3`}
-              >
-                <span>•</span>
-                <span>{"🌶️".repeat(item.spice_level)}</span>
-              </span>
-            ) : null}
-          </div>
+          {/*
+            Prep time was removed from the card: it pushed the dish name down and
+            every other row of metadata now lives on the price row below, so a
+            one-item bar above the title was mostly empty space.
+          */}
 
           {/* Dish Title */}
           <h3 className="text-base sm:text-lg font-black tracking-tight text-foreground transition-colors group-hover:text-accent line-clamp-1 leading-snug">
@@ -376,54 +270,113 @@ export function ItemCard({
         </div>
       </div>
 
-      {/* Bottom Section: Price & Interactive Stepper / Add Action */}
-      <div className="relative z-[2] px-3.5 pb-3.5 sm:px-4 sm:pb-4 pt-1 mt-auto">
-        <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-2.5">
-          {/* Price Container (clicks fall through to the card overlay) */}
-          <div className="pointer-events-none flex flex-col min-w-0 shrink">
-            <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground truncate">
-              {lang === "ar" ? "السعر" : "Price"}
+      {/*
+        Bottom Section: Price & CTA.
+
+        The card is a container query context because the same component renders
+        in the fixed-width "Most ordered today" rail (~224-240px) AND in the
+        responsive category grid. A viewport breakpoint cannot express that: the
+        rail card is narrow on a wide screen while a grid card on the same
+        viewport can be much narrower still. Viewport media queries previously
+        drove this row, which is why the price and the button collided in the
+        rail.
+
+        The CTA sits on its own row so it never competes with the price for
+        horizontal space.
+      */}
+      <div className="relative z-[2] mt-auto px-3.5 pb-3.5 pt-1 sm:px-4 sm:pb-4">
+        {/*
+          Price row.
+
+          Price, rating, calories and spice all share ONE line now. Previously the
+          price and the chips were a flex row that stacked below 17rem of card
+          width, which split the price away from its metadata on exactly the
+          narrow cards where horizontal space was already the constraint.
+
+          The price is the only element allowed to shrink; every chip is
+          shrink-0, so the metadata can never be squeezed or clipped, and the
+          price truncates instead. The unit captions ("Price", "kcal") are the
+          first thing dropped on the narrowest cards.
+        */}
+        <div className="flex items-center gap-2 border-t border-border/50 pt-2.5">
+          <div className="pointer-events-none flex min-w-0 shrink items-baseline gap-1.5">
+            <span className="num truncate text-[15px] font-black leading-tight tracking-tight text-accent @[17rem]:text-lg">
+              {itemPriceLabel(item, lang)}
             </span>
-            <div className="flex items-baseline gap-1 mt-0.5 flex-wrap">
-              <span className="num text-base sm:text-lg font-black text-accent tracking-tight whitespace-nowrap">
-                {itemPriceLabel(item, lang)}
+            {item.compare_at_price && item.compare_at_price > item.base_price ? (
+              <span className="num shrink-0 text-[11px] text-muted-foreground line-through">
+                {formatPrice(item.compare_at_price, lang)}
               </span>
-              {item.compare_at_price && item.compare_at_price > item.base_price ? (
-                <span className="num text-[11px] text-muted-foreground line-through whitespace-nowrap">
-                  {formatPrice(item.compare_at_price, lang)}
-                </span>
-              ) : null}
-            </div>
+            ) : null}
           </div>
 
-          {/* Fast Action CTA - Strictly One Mutually Exclusive Action */}
-          {isAvailable ? (
-            <div className="flex shrink-0 items-center" onClick={(e) => e.stopPropagation()}>
-              {totalInCart > 0 ? (
-                /* Stepper when item is in cart */
-                <div className="flex items-center gap-1 rounded-full border border-accent/40 bg-accent/15 px-1 py-0.5 shadow-sm backdrop-blur-md">
-                  <button
-                    type="button"
-                    aria-label="Decrease"
-                    onClick={handleDecrement}
-                    className="tap flex size-7 items-center justify-center rounded-full hover:bg-accent/25 text-accent transition-colors active:scale-90"
-                  >
-                    <Minus className="size-3.5" />
-                  </button>
-                  <span className="num w-6 text-center text-xs font-black text-foreground">
-                    {totalInCart}
+          <div className="ms-auto flex min-w-0 shrink items-center gap-1.5">
+            {/*
+              Only real data is rendered. With no reviews yet the rating chip is
+              omitted rather than showing a placeholder score.
+            */}
+            {displayRating != null ? (
+              <span
+                className="flex shrink-0 items-center gap-1 rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-1 text-[11px] leading-none"
+                title={
+                  reviewCount != null
+                    ? `${displayRating.toFixed(1)} / 5 · ${reviewCount}`
+                    : `${displayRating.toFixed(1)} / 5`
+                }
+              >
+                <Star className="size-3 shrink-0 fill-amber-500 text-amber-500" />
+                <span className="num font-black text-amber-700 dark:text-amber-400">
+                  {displayRating.toFixed(1)}
+                </span>
+                {reviewCount != null ? (
+                  <span className="num hidden text-[10px] font-bold text-muted-foreground @[15rem]:inline">
+                    ({reviewCount})
                   </span>
-                  <button
-                    type="button"
-                    aria-label="Increase"
-                    onClick={handleIncrement}
-                    className="tap flex size-7 items-center justify-center rounded-full hover:bg-accent/25 text-accent transition-colors active:scale-90"
-                  >
-                    <Plus className="size-3.5" />
-                  </button>
-                </div>
-              ) : hasManyOptions ? (
-                /* Customize Button (ONLY button shown when product has multiple options or variants) */
+                ) : null}
+              </span>
+            ) : null}
+
+            {item.calories ? (
+              <span
+                className="flex shrink-0 items-center gap-1 rounded-full border border-border/60 bg-muted/25 px-2 py-1 text-[11px] leading-none text-muted-foreground"
+                title={lang === "ar" ? "السعرات الحرارية" : "Calories"}
+              >
+                <Flame className="size-3 shrink-0 text-accent" />
+                <span className="num font-black text-foreground">{item.calories}</span>
+                <span className="hidden text-[10px] font-bold @[15rem]:inline">
+                  {lang === "ar" ? "سعرة" : "kcal"}
+                </span>
+              </span>
+            ) : null}
+
+            {item.spice_level && item.spice_level > 0 ? (
+              <span
+                className="shrink-0 text-xs leading-none"
+                title={`${lang === "ar" ? "درجة الحرارة" : "Spice level"}: ${item.spice_level}/3`}
+              >
+                {"🌶️".repeat(item.spice_level)}
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        {/*
+          Action row.
+
+          The quantity stepper was removed from the card: at 224px there was not
+          room for price, stepper and CTA together, and it made the price/CTA
+          collision worse. Quantity is now edited in the item detail popup,
+          which already owns a stepper, and the card surfaces the running total
+          as a badge on the CTA instead.
+        */}
+        <div className="mt-2 flex flex-col items-stretch gap-2 @[17rem]:flex-row @[17rem]:items-center @[17rem]:justify-end">
+          {isAvailable ? (
+            <div
+              className="flex shrink-0 items-center @[17rem]:ms-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {hasManyOptions ? (
+                /* Customize button (items with variants or option groups) */
                 <button
                   type="button"
                   onClick={(e) => {
@@ -431,28 +384,46 @@ export function ItemCard({
                     onSelect(item);
                   }}
                   title={t("customize")}
-                  aria-label={t("customize")}
-                  className="tap flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent/15 px-3 py-1.5 text-xs font-black text-accent hover:bg-accent hover:text-accent-foreground dark:bg-accent/20 dark:hover:bg-accent transition-all duration-200 active:scale-95 shadow-xs whitespace-nowrap"
+                  className="tap relative flex w-full items-center justify-center gap-1.5 rounded-full border border-accent/35 bg-accent/15 px-3 py-1.5 text-xs font-black text-accent hover:bg-accent hover:text-accent-foreground dark:bg-accent/20 dark:hover:bg-accent transition-all duration-200 active:scale-95 shadow-xs whitespace-nowrap @[17rem]:w-auto"
                 >
                   <SlidersHorizontal className="size-3.5 shrink-0" />
                   <span>{t("customize")}</span>
+                  {totalInCart > 0 ? (
+                    <span
+                      className="num ms-0.5 flex size-5 items-center justify-center rounded-full bg-accent text-[10px] font-black text-accent-foreground shadow-sm"
+                      aria-hidden="true"
+                    >
+                      {totalInCart}
+                    </span>
+                  ) : null}
                 </button>
               ) : (
-                /* Add Button (ONLY button shown when product has single option) */
+                /*
+                  Add button (single-option items). Tapping opens the detail
+                  popup so quantity can be chosen there, which is also where the
+                  stepper lives now.
+                */
                 <button
                   type="button"
-                  onClick={handleDirectAdd}
+                  onClick={openItem}
                   title={t("add")}
-                  aria-label={t("add")}
-                  className="tap flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-black text-accent-foreground shadow-md hover:scale-105 hover:shadow-[0_4px_16px_rgba(232,89,42,0.35)] active:scale-95 transition-all duration-200 whitespace-nowrap"
+                  className="tap relative flex w-full items-center justify-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-black text-accent-foreground shadow-md hover:scale-105 hover:shadow-[0_4px_16px_rgba(232,89,42,0.35)] active:scale-95 transition-all duration-200 whitespace-nowrap @[17rem]:w-auto"
                 >
                   <Plus className="size-3.5 shrink-0" />
-                  <span>{t("add")}</span>
+                  <span>{totalInCart > 0 ? t("editItem") : t("add")}</span>
+                  {totalInCart > 0 ? (
+                    <span
+                      className="num ms-0.5 flex size-5 items-center justify-center rounded-full bg-accent-foreground/25 text-[10px] font-black text-accent-foreground shadow-sm"
+                      aria-hidden="true"
+                    >
+                      {totalInCart}
+                    </span>
+                  ) : null}
                 </button>
               )}
             </div>
           ) : (
-            <span className="text-xs font-bold text-muted-foreground whitespace-nowrap">
+            <span className="text-xs font-bold text-muted-foreground @[17rem]:ms-auto @[17rem]:whitespace-nowrap">
               {t("unavailable")}
             </span>
           )}
@@ -461,3 +432,11 @@ export function ItemCard({
     </motion.div>
   );
 }
+
+/**
+ * Memoized so opening the item drawer (or any cart/wishlist change) does not
+ * re-render all ~80 cards on the storefront. `item` is compared by reference:
+ * menu data is immutable per query result, and the wizard/admin flows replace
+ * objects wholesale rather than mutating them.
+ */
+export const ItemCard = memo(ItemCardImpl);

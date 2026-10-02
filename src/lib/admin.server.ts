@@ -40,6 +40,28 @@ export async function requireStaffOrAdmin(userId: string): Promise<boolean> {
   return true;
 }
 
+const MANAGER_ROLES: Role[] = ["owner", "admin", "manager"];
+const ADMIN_ROLES: Role[] = ["owner", "admin"];
+const STAFF_ROLES: Role[] = ["owner", "admin", "manager", "staff"];
+
+export function assertManagerOrHigher(role: Role | null): void {
+  if (!role || !MANAGER_ROLES.includes(role)) {
+    throw new Error("Forbidden: Manager privileges required");
+  }
+}
+
+export function assertAdminOrOwner(role: Role | null): void {
+  if (!role || !ADMIN_ROLES.includes(role)) {
+    throw new Error("Forbidden: Admin privileges required");
+  }
+}
+
+export function assertStaff(role: Role | null): void {
+  if (!role || !STAFF_ROLES.includes(role)) {
+    throw new Error("Forbidden: Staff privileges required");
+  }
+}
+
 export async function getAuthenticatedStaffUser(): Promise<{ userId: string; role: Role }> {
   const { userId } = await getAuthenticatedUser();
   const role = await getUserRole(userId);
@@ -51,6 +73,19 @@ export async function getAuthenticatedStaffUser(): Promise<{ userId: string; rol
 
 /** Verifies the bearer token and returns the authenticated user id (any role). */
 export async function getAuthenticatedUser(): Promise<{ userId: string }> {
+  const user = await getOptionalAuthenticatedUser();
+  if (!user) {
+    throw new Error("Unauthorized: Authentication required");
+  }
+  return user;
+}
+
+/**
+ * Returns the verified bearer identity when one was supplied.  Guest-facing
+ * server functions must use this instead of accepting an arbitrary user id
+ * from the browser.
+ */
+export async function getOptionalAuthenticatedUser(): Promise<{ userId: string } | null> {
   let authHeader: string | null = null;
   try {
     const { getRequest } = await import("@tanstack/react-start/server");
@@ -61,13 +96,13 @@ export async function getAuthenticatedUser(): Promise<{ userId: string }> {
   }
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    throw new Error("Unauthorized: Authentication required");
+    return null;
   }
 
   const token = authHeader.replace("Bearer ", "");
   const { data, error } = await supabaseAdmin.auth.getUser(token);
   if (error || !data?.user) {
-    throw new Error("Unauthorized: Invalid session");
+    return null;
   }
 
   return { userId: data.user.id };

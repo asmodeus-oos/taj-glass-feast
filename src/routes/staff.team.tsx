@@ -44,7 +44,6 @@ function StaffTeamPage() {
     try {
       const res = await inviteFn({
         data: {
-          invitedByUserId: staffUser.id,
           email: email.trim().toLowerCase(),
           role,
         },
@@ -82,7 +81,6 @@ function StaffTeamPage() {
     try {
       const res = await resetFn({
         data: {
-          callerUserId: staffUser.id,
           targetEmail: resetEmail.trim().toLowerCase(),
           newPassword,
         },

@@ -3,7 +3,6 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { AnimatePresence } from "framer-motion";
 import {
-  ArrowLeft,
   BarChart3,
   Clock,
   CreditCard,
@@ -25,6 +24,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useI18n } from "@/i18n";
+import { BackToHome } from "@/components/BackToHome";
 import { StaffAuthProvider, useStaffAuth, type StaffUser } from "@/lib/staff-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrderChime } from "@/hooks/use-order-chime";
@@ -42,6 +42,7 @@ import {
 } from "@/lib/admin.functions";
 import { EmptyState } from "@/components/EmptyState";
 import { formatPrice } from "@/lib/format";
+import { createInvalidateDebouncer } from "@/lib/realtime-debounce";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
@@ -96,7 +97,7 @@ interface AdminDashboardProps {
 }
 
 function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
-  const { lang, toggleLang } = useI18n();
+  const { lang, toggleLang, t } = useI18n();
   const { choice, cycle } = useTheme();
   const queryClient = useQueryClient();
 
@@ -137,6 +138,12 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
 
   // Supabase Realtime Subscription for incoming orders & receipts
   useEffect(() => {
+    // Realtime emits one event per changed row; debounce the refetch so a
+    // multi-row status change (plus its payment write) costs one request.
+    const { trigger, flush } = createInvalidateDebouncer(() =>
+      queryClient.invalidateQueries({ queryKey: ["admin-orders"] }),
+    );
+
     const channel = supabase
       .channel("admin-orders-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, (payload) => {
@@ -153,14 +160,15 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
             });
           }
         }
-        queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+        trigger();
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "payments" }, () => {
-        queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+        trigger();
       })
       .subscribe();
 
     return () => {
+      flush();
       supabase.removeChannel(channel);
     };
   }, [queryClient, playChime, lang]);
@@ -254,13 +262,7 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
       <header className="sticky top-0 z-40 border-b border-border/70 glass-2 px-4 py-3">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <a
-              href="/new-damietta"
-              className="tap flex size-9 items-center justify-center rounded-xl bg-accent/15 text-accent hover:bg-accent/25"
-              title="Return to Storefront"
-            >
-              <ArrowLeft className="size-4 rtl:rotate-180" />
-            </a>
+            <BackToHome variant="icon" label={t("backToRestaurant")} />
             <div>
               <h1 className="text-base font-black tracking-tight flex items-center gap-2">
                 <span>Taj Mahal Admin Portal</span>
@@ -354,7 +356,7 @@ function AdminDashboard({ staffUser, onLogout }: AdminDashboardProps) {
       </header>
 
       {/* Main Container */}
-      <main className="mx-auto max-w-7xl p-4 sm:p-6 space-y-6">
+      <main id="main-content" className="mx-auto max-w-7xl p-4 sm:p-6 space-y-6">
         {/* Navigation Tabs */}
         <div className="flex flex-wrap gap-2 border-b border-border/60 pb-3">
           <button

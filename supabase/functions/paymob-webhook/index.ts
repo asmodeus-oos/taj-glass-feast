@@ -46,40 +46,53 @@ serve(async (req) => {
     const payload = await req.json();
     const obj = payload.obj || payload;
 
-    // 1. Verify HMAC if secret is configured
-    if (hmacSecret && receivedHmac) {
-      const concatenated = [
-        obj.amount_cents,
-        obj.created_at,
-        obj.currency,
-        obj.error_occured,
-        obj.has_parent_transaction,
-        obj.id,
-        obj.integration_id,
-        obj.is_3d_secure,
-        obj.is_auth,
-        obj.is_capture,
-        obj.is_refunded,
-        obj.is_standalone_payment,
-        obj.is_voided,
-        obj.order?.id,
-        obj.owner,
-        obj.pending,
-        obj.source_data?.pan,
-        obj.source_data?.sub_type,
-        obj.source_data?.type,
-        obj.success,
-      ].join("");
+    // 1. Verify HMAC — fail closed if the secret is not configured or the
+    //    signature is missing/invalid. Never trust an unverified webhook.
+    if (!hmacSecret) {
+      console.error("[Paymob Webhook] PAYMOB_HMAC_SECRET is not configured — rejecting.");
+      return new Response(JSON.stringify({ error: "Webhook not configured" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (!receivedHmac) {
+      return new Response(JSON.stringify({ error: "Missing signature" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
-      const calculatedHmac = await computeHmacSha512(concatenated, hmacSecret);
+    const concatenated = [
+      obj.amount_cents,
+      obj.created_at,
+      obj.currency,
+      obj.error_occured,
+      obj.has_parent_transaction,
+      obj.id,
+      obj.integration_id,
+      obj.is_3d_secure,
+      obj.is_auth,
+      obj.is_capture,
+      obj.is_refunded,
+      obj.is_standalone_payment,
+      obj.is_voided,
+      obj.order?.id,
+      obj.owner,
+      obj.pending,
+      obj.source_data?.pan,
+      obj.source_data?.sub_type,
+      obj.source_data?.type,
+      obj.success,
+    ].join("");
 
-      if (calculatedHmac.toLowerCase() !== receivedHmac.toLowerCase()) {
-        console.error("[Paymob Webhook] HMAC mismatch!");
-        return new Response(JSON.stringify({ error: "Invalid signature" }), {
-          status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
+    const calculatedHmac = await computeHmacSha512(concatenated, hmacSecret);
+
+    if (calculatedHmac.toLowerCase() !== receivedHmac.toLowerCase()) {
+      console.error("[Paymob Webhook] HMAC mismatch!");
+      return new Response(JSON.stringify({ error: "Invalid signature" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const isSuccess = Boolean(obj.success === true || obj.success === "true");

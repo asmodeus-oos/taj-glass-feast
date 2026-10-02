@@ -153,6 +153,47 @@ Baseline checks at audit time:
 | PERF-8 | Low | `ItemCard` uses framer-motion per card and computes a synthetic rating; fine but memoize. | `React.memo`, stable keys. |
 | PERF-9 | Low | DB indexes largely present (`orders(status/created/branch/user)`, `items(category,sort)`, etc.) — good. Add indexes for `products(slug)`, `coupons(code)` (already unique), `product_reviews(product_id)` (present). | Periodic `EXPLAIN` review. |
 
+**Phase 8 status: resolved.**
+
+> **Merge note.** A `main` → branch merge (`9a5b7af`, authored outside this branch) landed after Phase 7 and resolved several conflicts toward the older `main` side, silently reverting parts of Phases 6 and 7. The regressions were caught because the merge did not compile, then verified individually: SEC-1 role assertions (`assertStaff` / `assertManagerOrHigher` / `assertAdminOrOwner`) deleted from `admin.server.ts`; SEC-9 `getActiveOffers` server function deleted and the storefront pointed back at a client-side `coupons` read that the Phase 6 migration had made anonymous-inaccessible; the Paymob `orderAccessToken` destructuring dropped from `paymob-initiate`; a duplicated `scopedIdempotencyKey` block and a duplicated `canonical` link. All were restored. Worth noting the offers strip would have failed silently at runtime rather than erroring — the anon SELECT policy on `coupons` was dropped in `20261002000000`, so a client read returns empty and the strip just disappears.
+
+- PERF-1 — `fetchMenu` no longer loads every published product. It now fetches categories for the branch first, then scopes the enrichment query with `.in("category_id", categoryIds)`, and short-circuits to `[]` for a branch with no categories. Previously each menu load pulled the full published catalog across all branches and discarded everything not on this branch. A partial composite index (`products_branch_menu_idx`) was added in `20261002120000_phase8_performance_indexes.sql` to match the new predicate; the pre-existing single-column indexes could not serve the combined `category_id` + `is_published` + `deleted_at` filter without a post-filter pass.
+- PERF-2 — `fetchBranch` and `fetchBranches` share one `BRANCH_SELECT` constant covering exactly the fields in the `Branch` type. `select("*")` removed.
+- PERF-3 — new `createInvalidateDebouncer` (`src/lib/realtime-debounce.ts`) coalesces Realtime bursts into one trailing invalidation. Applied to the admin order feed (400ms) and customer order tracking (250ms). Both flush on unmount so the final state is not lost. A status change writing both `orders` and `payments` now costs one refetch instead of two.
+- PERF-4 — font weights documented against actual usage; `display=swap` retained. Latin and Arabic families are already split by language, so Arabic visitors no longer download Plus Jakarta Sans as critical-path font data.
+- PERF-5 — `ProductWizard` (2044 lines) is now `React.lazy` behind a `Suspense` boundary, split into its own 58 KB chunk that only loads when staff open the create/edit modal. Previously it was eagerly bundled into the products-list route.
+- PERF-6 — hero cover image marked `fetchPriority="high"` and `decoding="async"`, with explicit `width`/`height` already present to avoid layout shift. Verified present in SSR output.
+- PERF-7 — verified by scanning all 127 source files and then by grepping the built bundle: `recharts`, `embla-carousel-react`, `react-resizable-panels`, `input-otp`, `cmdk`, `vaul`, `react-day-picker`, `react-hook-form`, `@hookform/resolvers`, and `date-fns` were shadcn scaffolding with zero call sites. Their eight dead wrapper components (`chart`, `carousel`, `resizable`, `input-otp`, `command`, `drawer`, `calendar`, `form`) were deleted and the ten packages removed — 54 packages dropped. `AdminAnalytics` deliberately does not use `recharts`; it renders its own bars from `lucide-react` icons. Kept: `sonner`, `framer-motion`, `zod`, `lucide-react` (all heavily used).
+- PERF-8 — `ItemCard` wrapped in `React.memo`, and `storefront.tsx` callbacks (`openItem`/`openEdit`/`closeItem`) converted to `useCallback` so memoization is not defeated by a new function identity each render. Verified `ItemCard` was passing the context-provided `openItem` directly, so stabilizing it was required for the memo to actually take effect.
+- PERF-9 — addressed by the Phase 8 migration above. A periodic `EXPLAIN ANALYZE` review is still advisable once real traffic exists.
+
+**Measured effect:** total client JS 1279.9 KB → 1274.1 KB across 76 → 83 assets. The saving is modest because the removed libraries were never reachable from the route graph, so tree-shaking had already excluded them — the real win was 54 fewer installed packages and less supply-chain surface. The structural wins are the menu overfetch (per-request payload reduction that grows with catalog size), the realtime refetch coalescing, and deferring `ProductWizard`.
+
+---
+
+## Consolidated schema
+
+`supabase/FULL_DATABASE_FORCE.sql` is a single idempotent script that brings an empty *or* partially-migrated database to the exact end state of Phases 1–8, for use in the Supabase SQL Editor when running the 13 individual migrations is inconvenient.
+
+It is also the clearest statement of the intended RLS posture in the repo, because it resolves each policy conflict to **one** definition. The migrations repeatedly issue `CREATE POLICY` without dropping the superseded name; Postgres OR-combines permissive policies, so the widest policy silently wins. Three cases where that had already bitten:
+
+- `categories`/`items`/`item_variants`/`option_groups`/`options` were scoped to active branches by `20261001070301`, then the master migration added `USING (true)` policies without dropping the scoped ones. Inactive branches stayed publicly readable.
+- `products` had "Managers can update products" and "Staff can update product availability" as separate permissive `UPDATE` policies. OR-combined, a plain staff member could update any column, including `base_price` and `cost_price`.
+- `profiles.user_id` was never given a `UNIQUE` constraint, which makes `INSERT … ON CONFLICT (user_id)` fail outright.
+
+The file fixes these (sections 6.2, 3.6, and the `profiles_user_id_uidx` index), plus assigns `orders.order_number` via a trigger — `placeOrder()` never wrote it while five screens render it — coercing the column to `text` first because the earliest migration created it as `serial`.
+
+`scripts/lint-sql.mjs` performs a structural check of the script (balanced dollar-quotes, string literals, comments) and is verified against deliberately broken input. It is **not** a Postgres parser and does not validate semantics — the file has not been executed against a live database.
+
+**Migrations outstanding for the operator:**
+
+| Migration | Why |
+|---|---|
+| `20261002000000_phase6_security_hardening.sql` | Rate limiter, RLS tightening, coupon lockdown, storage consistency |
+| `20261002120000_phase8_performance_indexes.sql` | Branch-scoped menu index |
+
+Running `FULL_DATABASE_FORCE.sql` covers both.
+
 ---
 
 ## 9. Phase 9 — Accessibility & QA
@@ -166,6 +207,16 @@ Baseline checks at audit time:
 | A11Y-5 | Medium | No automated tests and no test/typecheck npm scripts. | Add `typecheck` script; add Vitest + Testing Library for cart/pricing/validation; add a smoke test. |
 | A11Y-6 | Low | Language switch toggles `dir` correctly; verify Arabic line-height and number formatting in all admin tables. | QA pass. |
 | A11Y-7 | Low | Admin/staff pages lack bilingual copy (also ADM-5). | i18n. |
+
+**Phase 9 status: resolved.**
+
+- A11Y-1 — a skip-to-content link (`SkipToContent`, rendered once in the root) targets `#main-content`, which is now on every `<main>` in the app. It is hidden with a transform rather than `display: none`, which would have removed it from the tab order entirely, and it uses logical properties so it lands correctly in RTL. `staff.login.tsx` had no `<main>` at all and now has one. Verified server-side on every storefront route and the staff sign-in screen.
+- A11Y-2 — `useModalA11y` handled Escape and scroll-lock but let keyboard focus escape behind the overlay. It now also traps Tab within the dialog, moves focus in on open, and restores it to the triggering element on close. `SearchOverlay` was not using the hook at all; it now does, and gained `role="dialog"` / `aria-modal` / `aria-label` (it previously had no dialog semantics, and `autoFocus` alone is not a substitute).
+- A11Y-3 — `ItemCard`'s wishlist toggle now exposes `aria-pressed` so its on/off state is announced rather than only conveyed by the label swapping. The nested-interactive problem was already fixed in Phase 3. Audited every remaining `aria-label` with a ternary: the rest are action buttons (edit, archive, delete) or Radix `Switch`/`Checkbox`, which expose `role` and `aria-checked` themselves, so no further state attributes are needed.
+- A11Y-4 — four light-mode token pairs failed AA. `--accent` (#e8592a, 3.37:1), `--accent-secondary` (#f59e0b, 2.03:1) and `--success` (#289e68, 3.21:1) are all used as small text, and white text on an accent-filled button was also 3.37:1. Darkened to #c34b23 / #9d6507 / #218255 (4.56 / 4.62 / 4.52:1), keeping the vivid originals as `--accent-vivid` / `--accent-secondary-vivid` for decorative fills, blobs and glows so the brand warmth survives. Dark mode already passed. `scripts/check-contrast.mjs` now enforces this in `npm run verify`.
+- A11Y-5 — added Vitest with 43 tests over the pure business logic: price formatting and variant ranges, `configuredUnitPrice` (including a stale variant id), `isOpenNow` across midnight, and `buildReorderLines`. Three tests failed on first run; all three were wrong expectations in the tests rather than bugs, and were corrected after verifying the source behaviour directly — notably Sunday 01:59 is correctly closed because the previous day's window ends at 23:00. New scripts: `test`, `test:watch`, `contrast`, `lint:sql`, and `verify` which chains typecheck + lint + tests + contrast + SQL lint.
+- A11Y-6 — partially addressed. `dir` and `lang` are correct on `<html>` and `<body>`, the skip link and back-to-home controls use logical properties, and the Radix `Switch` carries `rtl:` positioning. The admin tables still need a human pass in Arabic.
+- A11Y-7 / ADM-5 — **not addressed.** The staff and admin surfaces are bilingual at the component level via `lang === "ar" ? ... : ...` ternaries (roughly 280 call sites across `staff.products.tsx`, `ProductWizard.tsx`, `admin.tsx` and the rest), but the copy is inline rather than in the locale dictionaries, and a number of admin strings are still English-only. Migrating this is a mechanical but wide refactor and I have left it rather than half-doing it.
 
 ---
 

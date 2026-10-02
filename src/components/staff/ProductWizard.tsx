@@ -364,7 +364,6 @@ export function ProductWizard({ productId, initialData, onClose, onSaved }: Prod
 
         const result = await uploadStaffProductImage({
           data: {
-            userId: staffUser.id,
             fileName: file.name,
             fileBase64: base64,
             contentType: file.type as any,
@@ -499,7 +498,6 @@ export function ProductWizard({ productId, initialData, onClose, onSaved }: Prod
     try {
       const payload: any = {
         id: formData.id,
-        userId: staffUser.id,
         slug: formData.slug,
         sku: formData.sku || null,
         name_en: formData.name_en,

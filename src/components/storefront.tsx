@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 
 import type { CartLine } from "@/lib/cart";
 import type { Item } from "@/lib/types";
@@ -32,30 +32,38 @@ export function StorefrontProvider({
   const [searchOpen, setSearchOpen] = useState(false);
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
 
+  // Stable callbacks: these are passed to every ItemCard, so re-creating them
+  // on each render would defeat memoization on the card grid.
+  const openItem = useCallback((item: Item) => {
+    setEditing(null);
+    setActiveItem(item);
+    setSearchOpen(false);
+  }, []);
+
+  const openEdit = useCallback((item: Item, line: CartLine) => {
+    setEditing({ item, line });
+    setActiveItem(item);
+  }, []);
+
+  const closeItem = useCallback(() => {
+    setActiveItem(null);
+    setEditing(null);
+  }, []);
+
   const value = useMemo<StorefrontValue>(
     () => ({
       branchSlug,
       activeItem,
       editing,
-      openItem: (item) => {
-        setEditing(null);
-        setActiveItem(item);
-        setSearchOpen(false);
-      },
-      openEdit: (item, line) => {
-        setEditing({ item, line });
-        setActiveItem(item);
-      },
-      closeItem: () => {
-        setActiveItem(null);
-        setEditing(null);
-      },
+      openItem,
+      openEdit,
+      closeItem,
       searchOpen,
       setSearchOpen,
       cartDrawerOpen,
       setCartDrawerOpen,
     }),
-    [activeItem, branchSlug, editing, searchOpen, cartDrawerOpen],
+    [branchSlug, activeItem, editing, openItem, openEdit, closeItem, searchOpen, cartDrawerOpen],
   );
 
   return <StorefrontContext.Provider value={value}>{children}</StorefrontContext.Provider>;

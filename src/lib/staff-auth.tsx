@@ -6,7 +6,6 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   type StaffPermissions,
   type StaffRole,
-  computePermissions,
   getStaffSession,
   staffLogin,
 } from "./staff-auth.functions";
@@ -27,7 +26,6 @@ interface StaffAuthContextType {
 
 const StaffAuthContext = createContext<StaffAuthContextType | null>(null);
 
-const STORAGE_KEY = "taj_staff_session";
 const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
 
 export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
@@ -43,20 +41,11 @@ export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
 
     const initStaffAuth = async () => {
       try {
-        // 1. Check local cached staff session
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed?.id && parsed?.role) {
-            const permissions = computePermissions(parsed.role);
-            if (isMounted) setStaffUser({ ...parsed, permissions });
-          }
-        }
-
-        // 2. Check active Supabase Auth user to verify/hydrate session
+        // Resolve the role from the authenticated session on every page load.
+        // Roles are never trusted from localStorage or other browser state.
         const { data: authData } = await supabase.auth.getUser();
         if (authData?.user?.id) {
-          const res = await getSessionFn({ data: { userId: authData.user.id } });
+          const res = await getSessionFn({ data: { email: authData.user.email ?? "" } });
           if (res?.role && isMounted) {
             const userObj: StaffUser = {
               id: authData.user.id,
@@ -65,9 +54,9 @@ export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
               permissions: res.permissions,
             };
             setStaffUser(userObj);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(userObj));
-          } else if (!res && !raw && isMounted) {
+          } else if (!res && isMounted) {
             setStaffUser(null);
+            await supabase.auth.signOut();
           }
         }
       } catch (err) {
@@ -83,14 +72,13 @@ export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
     const { data: authSub } = supabase.auth.onAuthStateChange(async (_event, session) => {
       if (!session?.user?.id) {
         if (isMounted) {
-          localStorage.removeItem(STORAGE_KEY);
           setStaffUser(null);
         }
         return;
       }
 
       try {
-        const res = await getSessionFn({ data: { userId: session.user.id } });
+        const res = await getSessionFn({ data: { email: session.user.email ?? "" } });
         if (res?.role && isMounted) {
           const userObj: StaffUser = {
             id: session.user.id,
@@ -99,7 +87,9 @@ export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
             permissions: res.permissions,
           };
           setStaffUser(userObj);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(userObj));
+        } else if (isMounted) {
+          setStaffUser(null);
+          await supabase.auth.signOut();
         }
       } catch {
         // Non-critical session check failure
@@ -138,17 +128,19 @@ export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = async (email: string, pass: string): Promise<boolean> => {
     try {
-      // 1. Sync client-side Supabase auth session
-      try {
-        await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password: pass,
-        });
-      } catch (authErr) {
+      // 1. Verify credentials client-side with the publishable key. If this fails
+      //    we must NOT fall back to the server function, otherwise a stale session
+      //    could be reused to obtain a staff role.
+      const { error: authErr } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password: pass,
+      });
+      if (authErr) {
         console.warn("[Client Auth Sync Notice]", authErr);
+        return false;
       }
 
-      // 2. Validate staff permissions with backend
+      // 2. Resolve staff permissions from the verified session (bearer token).
       const res = await loginFn({ data: { email: email.trim(), password: pass } });
       if (res.success && res.user) {
         const userObj: StaffUser = {
@@ -158,7 +150,6 @@ export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
           permissions: res.user.permissions,
         };
         setStaffUser(userObj);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(userObj));
         return true;
       }
       return false;
@@ -169,7 +160,6 @@ export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = () => {
-    localStorage.removeItem(STORAGE_KEY);
     setStaffUser(null);
     supabase.auth.signOut().catch(() => {});
   };

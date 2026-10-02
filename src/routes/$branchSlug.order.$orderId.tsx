@@ -28,6 +28,7 @@ import { useCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import { branchQuery } from "@/lib/menu";
 import { getItemsByIds, getOrder } from "@/lib/orders.functions";
+import { createInvalidateDebouncer } from "@/lib/realtime-debounce";
 import { buildReorderLines } from "@/lib/reorder";
 import type { Item } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -100,6 +101,13 @@ function OrderTrackingPage() {
   useEffect(() => {
     if (!orderId) return;
 
+    // A status change usually writes both `orders` and `payments`; debounce so
+    // the customer sees one refetch and the tracking step still advances.
+    const { trigger, flush } = createInvalidateDebouncer(
+      () => queryClient.invalidateQueries({ queryKey: ["order", orderId] }),
+      250,
+    );
+
     const channel = supabase
       .channel(`order-tracking-${orderId}`)
       .on(
@@ -111,7 +119,7 @@ function OrderTrackingPage() {
           filter: `id=eq.${orderId}`,
         },
         () => {
-          queryClient.invalidateQueries({ queryKey: ["order", orderId] });
+          trigger();
         },
       )
       .on(
@@ -123,19 +131,20 @@ function OrderTrackingPage() {
           filter: `order_id=eq.${orderId}`,
         },
         () => {
-          queryClient.invalidateQueries({ queryKey: ["order", orderId] });
+          trigger();
         },
       )
       .subscribe();
 
     return () => {
+      flush();
       supabase.removeChannel(channel);
     };
   }, [orderId, queryClient]);
 
   if (orderQuery.isLoading) {
     return (
-      <main className="mx-auto max-w-xl space-y-4 p-4 py-16 text-center">
+      <main id="main-content" className="mx-auto max-w-xl space-y-4 p-4 py-16 text-center">
         <div className="mx-auto size-20 animate-pulse rounded-full bg-accent/20" />
         <div className="h-44 animate-pulse rounded-3xl bg-muted/40" />
         <div className="h-64 animate-pulse rounded-3xl bg-muted/40" />
@@ -146,7 +155,7 @@ function OrderTrackingPage() {
   const o = orderQuery.data;
   if (!o) {
     return (
-      <main className="mx-auto max-w-md p-4 py-24 text-center">
+      <main id="main-content" className="mx-auto max-w-md p-4 py-24 text-center">
         <h1 className="text-xl font-bold">{t("orderNotFound")}</h1>
         <Link
           to="/$branchSlug"
@@ -223,7 +232,7 @@ function OrderTrackingPage() {
   const paymentMethodLabel = paymentLabels[o.payment_method || "cod"] || o.payment_method;
 
   return (
-    <main className="mx-auto max-w-2xl space-y-5 p-4 sm:p-6 py-8">
+    <main id="main-content" className="mx-auto max-w-2xl space-y-5 p-4 sm:p-6 py-8">
       {/* Header Status Card */}
       <div className="glass-2 specular-glow space-y-3 rounded-3xl p-6 text-center shadow-xl">
         <motion.div

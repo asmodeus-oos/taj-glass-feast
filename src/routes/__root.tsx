@@ -11,6 +11,7 @@ import {
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 import { Toaster } from "../components/ui/sonner";
+import { SkipToContent } from "../components/SkipToContent";
 import {
   I18nProvider,
   getLangSnapshot,
@@ -102,7 +103,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: "Grills, shawarma, pizza, fateer and fresh juices, delivered or ready for pickup.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: "https://taj-glass-feast.lovable.app/food/cover.jpg" },
+      { property: "og:locale", content: "ar_EG" },
+      { property: "og:locale:alternate", content: "en_US" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "https://taj-glass-feast.lovable.app/food/cover.jpg" },
       { name: "theme-color", content: "#FBF7F2" },
       { name: "google-site-verification", content: "ArngOWuE1WQRa0JukLlMtEEU1dXg21SUzq-64EiH6_w" },
       { httpEquiv: "X-Content-Type-Options", content: "nosniff" },
@@ -115,13 +120,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "sitemap", type: "application/xml", href: "/sitemap.xml" },
-      { rel: "alternate", hrefLang: "ar", href: "https://taj-glass-feast.lovable.app" },
-      { rel: "alternate", hrefLang: "en", href: "https://taj-glass-feast.lovable.app" },
-      { rel: "alternate", hrefLang: "x-default", href: "https://taj-glass-feast.lovable.app" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
+        // Arabic renders in Tajawal, English in Plus Jakarta Sans. Weights are
+        // limited to those the design actually uses (Tailwind's
+        // font-medium/semibold/bold/black range); anything heavier is dead
+        // weight in the critical path.
         href: "https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
       },
     ],
@@ -146,7 +152,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <body dir={dir}>
         {children}
         <Scripts />
-      </body>
+      </body>{" "}
     </html>
   );
 }
@@ -159,6 +165,7 @@ function RootComponent() {
       <ThemeProvider>
         <I18nProvider>
           <CartProvider>
+            <SkipToContent />
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />
             <Toaster position="top-center" />

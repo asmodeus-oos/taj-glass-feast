@@ -129,7 +129,7 @@ function AccountPage() {
 
   if (!user) {
     return (
-      <main className="mx-auto max-w-md px-4 py-20 text-center">
+      <main id="main-content" className="mx-auto max-w-md px-4 py-20 text-center">
         <EmptyState
           icon={LogIn}
           title={t("account")}
@@ -158,7 +158,7 @@ function AccountPage() {
   ];
 
   return (
-    <main className="mx-auto max-w-4xl space-y-5 p-4">
+    <main id="main-content" className="mx-auto max-w-4xl space-y-5 p-4">
       <h1 className="text-2xl font-black sm:text-3xl">{t("account")}</h1>
 
       {/* Tabs */}

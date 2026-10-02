@@ -90,7 +90,6 @@ const orderSchema = z
     paymentReference: z.string().trim().max(100).optional(),
     receiptUrl: z.string().trim().max(500).optional(),
     idempotencyKey: z.string().max(64).optional(),
-    userId: z.string().uuid().optional().nullable(),
     honeypot: z.string().max(100).optional().default(""), // Bot trap
     lines: z.array(lineSchema).min(1).max(40),
   })
@@ -110,12 +109,29 @@ export const placeOrder = createServerFn({ method: "POST" })
       return { id: "00000000-0000-0000-0000-000000000000", accessToken: "blocked" };
     }
 
-    // 2. Rate limiting check by normalized phone
-    if (!checkRateLimit(data.phone)) {
+    // 2. Rate limiting (durable per phone; falls back to in-memory if the RPC
+    //    is not available yet).
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // A customer identity is always taken from the verified bearer token.  Do
+    // not accept a `userId` supplied by the checkout form: it would allow an
+    // attacker to attach an order to another customer's account.
+    const { getOptionalAuthenticatedUser } = await import("@/lib/admin.server");
+    const authenticatedUser = await getOptionalAuthenticatedUser();
+    const rateKey = `order:${data.phone}`;
+    let withinLimit = false;
+    try {
+      const { data: ok } = await (supabaseAdmin as any).rpc("check_rate_limit", {
+        p_key: rateKey,
+        p_max: 6,
+        p_window_seconds: 300,
+      });
+      withinLimit = Boolean(ok);
+    } catch {
+      withinLimit = checkRateLimit(data.phone);
+    }
+    if (!withinLimit) {
       throw new Error("Too many order attempts. Please wait a few minutes before trying again.");
     }
-
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // 3. Idempotency Check: Prevent duplicate submissions. The key is scoped by
     // normalized phone so two different customers can never collide on the same
@@ -284,7 +300,7 @@ export const placeOrder = createServerFn({ method: "POST" })
     // 8. Insert Order Record
     const insertPayload: any = {
       branch_id: branch.id,
-      user_id: data.userId || null,
+      user_id: authenticatedUser?.userId ?? null,
       order_type: data.orderType,
       customer_name: sanitizeText(data.name, 80),
       phone: sanitizeText(data.phone, 20),
@@ -540,6 +556,32 @@ export const getPaymentSettings = createServerFn({ method: "GET" }).handler(asyn
     vodafoneCashNumber: map.get("vodafone_cash_number") || "01023456789",
     instapayHandle: map.get("instapay_handle") || "tajmahal@instapay",
   };
+});
+
+// --- Public active offers (sanitized; the coupons table is not public) ---
+export const getActiveOffers = createServerFn({ method: "GET" }).handler(async () => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
+    .from("coupons" as any)
+    .select("code, discount_type, discount_value, min_order_amount, max_discount, expires_at")
+    .eq("is_active", true)
+    .order("discount_value", { ascending: false });
+
+  if (error) return [];
+  const now = Date.now();
+  return (
+    ((data ?? []) as any[])
+      // Only fields the storefront needs; never expose redemption internals.
+      .filter((c) => !c.expires_at || new Date(c.expires_at).getTime() > now)
+      .filter((c) => Number(c.discount_value) > 0)
+      .map((c) => ({
+        code: c.code,
+        discount_type: c.discount_type,
+        discount_value: c.discount_value,
+        min_order_amount: c.min_order_amount || 0,
+        max_discount: c.max_discount ?? null,
+      }))
+  );
 });
 
 // --- Customer order history (authenticated, own orders only) ---

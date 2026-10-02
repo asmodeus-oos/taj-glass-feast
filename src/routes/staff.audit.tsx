@@ -28,7 +28,6 @@ function StaffAuditLogPage() {
     queryFn: () =>
       fetchLogsFn({
         data: {
-          userId: staffUser?.id || "",
           entityType: entityFilter,
           limit: 100,
         },

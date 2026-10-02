@@ -64,7 +64,7 @@ function CategoryPage() {
   const category = menu.data?.find((c) => c.id === id);
 
   return (
-    <main className="mx-auto max-w-6xl space-y-5 p-4">
+    <main id="main-content" className="mx-auto max-w-6xl space-y-5 p-4">
       {menu.isLoading ? (
         <>
           <div className="h-7 w-40 animate-pulse rounded bg-muted" />
