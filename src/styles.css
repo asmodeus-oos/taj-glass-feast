@@ -50,6 +50,11 @@
 }
 
 :root {
+  /* Fluid, mobile-first type and layout scale. */
+  --text-caption: clamp(0.75rem, 0.72rem + 0.15vw, 0.875rem);
+  --text-base: clamp(0.95rem, 0.9rem + 0.25vw, 1.05rem);
+  --space-gutter: clamp(1rem, 0.65rem + 1.5vw, 2rem);
+  --space-section: clamp(2.5rem, 1.5rem + 4vw, 6rem);
   /* Warm Culinary Palette — Light Mode */
   --bg: #fbf8f5;
   --text: #1e120e;
@@ -198,6 +203,13 @@ html[lang="en"],
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     min-height: 100dvh;
+    overflow-x: clip;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: max(1rem, var(--text-base));
   }
 
   :focus-visible {
@@ -314,6 +326,21 @@ html[lang="en"],
     --glass-1-bg: rgba(24, 18, 16, 0.94);
     --glass-2-bg: rgba(30, 23, 21, 0.97);
     --glass-3-bg: rgba(38, 29, 26, 0.99);
+  }
+}
+
+@media (hover: none) {
+  .hover\:-translate-y-1\.5:hover,
+  .hover\:scale-105:hover,
+  .hover\:scale-110:hover,
+  .hover\:scale-115:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 359px) {
+  :root {
+    --header-h: 60px;
   }
 }
 

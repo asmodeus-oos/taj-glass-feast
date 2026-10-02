@@ -595,7 +595,8 @@ export const uploadStaffProductImage = createServerFn({ method: "POST" })
     z
       .object({
         fileName: z.string(),
-        fileBase64: z.string(),
+        // Base64 expands the binary payload; cap it before allocating a Buffer.
+        fileBase64: z.string().max(7_000_000),
         contentType: z.enum(["image/jpeg", "image/png", "image/webp"]),
       })
       .parse(data),
@@ -611,7 +612,8 @@ export const uploadStaffProductImage = createServerFn({ method: "POST" })
 
     const ext = data.fileName.split(".").pop()?.toLowerCase() || "jpg";
     const cleanExt = ["jpg", "jpeg", "png", "webp"].includes(ext) ? ext : "jpg";
-    const randomKey = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}.${cleanExt}`;
+    const { randomUUID } = await import("node:crypto");
+    const randomKey = `${randomUUID().replace(/-/g, "")}.${cleanExt}`;
 
     const { error: uploadError } = await supabaseAdmin.storage
       .from("product-images")

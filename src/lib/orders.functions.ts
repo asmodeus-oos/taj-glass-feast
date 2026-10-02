@@ -90,7 +90,6 @@ const orderSchema = z
     paymentReference: z.string().trim().max(100).optional(),
     receiptUrl: z.string().trim().max(500).optional(),
     idempotencyKey: z.string().max(64).optional(),
-    userId: z.string().uuid().optional().nullable(),
     honeypot: z.string().max(100).optional().default(""), // Bot trap
     lines: z.array(lineSchema).min(1).max(40),
   })
@@ -113,6 +112,11 @@ export const placeOrder = createServerFn({ method: "POST" })
     // 2. Rate limiting (durable per phone; falls back to in-memory if the RPC
     //    is not available yet).
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // A customer identity is always taken from the verified bearer token.  Do
+    // not accept a `userId` supplied by the checkout form: it would allow an
+    // attacker to attach an order to another customer's account.
+    const { getOptionalAuthenticatedUser } = await import("@/lib/admin.server");
+    const authenticatedUser = await getOptionalAuthenticatedUser();
     const rateKey = `order:${data.phone}`;
     let withinLimit = false;
     try {
@@ -296,7 +300,7 @@ export const placeOrder = createServerFn({ method: "POST" })
     // 8. Insert Order Record
     const insertPayload: any = {
       branch_id: branch.id,
-      user_id: data.userId || null,
+      user_id: authenticatedUser?.userId ?? null,
       order_type: data.orderType,
       customer_name: sanitizeText(data.name, 80),
       phone: sanitizeText(data.phone, 20),

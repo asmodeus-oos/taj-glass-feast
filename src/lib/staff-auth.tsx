@@ -6,7 +6,6 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   type StaffPermissions,
   type StaffRole,
-  computePermissions,
   getStaffSession,
   staffLogin,
 } from "./staff-auth.functions";
@@ -27,7 +26,6 @@ interface StaffAuthContextType {
 
 const StaffAuthContext = createContext<StaffAuthContextType | null>(null);
 
-const STORAGE_KEY = "taj_staff_session";
 const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
 
 export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
@@ -43,17 +41,8 @@ export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
 
     const initStaffAuth = async () => {
       try {
-        // 1. Check local cached staff session
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed?.id && parsed?.role) {
-            const permissions = computePermissions(parsed.role);
-            if (isMounted) setStaffUser({ ...parsed, permissions });
-          }
-        }
-
-        // 2. Check active Supabase Auth user to verify/hydrate session
+        // Resolve the role from the authenticated session on every page load.
+        // Roles are never trusted from localStorage or other browser state.
         const { data: authData } = await supabase.auth.getUser();
         if (authData?.user?.id) {
           const res = await getSessionFn({ data: { email: authData.user.email ?? "" } });
@@ -65,9 +54,9 @@ export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
               permissions: res.permissions,
             };
             setStaffUser(userObj);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(userObj));
-          } else if (!res && !raw && isMounted) {
+          } else if (!res && isMounted) {
             setStaffUser(null);
+            await supabase.auth.signOut();
           }
         }
       } catch (err) {
@@ -83,7 +72,6 @@ export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
     const { data: authSub } = supabase.auth.onAuthStateChange(async (_event, session) => {
       if (!session?.user?.id) {
         if (isMounted) {
-          localStorage.removeItem(STORAGE_KEY);
           setStaffUser(null);
         }
         return;
@@ -99,7 +87,9 @@ export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
             permissions: res.permissions,
           };
           setStaffUser(userObj);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(userObj));
+        } else if (isMounted) {
+          setStaffUser(null);
+          await supabase.auth.signOut();
         }
       } catch {
         // Non-critical session check failure
@@ -160,7 +150,6 @@ export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
           permissions: res.user.permissions,
         };
         setStaffUser(userObj);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(userObj));
         return true;
       }
       return false;
@@ -171,7 +160,6 @@ export function StaffAuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = () => {
-    localStorage.removeItem(STORAGE_KEY);
     setStaffUser(null);
     supabase.auth.signOut().catch(() => {});
   };
